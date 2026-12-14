@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Subscriptions · RipStream</title>
+<style>
+:root{color-scheme:dark;--bg:#14171c;--panel:#1c2129;--well:#14191f;--edge:#363e4a;--mint:#79f2c2;--ink:#f3f6fb;--quiet:#afbac9;--lilac:#c1acff;--error:#ffaaa2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+main{width:min(1010px,calc(100% - 64px));margin:0 auto;padding:28px 0 34px}
+header,.line,.row,.actions,.heading,.switch,.brand,.every,.tools,footer,button,.tick,.tab,.chip{display:flex;align-items:center}
+header,.heading,.line,.row,footer{justify-content:space-between;gap:16px}
+header{padding:0 0 22px;border-bottom:1px solid var(--edge)}
+.brand{font-size:25px;font-weight:700;letter-spacing:-.6px;gap:11px}
+.logo{width:42px;height:42px}.wave{height:43px;width:186px;margin-left:8px}
+.heading{margin:25px 0 20px}
+h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-.75px;line-height:1.23;font-weight:650}
+h2{font-size:17px;font-weight:600;letter-spacing:-.18px}
+p,.muted,small,summary{color:var(--quiet)}p{margin-top:5px;font-size:14px}small{display:block;font-size:13px;line-height:1.42;font-weight:400}
+button,input{font:inherit;color:inherit}
+button{font-weight:600;font-size:14px;gap:9px;justify-content:center;border:1px solid transparent;border-radius:9px;padding:0 15px;background:#313947;min-height:42px;cursor:pointer}
+button:hover{background:#3c4656}button.primary{background:var(--mint);color:#102c23}
+button.primary:hover{background:#98f6d2}
+button.flat{background:transparent;color:var(--mint);border-color:var(--edge)}
+button.flat:hover,.icon:hover{background:#28313a}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible,.tab:has(input:focus-visible){outline:2px solid var(--mint);outline-offset:3px}
+svg.ico{height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.every{gap:9px;flex:none;font-size:14px;color:var(--quiet)}
+input:not([type=checkbox],[type=radio]),.switch{width:100%;height:46px;border:1px solid #414b5a;border-radius:10px;padding:0 13px;background:var(--well)}
+input::placeholder{color:#97a3b3}
+input[aria-invalid=true]{border-color:var(--error)!important}
+.every input#interval{width:91px;color:var(--ink);height:41px;background:var(--panel)}
+.card{border:1px solid var(--edge);background:var(--panel);border-radius:15px;overflow:hidden}
+form{padding:21px 24px 22px}
+.fields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(295px,1fr);gap:17px 22px;margin:19px 0 20px}
+.field{display:block;min-width:0;font-size:14px;font-weight:500}
+.field>span,.legend{display:block;margin-bottom:7px;font-size:14px}
+.field>small{margin-top:5px}
+.switch{padding:4px;gap:4px}
+.tab{height:100%;flex:1;justify-content:center;border-radius:6px;color:var(--quiet);font-size:14px;cursor:pointer;position:relative}
+.tab input{position:absolute;opacity:0}
+.tab:has(:checked){background:#34433f;color:var(--mint);font-weight:600}
+.tab:hover{color:#fff}
+.tick{gap:10px;cursor:pointer;font-weight:600;font-size:14px}
+.tick input{accent-color:var(--mint);width:18px;height:18px;margin:0}
+.option small{margin:3px 0 0 28px}
+.actions,.tools{gap:10px;flex:none}
+.error{color:var(--error);font-size:14px;margin-top:12px}
+#alert{color:var(--mint);margin:0;font-size:14px}
+#alert.bad{color:var(--error)}
+.alertbox{margin:13px 0 0}
+.list{margin-top:20px;background:#191d24}
+.tablehead{background:#242a34;padding:14px 23px}
+#counter{color:var(--quiet);font-size:13px}
+.empty{text-align:center;padding:21px 12px 23px}.empty b{font-size:15px;font-weight:600}
+.empty p{font-size:13px;margin-top:3px}
+.row{padding:14px 21px;border-top:1px solid #2e3540}
+.row.editing{background:#1e3732;box-shadow:inset 3px 0 var(--mint)}
+.name{flex:1;min-width:0;overflow-wrap:anywhere}
+.name b{font-weight:600}
+.name small{margin-top:2px}
+.chip{padding:3px 9px;font-size:12px;font-weight:500;color:var(--mint);background:#233b37;border-radius:6px;display:inline-flex;margin-left:7px}
+.chip.once{color:var(--lilac);background:#353047}
+.icon{background:transparent;color:#c0ccda;padding:0;width:36px;min-height:36px}
+.remove:hover{color:var(--error)}
+.save{margin-top:21px}
+.save p{margin:0;max-width:520px}
+code{font-size:13px;color:#dfebf6;word-break:break-word}
+details{margin-top:20px;border-top:1px solid var(--edge);padding-top:14px}summary{font-size:14px;cursor:pointer;width:fit-content}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#101418;padding:18px;color:#d6e3e9;border-radius:10px;max-height:340px;overflow:auto}
+#undo{min-height:30px;padding:0 10px}
+#mode{color:var(--lilac);margin:12px 0}
+@media(max-width:820px){.wave{display:none}.heading,footer{align-items:flex-start;flex-direction:column}.fields{grid-template-columns:1fr 1fr}.save p{max-width:none}.save .actions{width:100%}.save .primary{flex:1}}
+@media(max-width:620px){main{width:calc(100% - 30px);padding:18px 0}header{padding-bottom:16px}.brand{font-size:21px;gap:8px}.logo{width:34px;height:34px}.heading{margin:19px 0 16px;gap:14px}h1{font-size:27px}.fields{grid-template-columns:1fr;gap:13px;margin:15px 0 19px}.field,input:not([type=checkbox],[type=radio]){font-size:16px}.field>span{font-size:14px}form{padding:17px}.lower,.row{flex-wrap:wrap}.lower .actions{width:100%}.lower .primary{flex:1}.tablehead,.row{padding:14px}.row{gap:8px}.row .name{flex-basis:100%}.actions,.tools{gap:6px}button{padding:0 11px}.save .actions{flex-wrap:wrap}.save .primary{min-width:185px}.save button{font-size:13px}.save .flat{flex:auto}.chip{margin-left:4px}#load svg{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h6l2 3h6q2 0 2 2v10q0 1-2 1H5q-2 0-2-1ZM3 10h18"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M10 10v7m4-7v7M5 6l1 15h12l1-15M9 6V3h6v3"/></symbol>
+<symbol id="savefile" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</defs></svg>
+<main>
+<header>
+<div class="brand"><svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#79f2c2"/><path d="M9 18v8m7-15v22" fill="none" stroke="#132c24" stroke-width="3.7" stroke-linecap="round"/><path d="M23 12q0-3 3-1l11 9q2 2 0 4l-11 9q-3 2-3-1z" fill="#132c24"/></svg>RipStream
+<svg class="wave" viewBox="0 0 186 44" aria-hidden="true"><linearGradient id="wave"><stop stop-color="#79f2c2" stop-opacity=".25"/><stop offset=".28" stop-color="#79f2c2"/><stop offset=".64" stop-color="#76cefb"/><stop offset="1" stop-color="#bc9ef9"/></linearGradient><path id="bars" stroke="url(#wave)" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+<button type="button" class="flat" id="load"><svg class="ico"><use href="#folder"/></svg>Load JSON</button><input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<div class="heading"><div><h1>Subscriptions</h1><p>Choose which YouTube uploads your RipStream server saves.</p></div>
+<label class="every">Check every <input type="number" min="5" max="1440" id="interval" value="30" aria-label="Check interval in minutes"> minutes</label></div>
+<form class="card" id="editor" novalidate autocomplete="off">
+<h2 id="title">Add a channel</h2>
+<div class="fields">
+<label class="field"><span>YouTube channel</span><input id="url" type="text" placeholder="https://www.youtube.com/@Example" spellcheck="false" autocapitalize="none"></label>
+<div><span class="legend" id="section">Channel section</span><div class="switch" role="radiogroup" aria-labelledby="section">
+<label class="tab"><input type="radio" name="tab" value="videos" checked>Videos</label>
+<label class="tab"><input type="radio" name="tab" value="shorts">Shorts</label>
+<label class="tab"><input type="radio" name="tab" value="streams">Streams</label>
+</div></div>
+<label class="field"><span>Library folder</span><input id="folderName" type="text" placeholder="Example" spellcheck="false"><small>One folder name inside your media library.</small></label>
+<label class="field"><span>Recent uploads to include</span><input id="backfill" type="number" min="0" max="50" value="0"><small>First check only. Use 0 for new uploads or 1–50 for a head start.</small></label>
+</div>
+<div class="line lower"><div class="option"><label class="tick"><input id="once" type="checkbox">Watch Once</label><small>Saves to a separate folder. Automatic removal needs server setup.</small></div>
+<div class="actions"><button type="button" id="cancel" hidden>Cancel</button><button class="primary" id="submit"><svg class="ico"><use href="#add"/></svg><span id="submitLabel">Add channel</span></button></div></div>
+<div id="error" class="error" role="alert" hidden></div>
+</form>
+<section class="card list" aria-label="Channel list">
+<div class="line tablehead"><h2>Channel list</h2><span id="counter"></span></div>
+<div id="rows"></div>
+<div class="empty" id="empty"><b>No channels yet</b><p>Add a channel above or load an existing subscriptions.json file.</p></div>
+</section>
+<div class="line alertbox" aria-live="polite"><div id="alert"></div><button type="button" id="undo" hidden>Undo</button></div>
+<small id="mode" hidden></small>
+<footer class="save"><p>Save the file as <code>config/subscriptions.json</code> beside <code>compose.yaml</code>. This offline editor only changes the file you export.</p>
+<div class="actions"><button type="button" id="copy" class="flat">Copy JSON</button><button type="button" id="save" class="primary"><svg class="ico"><use href="#savefile"/></svg>Save subscriptions.json</button></div>
+</footer>
+<details id="details"><summary>Review JSON</summary><pre id="json"></pre></details>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), form=$('editor'), sections={videos:'Videos',shorts:'Shorts',streams:'Streams'};
+let channels=[], settings={watch_once:{mode:'off'}}, editing=-1, removed=null, dirty=false, draft=false, manualFolder=false, started=false;
+$('bars').setAttribute('d',Array.from({length:46},(_,i)=>{
+ const t=i/45, bell=m=>Math.exp(-160*(t-m)**2), h=1+(.9*bell(.2)+1.4*bell(.51)+bell(.81))*(4+10*Math.abs(Math.sin(i*1.83)));
+ return 'M'+(i*4+2)+' '+(22-h)+'V'+(22+h);
+}).join(' '));
+function fail(field,message){throw Object.assign(new Error(message),{field});}
+function number(n,min,max,field,label){
+ if(!Number.isInteger(n)||n<min||n>max)fail(field,label+' must be a whole number from '+min+' to '+max+'.');
+ return n;
+}
+function parse(raw){
+ const invalid='Use a YouTube channel link with @handle or /channel/UC… and a Videos, Shorts or Streams section.';
+ if(typeof raw!=='string'||raw.length>2048)fail('url',invalid);
+ const match=/^(?:https:\/\/)?(?:(?:www|m)\.)?youtube\.com\/(@[^/?#\\\s]+|channel\/UC[a-zA-Z0-9_-]{22})(?:\/(videos|shorts|streams))?\/?(?:[?#][^\s]*)?$/.exec(raw.trim());
+ if(!match)fail('url',invalid);
+ let base=match[1];
+ if(base.startsWith('@')){
+   try{base=decodeURIComponent(base)}catch{fail('url',invalid)}
+   if(!/^@[\p{L}\p{N}._-]{1,80}$/u.test(base)||!(/[\p{L}\p{N}]/u.test(base)))fail('url',invalid);
+ }
+ return {base,tab:match[2]||'videos'};
+}
+function validate(row){
+ const channel=parse(row.url), folder=row.folder;
+ if(typeof folder!=='string'||!folder||[...folder].length>80||new TextEncoder().encode(folder).length>240||folder!==folder.trim()||/^[.]|[.]$|[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\ud800-\udfff<>:"/\\|?*]/u.test(folder)||/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(folder)||/^watch once$/i.test(folder))
+   fail('folderName','Use one folder name of 1–80 characters. Avoid paths, reserved names, leading or trailing dots and outer spaces. Watch Once is reserved.');
+ const backfill=number(row.backfill===undefined?0:row.backfill,0,50,'backfill','Recent uploads');
+ if(row.temporary!==undefined&&typeof row.temporary!=='boolean')fail('once','Watch Once must be true or false.');
+ return {...row,url:'https://www.youtube.com/'+channel.base+'/'+channel.tab,folder,backfill,temporary:row.temporary===true};
+}
+function key(row){
+ const {base,tab}=parse(row.url);
+ return (base.startsWith('@')?base.toLowerCase():base)+'/'+tab;
+}
+function interval(){return number($('interval').valueAsNumber,5,1440,'interval','Check interval in minutes')}
+function config(){return JSON.stringify({...settings,interval_minutes:interval(),channels},null,2)+'\n'}
+function say(message='',bad=false){
+ $('alert').textContent=message;
+ $('alert').className=bad?'bad':'';
+ $('undo').hidden=!removed;
+}
+function clearError(){
+ $('error').hidden=true;
+ document.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
+}
+function showError(e){
+ const target=$(e.field||'url');
+ target.setAttribute('aria-invalid','true');target.focus();
+ $('error').textContent=e.message;$('error').hidden=false;
+}
+function review(){
+ try{$('json').textContent=config()}catch(err){$('json').textContent=err.message}
+ $('save').disabled=$('copy').disabled=!started;
+}
+function element(tag,cls,text){const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=text;return el}
+function action(icon,label,callback){
+ const btn=element('button','icon '+(icon==='trash'?'remove':''));
+ btn.type='button';btn.title=label;btn.setAttribute('aria-label',label);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+ svg.setAttribute('class','ico');use.setAttribute('href','#'+icon);svg.append(use);btn.append(svg);
+ btn.onclick=callback;return btn;
+}
+function render(){
+ $('rows').replaceChildren();
+ $('counter').textContent=channels.length+' subscription'+(channels.length===1?'':'s');
+ $('empty').hidden=channels.length>0;
+ channels.forEach((entry,i)=>{
+   const {base,tab}=parse(entry.url), row=element('div','row'+(i===editing?' editing':'')), name=element('div','name');
+   name.append(element('b','',base),element('span','chip',sections[tab]));
+   if(entry.temporary)name.append(element('span','chip once','Watch Once'));
+   name.append(element('small','',(entry.temporary?'Watch Once / ':'')+entry.folder));
+   const buttons=element('div','tools');
+   buttons.append(action('edit','Edit '+base+' '+sections[tab],()=>edit(i)),action('trash','Remove '+base+' '+sections[tab],()=>remove(i)));
+   row.append(name,element('small','',entry.backfill?'Include latest '+entry.backfill:'New uploads only'),buttons);
+   $('rows').append(row);
+ });
+ $('mode').hidden=!settings.watch_once||settings.watch_once.mode==='off';
+ $('mode').textContent='Loaded Watch Once settings will be preserved. Review the JSON before using this file on your server.';
+ review();
+}
+function reset(){
+ form.reset();editing=-1;manualFolder=draft=false;clearError();
+ $('title').textContent='Add a channel';$('submitLabel').textContent='Add channel';$('cancel').hidden=true;
+}
+function edit(i){
+ if(draft&&!confirm('Discard the changes in the form?'))return;
+ reset();editing=i;
+ const item=channels[i];$('url').value=item.url;form.elements.tab.value=parse(item.url).tab;
+ $('folderName').value=item.folder;manualFolder=true;$('backfill').value=item.backfill;$('once').checked=item.temporary;
+ $('title').textContent='Edit channel';$('submitLabel').textContent='Save changes';$('cancel').hidden=false;
+ render();form.scrollIntoView({block:'nearest'});$('url').focus();
+}
+function remove(i){
+ if(i===editing&&draft&&!confirm('Discard the changes and remove this channel?'))return;
+ if(i===editing)reset();else if(i<editing)editing--;
+ removed={i,entry:channels.splice(i,1)[0]};dirty=true;render();
+ say('Removed '+parse(removed.entry.url).base+'. Existing recordings stay in your library.');
+}
+$('undo').onclick=()=>{
+ if(!removed)return;
+ if(editing>=removed.i)editing++;
+ channels.splice(removed.i,0,removed.entry);removed=null;render();say('Subscription restored.');
+};
+$('cancel').onclick=()=>{reset();render();say()};
+$('folderName').oninput=()=>{manualFolder=!!$('folderName').value};
+$('url').oninput=()=>{
+ try{
+   const {base,tab}=parse($('url').value);
+   form.elements.tab.value=tab;
+   if(!manualFolder)$('folderName').value=base.replace(/^@|^channel\//,'');
+ }catch{if(!manualFolder)$('folderName').value=''}
+};
+form.oninput=()=>{clearError();draft=true;$('cancel').hidden=false};
+$('interval').oninput=()=>{dirty=true;clearError();review()};
+form.onsubmit=e=>{
+ e.preventDefault();clearError();
+ try{
+  const {base}=parse($('url').value);
+  const entry=validate({...channels[editing],url:'https://www.youtube.com/'+base+'/'+form.elements.tab.value,
+      folder:$('folderName').value,backfill:$('backfill').valueAsNumber,temporary:$('once').checked});
+  if(channels.some((other,i)=>editing!==i&&key(other)===key(entry)))fail('url','This section is already listed. Edit the existing subscription or choose a different section.');
+  if(editing>=0)channels[editing]=entry;else channels.push(entry);
+  started=true;dirty=true;removed=null;reset();say();render();$('url').focus({preventScroll:true});
+ }catch(err){showError(err)}
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  if(file.size>4*1024*1024)throw Error('Choose a JSON file smaller than 4 MB.');
+  let data;
+  try{data=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}catch{throw Error('This file is not valid JSON.')}
+  if(!data||!Array.isArray(data.channels))throw Error('The JSON file needs a channels list.');
+  const minutes=number(data.interval_minutes===undefined?30:data.interval_minutes,5,1440,'interval','Check interval in minutes');
+  if(data.max_per_channel!==undefined)number(data.max_per_channel,1,50,'file','max_per_channel');
+  if(data.reserve_mb!==undefined)number(data.reserve_mb,0,1048576,'file','reserve_mb');
+  const watch=data.watch_once;
+  if(watch!==undefined&&(!watch||typeof watch!=='object'||Array.isArray(watch)||(watch.mode!==undefined&&!['off','dry_run','delete'].includes(watch.mode))))throw Error('Check the Watch Once mode in this file.');
+  const seen=new Set(), list=data.channels.map((item,i)=>{
+    try{
+     if(!item||typeof item!=='object')throw Error('Expected a channel entry.');
+     const entry=validate(item),id=key(entry);
+     if(seen.has(id))throw Error('Duplicate channel section.');
+     seen.add(id);return entry;
+    }catch(err){throw Error('Channel '+(i+1)+' — '+err.message)}
+  });
+  if((dirty||draft)&&!confirm('Replace your unsaved changes with the selected file?'))return;
+  const {channels:old,interval_minutes:previous,...extras}=data;
+  settings={watch_once:{mode:'off'},...extras};channels=list;$('interval').value=minutes;
+  started=true;removed=null;dirty=false;reset();render();say('Loaded '+file.name+'.');
+ }catch(err){say(err.message,true)}
+};
+function exporting(){
+ clearError();
+ if(editing>=0||draft)fail('url','Finish the channel form or select Cancel before exporting.');
+ return config();
+}
+$('save').onclick=()=>{
+ try{
+  const url=URL.createObjectURL(new Blob([exporting()],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='subscriptions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  dirty=false;removed=null;say('Place the downloaded file in the config folder next to compose.yaml.');
+ }catch(err){showError(err)}
+};
+$('copy').onclick=async()=>{
+ let text;try{text=exporting()}catch(err){showError(err);return}
+ try{await navigator.clipboard.writeText(text);say('JSON copied.')}
+ catch{$('details').open=true;const range=document.createRange();range.selectNodeContents($('json'));const s=getSelection();s.removeAllRanges();s.addRange(range);$('json').scrollIntoView();say('JSON selected. Use your device’s Copy command.')}
+};
+window.addEventListener('beforeunload',e=>{if(dirty||draft){e.preventDefault();e.returnValue=''}});
+render();
+</script>
+</body>
+</html>

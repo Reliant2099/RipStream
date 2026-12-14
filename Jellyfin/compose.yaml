@@ -1,0 +1,36 @@
+services:
+  ripstream:
+    build: .
+    init: true
+    user: "${RIPSTREAM_UID:-1000}:${RIPSTREAM_GID:-1000}"
+    restart: unless-stopped
+    stop_grace_period: 60s
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777
+    volumes:
+      - type: bind
+        source: ./config
+        target: /config
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./state
+        target: /state
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RIPSTREAM_LIBRARY:-./library}"
+        target: /library
+        bind:
+          create_host_path: false
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"

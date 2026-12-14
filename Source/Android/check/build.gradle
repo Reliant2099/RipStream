@@ -1,0 +1,17 @@
+repositories {
+    mavenCentral {
+        content { excludeGroupByRegex "androidx\\..*" }
+        metadataSources { mavenPom(); ignoreGradleMetadataRedirection() }
+    }
+    google { content { includeGroupByRegex "androidx\\..*" } }
+}
+configurations { robo }
+dependencies {
+    robo 'junit:junit:4.13.2'
+    robo 'org.robolectric:robolectric:4.14.1'
+    robo 'org.robolectric:android-all:15-robolectric-12650502'
+}
+tasks.register('resolve', Copy) {
+    from configurations.robo
+    into file('local')
+}

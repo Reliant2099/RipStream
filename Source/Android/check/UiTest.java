@@ -1,0 +1,292 @@
+package app.cutroom.phone;
+import android.content.Intent;
+import android.content.*;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore.MediaColumns;
+import java.io.File;
+import java.nio.file.Files;
+import org.robolectric.shadows.ShadowContentResolver;
+import android.os.Looper;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.app.AlertDialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import java.io.FileOutputStream;
+import java.lang.reflect.Method;
+import org.robolectric.shadows.ShadowAlertDialog;
+import java.lang.reflect.Field;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35,qualifiers="w393dp-h852dp-420dpi")
+public class UiTest {
+    public static class FakeDownloads extends ContentProvider {
+        File disk;
+        int inserts,deletes,published;
+        String name,type,path;
+        public boolean onCreate(){return true;}
+        public String getType(Uri u){return type;}
+        public Uri insert(Uri u,ContentValues v){
+            assertTrue(u.toString().matches("content://media/external/downloads"));
+            assertEquals((Integer)1,v.getAsInteger(MediaColumns.IS_PENDING));
+            name=v.getAsString(MediaColumns.DISPLAY_NAME);type=v.getAsString(MediaColumns.MIME_TYPE);
+            path=v.getAsString(MediaColumns.RELATIVE_PATH);
+            return ContentUris.withAppendedId(u,++inserts);
+        }
+        public int delete(Uri uri,String selection,String[] args) {deletes++;return 1;}
+        public int update(Uri uri,ContentValues v,String selection,String[] args) {
+            assertEquals((Integer)0,v.getAsInteger(MediaColumns.IS_PENDING));
+            published++;return 1;
+        }
+        public MatrixCursor query(Uri u,String[] cols,String sql,String[] args,String order) {
+            MatrixCursor c=new MatrixCursor(cols);
+            c.addRow(new Object[]{disk.length(),12346L,name,0,path,"app.cutroom.phone"});return c;
+        }
+        public ParcelFileDescriptor openFile(Uri u,String mode) throws java.io.FileNotFoundException {
+            return ParcelFileDescriptor.open(disk,ParcelFileDescriptor.MODE_CREATE|ParcelFileDescriptor.MODE_WRITE_ONLY|ParcelFileDescriptor.MODE_TRUNCATE);
+        }
+    }
+    @Test public void ownerWorkflow() throws Exception {
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+            MainActivity a=ctl.get();idle();
+            a.uploads.performClick();idle();
+            assertTrue(a.owned); assertFalse(a.link.isShown());
+            assertTrue(a.sites[0].isShown() && a.sites[1].isShown());
+            assertTrue(a.action.getText().toString().contains("Choose ZIPs"));
+            render(a,"owner.png");
+            a.sites[0].performClick();
+            Intent external=shadowOf(a).getNextStartedActivity();
+            assertEquals(Intent.ACTION_VIEW,external.getAction());
+            assertEquals("takeout.google.com",external.getData().getHost());
+            assertNull(DownloadService.current);
+            a.action.performClick();
+            Intent picker=shadowOf(a).getNextStartedActivity();
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT,picker.getAction());
+            assertTrue(picker.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE,false));
+            OwnerTest fixture=new OwnerTest(); fixture.setup();
+            Uri videos=fixture.archive("myvids.zip",OwnerTest.media);
+            Uri meta=fixture.archive("mylist.zip",java.util.Map.of(OwnerTest.CSV,OwnerTest.META.getBytes("UTF-8"),OwnerTest.PLAY,OwnerTest.LIST.getBytes("UTF-8")));
+            MediaEngine engine=new MediaEngine(a);
+            MediaEngine.Plan report=engine.previewFiles(java.util.List.of(videos,meta),(msg,p)->{});
+            DownloadService.choosePlan(report); a.render();idle();
+            assertEquals(4,report.titles.size());
+            assertTrue(a.collection.isShown());
+            a.collection.performClick();idle();
+            AlertDialog dlg=ShadowAlertDialog.getLatestAlertDialog();
+            dlg.getListView().performItemClick(dlg.getListView().getChildAt(1),1,1);idle();
+            assertEquals("Trip",DownloadService.plan.playlist);
+            assertEquals(2,DownloadService.plan.titles.size());
+            assertEquals("Second",DownloadService.plan.titles.get(0));
+            assertTrue(a.action.getText().toString().contains("Save 2 videos"));
+            render(a,"owner-list.png");
+            FakeDownloads provider=new FakeDownloads();
+            android.content.pm.ProviderInfo info=new android.content.pm.ProviderInfo();
+            info.authority="media";info.exported=true;
+            provider.attachInfo(a.getApplicationContext(),info);
+            provider.disk=new File(a.getCacheDir(),"local-video.webm");
+            ShadowContentResolver.registerProviderInternal("media",provider);
+            DownloadService.checked[1]=false;
+            DownloadService.Task job=new DownloadService.Task("",true,0);
+            assertTrue(job.owner()&&!job.scanning());
+            engine.runSelected(job.list,job.selected,0,(text,p)->{});
+            assertEquals(1,provider.published);
+            assertEquals("Second.webm",provider.name);
+            assertArrayEquals(OwnerTest.MIDI,Files.readAllBytes(provider.disk.toPath()));
+            new MediaEngine(a).runSelected(job.list,job.selected,0,(text,p)->{});
+            assertEquals(1,provider.published);
+            a.uploads.performClick();idle();assertTrue(a.link.isShown());assertNull(DownloadService.plan);
+            System.out.println("PASS owner workflow, Google handoff, picker, two ZIPs, playlist selection, original bytes, no repeats");
+        }
+    }
+    @Test public void testPhoneStorage() throws Exception {
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+            MainActivity a=ctl.get();
+            FakeDownloads provider=new FakeDownloads();
+            android.content.pm.ProviderInfo info = new android.content.pm.ProviderInfo();
+            info.authority="media"; info.exported=true;
+            provider.attachInfo(a.getApplicationContext(),info);
+            provider.disk=new File(a.getCacheDir(),"download.mp3");
+            ShadowContentResolver.registerProviderInternal("media",provider);
+            MediaEngine engine=new MediaEngine(a);
+            Method publish=MediaEngine.class.getDeclaredMethod("publish",File.class,String.class,String.class);
+            publish.setAccessible(true);
+            Method exists=MediaEngine.class.getDeclaredMethod("alreadySaved",String.class);
+            exists.setAccessible(true);
+            File input=new File(a.getCacheDir(),"source.mp3");
+            byte[] media=new byte[333333];
+            new java.util.Random(3).nextBytes(media);
+            Files.write(input.toPath(),media);
+            String key="3:clip0000001";
+            publish.invoke(engine,input,"First recording",key);
+            assertEquals("First recording.mp3",provider.name);
+            assertEquals("audio/mpeg",provider.type);
+            assertEquals("Download/RipStream/",provider.path);
+            assertEquals(1,provider.published);
+            assertArrayEquals(media,Files.readAllBytes(provider.disk.toPath()));
+            assertEquals(true,exists.invoke(engine,key));
+            provider.path="Download/Cutroom/";
+            assertEquals(true,exists.invoke(engine,key));
+            provider.path="Download/Other/";
+            assertEquals(false,exists.invoke(engine,key));
+            provider.path="Download/RipStream/";
+            assertEquals(false,exists.invoke(engine,"0:clip0000001"));
+            Files.write(provider.disk.toPath(),new byte[3]);
+            assertEquals(false,exists.invoke(engine,key));
+            engine.cancel();
+            try {publish.invoke(engine,input,"Second recording","3:clip0000002");fail("should stop");}
+            catch(java.lang.reflect.InvocationTargetException ex){assertTrue(ex.getCause() instanceof InterruptedException);}
+            assertEquals(1,provider.published);assertEquals(1,provider.deletes);
+            System.out.println("PASS mock Android Downloads, output bytes, format-specific resume, changed-file detection, cancellation");
+        }
+    }
+    static final String LIST = "https://www.youtube.com/playlist?list=PLabcdef0123456789xyz";
+    static final String WATCH = "https://www.youtube.com/watch?v=clip0000001";
+    static Object field(MainActivity a, String name) throws Exception {
+        Field f = MainActivity.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(a);
+    }
+    static Intent share(String value) {
+        return new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value);
+    }
+    static void idle() { shadowOf(Looper.getMainLooper()).idle(); }
+    private void render(MainActivity a, String path) throws Exception {
+        idle();
+        View screen=a.getWindow().getDecorView();
+        Bitmap b=Bitmap.createBitmap(screen.getWidth(),screen.getHeight(),Bitmap.Config.ARGB_8888);
+        screen.draw(new Canvas(b));
+        try (FileOutputStream out=new FileOutputStream(path)) { b.compress(Bitmap.CompressFormat.PNG,100,out); }
+        for (TextView v : new TextView[]{a.action,a.sourceType[1],a.formats[1],a.formats[0],a.kinds[0],a.hint,a.subtitle,a.review}) {
+            if (v.getVisibility()!=View.VISIBLE) continue;
+            assertTrue(v.getWidth()>0 && v.getHeight()>0);
+            int[] origin=new int[2];
+            v.getLocationOnScreen(origin);
+            System.out.println("  "+v.getText()+" ["+origin[0]+","+origin[1]+"] "+v.getWidth()+"x"+v.getHeight()+" lines="+v.getLineCount());
+            assertTrue(origin[0]>=0 && origin[0]+v.getWidth()<=screen.getWidth()+1);
+            for(int j=0;j<v.getLineCount();j++) assertEquals(0,v.getLayout().getEllipsisCount(j));
+        }
+    }
+    private void checkShare(MainActivity a) throws Exception {
+        idle();
+        assertEquals(true,field(a,"batch"));
+        assertEquals(LIST, ((EditText)field(a,"link")).getText().toString());
+        assertEquals(View.GONE,((View)field(a,"paste")).getVisibility());
+        assertNull(DownloadService.current);
+    }
+    @Test public void startAndType() throws Exception {
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+            MainActivity a=ctl.get();
+            idle();
+            EditText link=(EditText)field(a,"link");
+            TextView paste=(TextView)field(a,"paste");
+            TextView[] mode=(TextView[])field(a,"sourceType");
+            assertEquals(false,field(a,"batch"));
+            assertTrue(link.isShown());
+            assertTrue(link.getWidth()>0);
+            assertTrue(paste.isShown());
+            assertTrue(paste.getWidth()>0);
+            assertEquals("RipStream",a.getApplicationInfo().loadLabel(a.getPackageManager()).toString());
+            render(a,"startup.png");
+            System.out.println("PASS initial layout. Window "+a.getWindow().getDecorView().getWidth()+"x"+a.getWindow().getDecorView().getHeight()+", link "+link.getWidth()+", paste "+paste.getWidth());
+            link.setText(WATCH);
+            idle();
+            assertEquals(View.GONE,paste.getVisibility());
+            link.getText().clear();
+            idle();
+            assertEquals(View.VISIBLE,paste.getVisibility());
+            System.out.println("PASS Paste hides on input and returns on clear");
+            mode[1].performClick();
+            idle();
+            assertEquals(true,field(a,"batch"));
+            link.setText(LIST);
+            assertEquals(View.GONE,paste.getVisibility());
+            link.setText("");
+            assertEquals(View.VISIBLE,paste.getVisibility());
+            mode[0].performClick();
+            idle();
+            assertEquals(false,field(a,"batch"));
+            assertNull(DownloadService.current);
+            System.out.println("PASS channel and single toggles and Paste in batch mode");
+            ctl.newIntent(share(LIST));
+            checkShare(a);
+            System.out.println("PASS warm playlist share in existing activity");
+        }
+    }
+    @Test @Config(qualifiers="w320dp-h640dp-xhdpi")
+    public void testChoicesAndProgress() throws Exception {
+        testChoicesAndProgress(true);
+    }
+    @Test public void standardPhonePreview() throws Exception {
+        testChoicesAndProgress(false);
+    }
+    private void testChoicesAndProgress(boolean small) throws Exception {
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,share(LIST)).setup()) {
+            MainActivity a=ctl.get();
+            checkShare(a);
+            Method parse=MediaEngine.class.getDeclaredMethod("parsePlan",String.class,String.class);
+            parse.setAccessible(true);
+            String raw="{\"id\":\"clip0000001\",\"title\":\"First\"}\n"+
+                "{\"id\":\"clip0000002\",\"title\":\"Second\"}\n"+
+                "{\"id\":\"clip0000003\",\"title\":\"Third\"}\n"+
+                "{\"id\":\"clip0000004\",\"availability\":\"private\",\"title\":\"Hidden\"}";
+            DownloadService.plan=(MediaEngine.Plan)parse.invoke(null, LIST,raw);
+            assertEquals(3,DownloadService.plan.titles.size());
+            DownloadService.checked=new boolean[]{true,true,true};
+            DownloadService.show("Preview complete",0,false);
+            a.kinds[1].performClick();
+            a.formats[1].performClick();
+            assertEquals(3,a.format);
+            assertTrue(a.action.getText().toString().contains("3 audio tracks"));
+            render(a,small?"small.png":"review.png");
+            if (small) {
+                android.widget.ScrollView scroller = (android.widget.ScrollView)a.form.getParent();
+                scroller.scrollTo(0,a.form.getHeight());
+                idle();
+                int[] position=new int[2];
+                a.action.getLocationOnScreen(position);
+                assertTrue(position[1]>=0 && position[1]+a.action.getHeight()<=a.getWindow().getDecorView().getHeight());
+                scroller.scrollTo(0,0); idle();
+            }
+            a.review.performClick();
+            idle();
+            AlertDialog d=ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(d.isShowing());
+            d.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+            d.getListView().performItemClick(d.getListView().getChildAt(1),1,1);
+            d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            idle();
+            assertArrayEquals(new boolean[]{false,true,false},DownloadService.checked);
+            assertTrue(a.action.getText().toString().contains("1 audio track"));
+            DownloadService.current=new DownloadService.Task(LIST,true,a.format);
+            DownloadService.show("Synthetic task",43,false);
+            idle();
+            assertFalse(a.link.isEnabled());
+            assertTrue(a.progress.isShown());
+            assertEquals(43,a.progress.getProgress());
+            assertEquals("Stop download",a.action.getText().toString());
+            DownloadService.current=null;
+            DownloadService.show("Test complete",100,false);
+            a.link.setText("");
+            idle();
+            assertNull(DownloadService.plan);
+            System.out.println("PASS "+(small?"320dp width with scroll":"393dp width")+", audio format, synthetic preview filtering, title selection, mock progress and clearing");
+        }
+    }
+    @Test public void incomingPlaylist() throws Exception {
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,share(LIST)).setup()){
+            checkShare(ctl.get());
+            System.out.println("PASS cold playlist share. No download started.");
+        }
+    }
+}

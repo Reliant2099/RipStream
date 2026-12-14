@@ -1,0 +1,209 @@
+<!--chapter Essentials|start|grid|Overview|||home features setup overview-->
+<header class="hero"><div><div class="eyebrow">Getting started</div><h1 tabindex="-1">RipStream user manual</h1>
+<p>Turn a recording into an MP3, trim an MP4 for editing, or save a whole channel as separate files.</p>
+<a href="#first" class="primary">Try the sample clip {{right}}</a></div>WAVEFORM</header>
+<h2>Choose your setup</h2>
+<div class="setups">
+<a class="setup" href="#convert"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.0</span></div><p>Convert links or local files, trim clips and download selected recordings from a channel or playlist.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.0</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.3 beta</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--gold)" href="#jellyfin"><div class="first"><span class="tile">{{server}}</span><b>Jellyfin server</b><span class="tag">Optional</span></div><p>Use Docker to check YouTube channels on a schedule and put finished videos in your media library.</p><span class="arr">{{right}}</span></a>
+</div>
+<h2>Common tasks</h2>
+<div class="tasks">
+<a href="#formats">{{gear}} Pick a format for editing</a><a href="#batch">{{list}} Save a playlist as audio tracks</a>
+<a href="#signin">{{lock}} Use a private link on Windows</a><a href="#uploads">{{box}} Import private uploads on Android</a>
+<a href="#watch">{{clock}} Set up Watch Once</a><a href="#help">{{help}} Fix a failed download</a>
+</div>
+<div class="note no-print">{{info}}<p>This manual works offline. Search with <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd>. Select a screenshot to enlarge it. <b>Print manual</b> includes every chapter. Choose Save as PDF in the print dialog to keep a copy.</p></div>
+<div class="printmap"><h2>Chapters</h2><div id="indexlist"></div></div><h3>Before you download</h3><p>Use recordings you own or have permission to save. A valid address confirms the link format. The site decides which recordings your account can access, and some sites restrict automated downloads.</p>
+
+<!--chapter Essentials|first|play|First conversion|Your first conversion|Make a five-second MP3 and a three-second video on Windows. This test works offline and uses a generated clip with a quiet tone.|start here getting started sample clip install installation setup test kit five seconds practice-->
+<div class="resource"><span class="tile">{{film}}</span><div><b>Sample clip.mp4</b><small>5 seconds · 640 × 360 · video with sound</small></div><a class="primary" download="Sample clip.mp4" href="SAMPLEFILE">{{down}} Save sample clip</a></div>
+<div class="split"><div><h2>Open the desktop app</h2>
+<ol class="steps">
+<li>Extract the entire ZIP. For a test kit, open <code>Windows</code>. For a full handoff, open <code>Apps\Windows</code>.</li>
+<li>On a 64-bit Windows 10 or 11 PC with .NET Framework 4.8, open <b>RipStream.exe</b>. Keep the adjacent <b>tools</b> folder with it. This portable build is unsigned. Only run a copy you trust.</li>
+<li>Drag <b>Sample clip.mp4</b> from that folder into the window, or use <kbd>Ctrl</kbd> + <kbd>O</kbd>. If you only have this guide, save the embedded sample first.</li>
+</ol></div>@@shots/desktop|The Windows converter opens in Video link mode.@@</div>
+<h2>Test both outputs</h2>
+<table><thead><tr><th>Result</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Five-second MP3</td><td>Choose <b>MP3</b> and <b>192 kbps</b>. Leave <b>Trim clip</b> off. Check <b>Save to</b>, then choose <b>Convert to MP3</b>. Click <b>Show file</b> and play it. You should hear the tone.</td></tr>
+<tr><td>Three-second MP4</td><td>Use the same source. Choose <b>MP4</b> and turn on <b>Trim clip</b>. Set Start to <b>0:01</b> and End to <b>0:04</b>. Click <b>Convert to MP4</b>. Check that the clip has picture and sound.</td></tr>
+</tbody></table>
+<p>The source stays in place. A repeated filename gets a number such as <b>(2)</b>. New Windows installations normally save under <code>Videos\RipStream</code>.</p>
+
+<!--chapter Essentials|formats|gear|Choose a format|Choose a format|Start with how you plan to use the recording. A file for editing and a copy for an archive call for different settings.|quality codec files MP3 MP4 MKV M4A Opus AAC H.264 720p 1080p 4K original best audio bitrate resolution lossless-->
+<table class="three"><thead><tr><th>Your goal</th><th>Choose</th><th>What you get</th></tr></thead><tbody>
+<tr><td>Edit a single clip</td><td>Windows → MP4</td><td>H.264 video with AAC audio when present. Choose a resolution and optional trim points.</td></tr>
+<tr><td>Edit several videos</td><td>Videos → MP4 for editing</td><td>A separate H.264 MP4 for each title. Android calls the first option <b>Video</b>.</td></tr>
+<tr><td>Preserve online quality</td><td>Videos → Best available</td><td>RipStream combines the highest available streams into MP4 or MKV without re-encoding. The server uses MKV.</td></tr>
+<tr><td>Listen anywhere</td><td>MP3</td><td>One audio file per recording. Desktop single conversions give you a bitrate choice. Batches and Android use 320 kbps.</td></tr>
+<tr><td>Keep the supplied audio</td><td>Audio tracks → Best available</td><td>Copies the audio stream, usually M4A or Opus. On Android choose <b>Audio</b>. Some audio streams need a different container.</td></tr>
+<tr><td>Keep an exported file intact</td><td>Android → My uploads → Original file</td><td>A byte-for-byte copy of the file you imported from storage or an archive.</td></tr>
+</tbody></table>
+<h2>What “Original” means</h2>
+<p>In the Windows single converter, <b>Original</b> keeps the highest available resolution and re-encodes the picture. For a stream copy of one online recording, preview a playlist containing it, select only that title and choose <b>Best available</b>. The copy a site offers may already be compressed.</p>
+<h2>Quality settings on Windows</h2>
+<ul><li><b>720p, 1080p and 4K</b> cap the output resolution. Start with 1080p for editing. A higher cap cannot restore detail that the source lacks.</li>
+<li><b>128, 192, 256 and 320 kbps</b> control MP3 bitrate. Try 128 for compact speech files or 192 for general listening. A higher setting uses more storage. The converter produces 48 kHz stereo MP3.</li></ul>
+<div class="note">{{info}}<p>Most editors can open the MP4 editing format. If a copied MKV or MP4 fails to import, drop it into the <a href="#convert">Windows converter</a> and make an MP4 editing copy.</p></div>
+
+<!--chapter Windows|convert|cut|Convert & trim|Convert or trim a recording|Use the main Windows page for one link or one local file. You can choose the output, quality, time range and save folder before starting.|convert trim crop clip paste link drag drop Facebook Instagram Reels Twitter X TikTok Vimeo Shorts local audio seconds-->
+<div class="split"><div><h2>Choose a source</h2>
+<p><b>Video link.</b> Copy the full address of the post. Select <b>Paste</b> or press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Paste hides while the box has text. Clear it to bring the button back.</p>
+<p><b>Local file.</b> Drop one recording into the window or press <kbd>Ctrl</kbd> + <kbd>O</kbd>. Common inputs include MP4, MOV, MKV, WebM, WAV, FLAC and MP3. Recognized audio files automatically select MP3.</p>
+<h2>Set the output</h2>
+<p>Choose <b>MP4</b> for video or <b>MP3</b> for audio. Pick a <a href="#formats">quality setting</a>. Use <b>Change…</b> beside <b>Save to</b> to select a writable folder.</p></div>
+@@shots/trim|A 45-second audio extract from a longer local video.@@</div>
+<h2>Keep just the part you need</h2>
+<p>Turn on <b>Trim clip</b> and enter the two positions in the source recording. End is where the clip stops. For example, to save 45 seconds beginning at 1 minute 15 seconds, enter <b>1:15</b> and <b>2:00</b>.</p>
+<table class="three"><thead><tr><th>Keep</th><th>Start → End</th><th>Expected result</th></tr></thead><tbody>
+<tr><td>Opening</td><td>Blank → 30</td><td>The first 30 seconds.</td></tr><tr><td>Final section</td><td>1:02:30 → Blank</td><td>From 1 hour, 2 minutes, 30 seconds to the end.</td></tr><tr><td>Precise excerpt</td><td>12.5 → 20</td><td>Seven and a half seconds.</td></tr></tbody></table>
+<p>Select <b>Convert to MP4</b> or <b>Convert to MP3</b>. Use <b>Show file</b> at the end. For online clips, RipStream downloads the full selected streams before trimming and ignores timestamps in the URL. Allow space for both the download and the export.</p>
+<h2>Which links can I paste?</h2>
+<p>Use individual videos, Shorts or completed live recordings on <b>YouTube</b>, Reels or video posts on <b>Facebook</b> and <b>Instagram</b>, video posts on <b>TikTok</b> and <b>X / Twitter</b>, or <b>Vimeo</b> video and player links. For a multi-video post, RipStream requests the first item. Photos and broadcasts still in progress are unsupported.</p>
+
+<!--chapter Windows|batch|list|Channels & playlists|Save a channel or playlist|Pick all available recordings or just a few. Each selected title becomes a separate video file or audio track.|batch queue playlist entire channel save all download audio tracks multiple YouTube videos resume repeat duplicates stop-->
+<div class="split"><div><h2>Build the queue</h2><ol class="steps">
+<li>Open <b>Channels &amp; playlists</b>. It replaces the converter page in the same window. <b>Back</b> restores your earlier settings.</li>
+<li>Paste a channel or playlist. Select <b>Preview</b> for public recordings or <a href="#signin"><b>Sign in &amp; preview</b></a> for your account. Large previews take time.</li>
+<li>All eligible rows start checked. Use the header checkbox to clear the list, then recheck only the titles you need. Check the count before downloading.</li>
+<li>Choose <b>Videos</b> or <b>Audio tracks</b>, then the <a href="#formats">format</a>. Check free space and <b>Save to</b>. Click the button showing the number of downloads.</li>
+</ol></div>@@shots/preview|A sample channel preview. Checkboxes control which titles will be saved.@@</div>
+<h2>How links are interpreted</h2>
+<p>Use a YouTube channel home page such as <code>youtube.com/@YourHandle</code>. On Windows its Videos, Shorts and Streams links request the full channel, including available Shorts and completed streams. To save a specific playlist, use its address or a video link containing <code>list=</code>. To save only the video, use <b>Video link</b> on the main page.</p>
+<p>Public TikTok profiles and collections and Vimeo channels and showcases can also be previewed. Some sites only return a partial list.</p>
+<h2>Stop and continue later</h2>
+<div class="split"><div><p>The list stays scrollable while selection is locked. <b>Working</b> is the active title. <b>Saved</b> means the file is complete. <b>On disk</b> means RipStream found the earlier copy. Hover over <b>Failed</b> to see the reason.</p>
+<p>Choose <b>Stop download</b> to keep finished files. Preview the same link again, choose the same folder and format, then restart. Completed, unchanged files are skipped. An unfinished recording starts over.</p>
+<p><b>Open folder</b> shows the collection subfolder. Repeated video IDs appear once. Different videos with the same title get numbered filenames.</p></div>@@shots/queue|Downloading a selection. A skipped title stays out of the queue.@@</div>
+
+<!--chapter Windows|signin|lock|Private links|Use a temporary sign-in|Use Firefox when you have permission to view a recording and the normal signed-out download cannot reach it.|private unlisted sign in login account firefox password cookies access session youtube studio owner authorization-->
+<h2>Choose the correct sign-in button</h2>
+<table class="three"><thead><tr><th>For</th><th>Start with</th><th>Before opening Firefox</th></tr></thead><tbody>
+<tr><td>One recording</td><td>Sign in &amp; convert</td><td>Paste its direct link. Set the format, quality, trim points and folder first.</td></tr>
+<tr><td>Channel or playlist</td><td>Sign in &amp; preview</td><td>Open <b>Channels &amp; playlists</b>. Supply the channel page, your YouTube Studio Content link or the private playlist URL.</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Choose <b>Open Firefox</b>. Use the separate window to sign in on the site and complete any verification. If you manage several channels, select the one that owns the recordings.</li>
+<li>Close that Firefox window <b>without signing out</b>. Leave RipStream open. Closing the window alone does not verify access.</li>
+<li>For one video, confirm <b>Convert to MP4</b> or <b>Convert to MP3</b>. For a collection, choose <b>Preview with account</b>, check the titles, choose the format and folder, then start the download. Preview only reads the list.</li>
+</ol>
+<h2>If a private or unlisted title is missing</h2>
+<p>Try the direct link first. Some unlisted videos play signed out. If you own the recording, you can also put it in a private playlist and preview that link. RipStream checks channel tabs and the Uploads playlist when it can identify the channel, but the site can omit items or return private placeholders. A listed title may still fail.</p>
+<h2>How long the session lasts</h2>
+<p>A sign-in covers one conversion or one preview and batch run. Start the batch within 15 minutes. A running job can take longer. <b>End session</b>, a changed address, leaving the batch page, switching to <b>Public preview</b> or canceling ends the session. Sign in again to resume private items.</p>
+<div class="note warn">{{lock}}<p>RipStream uses sign-in cookies from the temporary Firefox profile after you confirm. It keeps your normal browser profile separate. To finish cleanup after canceling, close the temporary Firefox window and reopen RipStream. Sites can restrict automated downloads. Use sign-in only when needed and protect the saved folder.</p></div>
+<!--chapter Browser & phone|browser|globe|Browser extension|Send a link from your browser|Open in RipStream passes a link to the Windows app for review. Downloads and sign-in stay in the desktop app.|extension addon brave chrome edge firefox developer mode load unpacked install browser links F1 pin setup-->
+<h2>Connect the Windows app</h2>
+<p>Keep the extracted files in a permanent folder. Open <b>RipStream.exe</b>, press <kbd>F1</kbd> and select <b>Enable browser links</b>. If you see <b>Disable browser links</b>, the connection is already active. The Windows prompt can refer to <code>cutroom://</code>, the original link name.</p>
+<table><thead><tr><th>Browser</th><th>How to load the extension</th></tr></thead><tbody>
+<tr><td>Brave, Chrome or Edge</td><td>Type <code>brave://extensions</code>, <code>chrome://extensions</code> or <code>edge://extensions</code> in the address bar. Enable <b>Developer mode</b>. Choose <b>Load unpacked</b> and select the <b>Brave</b> folder inside <b>Browser</b> for all three browsers. Keep the folder in place and leave Developer mode on. Pin <b>Open in RipStream</b> in the extensions menu.</td></tr>
+<tr><td>Firefox 140+</td><td>Open <code>about:debugging#/runtime/this-firefox</code>. Choose <b>Load Temporary Add-on</b> and select <code>Browser\Firefox\manifest.json</code>. This unsigned test build is removed at restart. Repeat to load it again.</td></tr></tbody></table>
+<div class="split"><div><h2>Choose one video or the playlist</h2>
+<ol class="steps"><li>Open the video, channel or playlist. Click <b>Open in RipStream</b> in the browser toolbar.</li>
+<li>For a YouTube video in a playlist, choose <b>This video</b> or <b>Full playlist</b>. Check the displayed address.</li>
+<li>Click <b>Open in RipStream</b> inside the popup. Accept the prompt if it names the correct app. Choose your format and start the job in Windows.</li></ol>
+<p>If a page already has work in progress, finish it and choose <b>Open browser link</b> in the title bar. Only the newest waiting link is retained.</p>
+</div>@@popup|The extension with Full playlist selected.@@</div>
+<div class="note">{{info}}<p><b>Copy link</b> works without registration. Paste it into RipStream instead. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
+
+<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|RipStream 0.3 beta works independently on a 64-bit ARM phone running Android 10 or later. New files appear in Downloads → RipStream.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
+<div class="split phone"><div><h2>Install or update the beta</h2>
+<ol class="steps"><li>Copy <code>RipStream-Android-0.3.apk</code> from the Android folder to your phone. USB file transfer works. Open the APK in Files and tap <b>Install</b>.</li>
+<li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep Play Protect enabled. Stop if installation is blocked.</li>
+<li>Updating from Cutroom? Install over the existing app to keep batch history. Your old recordings stay in <code>Downloads/Cutroom</code>.</li></ol>
+<h2>Download one recording</h2>
+<p>Share a public video to RipStream or copy its address and tap <b>Paste</b>. Select <b>One video</b>. Check the address before continuing. Sharing a link does not start a job.</p>
+<p>Choose <b>Video</b> or <b>Audio</b>, then <b>Best available</b>, <b>MP4 for editing</b> or <b>MP3 · 320 kbps</b> as appropriate. Tap <b>Download video</b> or <b>Download audio track</b>. Use <b>Open downloads</b> and open the RipStream folder.</p>
+</div>@@android/startup|Android 0.3 beta in a simulated phone.@@</div>
+<h2>Download several titles</h2>
+<p>Choose <b>Channel or playlist</b>. Paste a YouTube link and tap <b>Preview recordings</b>. Open <b>Review titles</b> to change the default selection. Use <b>Clear all</b> to start with none, check your choices, then tap <b>Apply</b>. Confirm the format and the count on the download button.</p>
+<p>Allow notifications for progress and Stop controls. Stopping keeps completed files. If Android interrupts a long job, repeat it in the same format to skip unchanged files. Previews support up to 10,000 entries. Use smaller playlists for larger collections.</p>
+<div class="note warn">{{info}}<p>The beta uses a test certificate. The interface and file handling were tested in simulation. Native downloads and conversion still need physical-device testing. Some phones with 16 KB memory pages may be incompatible. Start with one short video.</p></div>
+
+<!--chapter Browser & phone|uploads|box|Import my uploads|Bring your own uploads to Android|The phone downloads ordinary links signed out. For private recordings, sign in on Google’s site or in YouTube Studio, save your files, then import them into RipStream.|phone android private uploads unlisted login sign in takeout ZIP import CSV playlist metadata google studio original file-->
+<div class="split phone"><div><h2>One private recording</h2>
+<p>Tap <b>Sign in · My uploads</b>, then <b>YouTube Studio</b>. Pick the channel that owns the upload. Under <b>Content</b>, open the recording’s menu and choose <b>Save to device</b>. Return to RipStream and use <b>Choose ZIPs or videos</b> to select it.</p>
+<p>An unlisted URL that plays without a login can go straight into <a href="#android">One video</a>. A private URL by itself does not give the Android downloader access.</p>
+<h2>A channel or playlist</h2>
+<ol class="steps"><li>From My uploads, choose <b>Google Takeout</b>. Select <b>YouTube and YouTube Music</b>. Include videos, video metadata and playlists. Request a one-time ZIP export.</li>
+<li>When Google has prepared the export, download the ZIPs to your phone. In RipStream, use <b>Choose ZIPs or videos</b> and select all parts together. Leave the ZIPs compressed. Select up to 500 files or parts at a time.</li>
+<li>Leave <b>All uploads</b> selected or choose a detected playlist. Tap <b>Review titles</b>, adjust the selection and tap <b>Apply</b>.</li></ol>
+</div>@@android/owner|My uploads opens the import tools.@@</div>
+<h2>Choose what to save</h2>
+<p>Use <b>Original file</b> for the exact imported bytes. For a converted copy, choose MP4 for editing, best available audio or MP3. Tap the <b>Save</b> button showing the number of titles. Look under <code>Downloads/RipStream</code>. Choose <b>Back to links</b> to leave the import screen.</p>
+<div class="note">{{info}}<p><b>Missing playlist entries?</b> A playlist CSV is a list of references. Include the actual media and metadata. RipStream matches IDs or unambiguous titles and understands standard English Takeout names. Check All uploads for unmatched files. Protect both the archive and the finished copies.</p></div>
+
+<!--chapter Jellyfin|jellyfin|server|Channel subscriptions|Follow channels in Jellyfin|The optional Docker service checks public YouTube channels and saves finished MKV files in a folder Jellyfin can read. It runs separately from the apps. The service is included in the full handoff only.|server subscribe schedule docker compose jellyfin setup library streams shorts channel subscription new uploads automatic linux-->
+<div class="split"><div><h2>Choose what to follow</h2>
+<p>Open <b>Subscriptions.html</b> in the server package. Paste a YouTube channel link, choose <b>Videos</b>, <b>Shorts</b> or <b>Streams</b> and name its folder. Add one subscription per tab. Give them the same folder to keep recordings together.</p>
+<p>Set <b>Recent uploads to include</b> to <b>0</b> for future posts only, or <b>1</b> for an immediate test. You can include up to 50 recent uploads on the first check. Choose <b>Add channel</b> and <b>Save subscriptions.json</b>.</p></div>
+@@studio|The offline editor with two example subscriptions.@@</div>
+<p>Replace the empty <code>config/subscriptions.json</code> on your server. To revise your list, choose <b>Load JSON</b>, edit it, save it and replace the server copy. The worker reads it again on the next check. The editor itself never connects to the server.</p>
+<h2>Run a first check</h2>
+<p>Use Docker Compose v2 with Linux containers. In the server folder, create <code>state</code> and a dedicated media folder. Copy <code>.env.example</code> to <code>.env</code>. Adapt the path and numeric user and group IDs so the worker can write to both folders.</p>
+<pre data-label="Example .env"><code>RIPSTREAM_UID=1000
+RIPSTREAM_GID=1000
+RIPSTREAM_LIBRARY=/srv/media/YouTube</code></pre>
+<pre data-label="Run in the folder containing compose.yaml"><code>docker compose config
+docker compose build
+docker compose run --rm ripstream --check
+docker compose run --rm ripstream --once
+docker compose up -d
+docker compose logs -f --tail=80 ripstream</code></pre>
+<p>Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to leave the log view. Use <code>docker compose stop</code> to pause the worker. Keep the SQLite database in <code>state</code> to preserve download history.</p>
+<h2>Connect the library</h2>
+<p>For a containerized Jellyfin server, add a read-only volume mapping such as <code>/srv/media/YouTube:/media/ripstream:ro</code> to the Jellyfin service and apply its configuration. In <b>Dashboard → Libraries → Add Media Library</b>, choose <b>Home Videos and Photos</b>. Select the folder as Jellyfin sees it and run <b>Scan Library</b>. Schedule scans if file monitoring misses changes.</p>
+<p class="muted">Default interval 30 minutes. Each poll checks up to 100 recent entries per tab. The worker retries failed subscription downloads. A long outage can leave a gap. See the server README for limits and maintenance. Live Docker and Jellyfin testing is still needed.</p>
+
+<!--chapter Jellyfin|watch|clock|Watch Once|Keep a video until it’s watched|Watch Once places selected downloads in their own folder. Automatic deletion starts off. The video must finish downloading before Jellyfin plays it.|watch once remove delete trash dry run dry_run temporary cleanup grace period jellyfin session request one video favorite-->
+<h2>Request one recording</h2>
+<p>Check <b>Watch Once</b> in the subscription editor for a whole channel tab. For a single video, run this on the server between checks, replacing the example with its direct YouTube address.</p>
+<pre data-label="Single temporary request"><code>docker compose run --rm ripstream --video 'https://www.youtube.com/watch?v=VIDEO_ID_HERE' --temporary</code></pre>
+<p>This goes to <code>Watch Once/Requests</code>. Omit <code>--temporary</code> for a permanent copy in <code>Requests</code>. Repeat failed manual requests yourself. This version has no download button inside the Jellyfin player.</p>
+<h2>Preview cleanup safely</h2>
+<ol class="steps"><li>Choose one Jellyfin viewer. Get the viewer ID from the user edit page or server API. Keep a dedicated Jellyfin API key in <code>config/jellyfin.key</code>. Restrict the file to the worker and administrators. Keep it out of the editor, chat and shared ZIPs.</li>
+<li>In <code>config/subscriptions.json</code>, replace only the <code>watch_once</code> section. Use a server URL reachable from the worker and the parent folder of Watch Once as Jellyfin sees it. Cleanup supports POSIX paths. Replace both placeholders.</li></ol>
+<pre data-label="Example JSON section"><code>"watch_once": {
+  "mode": "dry_run",
+  "server": "https://jellyfin.example.org",
+  "user_id": "REPLACE_WITH_VIEWER_ID",
+  "library_path": "/media/ripstream",
+  "grace_hours": 24
+}</code></pre>
+<p>Run <code>docker compose run --rm ripstream --check</code>. Play a test item to completion. The grace period begins when the worker first sees it marked played. After the interval, review the log for <b>would remove</b>. The minimum is one hour.</p>
+<div class="note warn">{{info}}<p><b>Deletion affects everyone who uses the file.</b> Change <code>dry_run</code> to <code>delete</code> only after reviewing the test. Eligible time in dry run counts, so removal could happen at the next check. Set the mode to <code>off</code> to stop cleanup. Removing a subscription by itself does not protect existing temporary files.</p></div>
+<h2>What keeps a recording safe?</h2>
+<p>The worker checks the saved path and file hash, the chosen viewer’s watched flag, favorite status and resume position, and active or paused sessions for all users. Missing or ambiguous matches stay in place. Only unchanged recordings tracked under Watch Once qualify. A removed subscription item stays in history so it is skipped on future checks.</p>
+<!--chapter Reference|controls|keys|Controls & files|Shortcuts and saved files|Use these shortcuts inside RipStream for Windows. The browser extension and Android app have their own controls.|hotkeys shortcuts ctrl keyboard storage directory path history settings appdata cutroom cleanup uninstall-->
+<table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody>
+<tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Focus the link field on the converter or collection page.</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Choose one local video or audio file from the main converter.</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start a main-page conversion. Check the destination first.</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>In a main-page text field, convert. In the collection link field, preview a public list or focus the action button for an existing account session.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Cancel the current job. On an idle collection page, return to the converter.</td></tr>
+<tr><td><kbd>F1</kbd></td><td>Show help or enable and disable browser links for this Windows account.</td></tr>
+</tbody></table>
+<h2>Where to look</h2>
+<table><thead><tr><th>Location</th><th>Contents</th></tr></thead><tbody>
+<tr><td>Windows</td><td>Check <b>Save to</b>. The usual first destination is <code>Videos\RipStream</code>. Batches use subfolders named for the collection. Keep the hidden <code>.cutroom-batch-v1.tsv</code> file there. It records IDs and filenames to detect completed downloads.</td></tr>
+<tr><td>Windows settings</td><td><code>%LOCALAPPDATA%\Cutroom\preferences.txt</code> remembers your folder, format and quality. The temporary Firefox profile uses <code>%LOCALAPPDATA%\Cutroom\OneTime</code>. Older internal names preserve compatibility.</td></tr>
+<tr><td>Android</td><td>Open <code>Downloads/RipStream</code>. Upgraded installations can still recognize their earlier copies in <code>Downloads/Cutroom</code>. Uninstalling removes the app’s completion history.</td></tr>
+<tr><td>Server</td><td>Media goes into the folder defined by <code>RIPSTREAM_LIBRARY</code>. Keep <code>state</code> on local persistent storage. The server’s saved history is independent of the desktop and phone.</td></tr></tbody></table>
+<h2>Moving to a new PC</h2>
+<p>Press <b>F1 → Disable browser links</b> before moving a registered copy. Move the whole Windows folder, including tools. On the other PC, enable the links again and <a href="#browser">load the extension</a> from its new location. Use the browser’s extensions page to remove an old installation. Keep private downloads, exports and history files out of shared test kits.</p>
+
+<!--chapter Reference|help|help|Troubleshooting|Troubleshooting|Select the symptom that matches what you see. For a quick check of the converter itself, use the five-second local sample.|problems errors faq fixes troubleshooting failed skipped missing help won't work-->
+<details open><summary>The app cannot start a conversion tool</summary><p>Extract the whole archive. Check that <code>tools</code> is beside <code>RipStream.exe</code> and contains <code>ffmpeg.exe</code>, <code>ffprobe.exe</code>, <code>yt-dlp.exe</code> and <code>deno.exe</code>. If a security tool blocks a file, stop and verify your copy. Try the <a href="#first">offline sample</a> first.</p></details>
+<details><summary>Paste disappeared or the link fails</summary><p>Clear the field to restore Paste. On Windows, <kbd>Ctrl</kbd> + <kbd>L</kbd> then <kbd>Ctrl</kbd> + <kbd>V</kbd> replaces the link. Try the full video page address instead of a shortened share link. Check that the video plays and that the event has finished. If the site limits requests, wait before retrying.</p></details>
+<details><summary>The browser popup opens but Windows does not</summary><p>Use <b>Copy link</b> as a fallback. In RipStream press <b>F1</b> and enable browser links. If the app moved, update the registration. Check Developer mode for unpacked extensions. Firefox’s temporary version needs reloading after restart. Check for <b>Open browser link</b> in RipStream’s title bar.</p></details>
+<details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over a failed Windows row for details. Unavailable, deleted or still-live videos may be absent. Repeated IDs appear once. For a private title, check the account and channel, then try the <a href="#signin">signed-in preview</a> or a direct link. On Android, <a href="#uploads">import your files</a>.</p></details>
+<details><summary>A long job stopped or I ran out of space</summary><p>Keep the destination writable and allow space for temporary media. Shorten long Windows folder names. After freeing space, repeat the same batch with the same destination and format. Sign in again if required. The current title restarts and completed matches are skipped.</p></details>
+<details><summary>There is no sound or my editor rejects the video</summary><p>A silent video has no track to extract. Save it as MP4. For an incompatible downloaded file, use <b>Local file → MP4</b> on Windows or select <b>MP4 for editing</b> for the batch. Audio-only sources need MP3.</p></details>
+<details><summary>My phone will not install the APK or finish a download</summary><p>Check Android 10 or later and a 64-bit ARM processor. Verify that you have a compatible build and a matching signing certificate for updates. Leave Play Protect enabled. Allow space for both working and finished files. Try a short recording before a channel.</p></details>
+<details><summary>Jellyfin shows no new recordings</summary><p>First check the host folder and worker logs. A first check with zero recent uploads intentionally skips earlier recordings. Confirm the chosen channel tab, permissions and volume paths. If a complete file exists, run <b>Scan Library</b> in Jellyfin. Watch Once requires its own separate setup.</p></details>
+<h2>Sending useful feedback</h2>
+<p>Include the app version, device, operating system, the steps you took, the expected result and the exact error. If you can reproduce the problem with the sample clip, mention that. Hide private URLs, folder names and account details. Never send passwords, session cookies, account exports or API keys.</p>
+

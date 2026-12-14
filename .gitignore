@@ -1,0 +1,30 @@
+# Supplied release, evidence and generated artifacts
+/Apps/
+/SHA256SUMS.txt
+/Verification/*.png
+*.zip
+*.apk
+*.aab
+node_modules/
+__pycache__/
+*.py[cod]
+*.log
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local secrets and per-installation data
+.env
+.env.local
+*.jks
+*.p12
+*.keystore
+*.key
+*.pem
+*.pfx
+.cutroom-batch-v1.tsv
+/Source/Android/pack/local/
+/Jellyfin/state/
+/Jellyfin/library/
+

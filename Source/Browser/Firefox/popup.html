@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Open in RipStream</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="links.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" width="34" height="34" alt="">
+    <strong>RipStream</strong>
+    <svg class="wave" viewBox="0 0 144 36" aria-hidden="true">
+      <defs><linearGradient id="signal"><stop stop-color="#79f2c2" stop-opacity=".24"/><stop offset=".32" stop-color="#79f2c2"/><stop offset=".72" stop-color="#72bbee"/><stop offset="1" stop-color="#bda6fb" stop-opacity=".5"/></linearGradient></defs>
+      <path stroke="url(#signal)" stroke-width="2.6" stroke-linecap="round" d="M2 17v2m5-3v4m5-5v6m5-4v2m5-6v10m5-15v20m5-16v12m5-17v22m5-17v12m5-8v4m5-7v10m5-6v2m5-6v10m5-13v16m5-21v26m5-20v14m5-22v30m5-25v20m5-17v14m5-12v10m5-7v4m5-10v16m5-13v10m5-15v20m5-18v16m5-12v8m5-10v12m5-9v6m5-4v2"/>
+    </svg>
+  </header>
+  <main>
+    <section>
+      <div class="meta">
+        <span id="host">Current tab</span>
+        <span id="kind" hidden></span>
+      </div>
+      <h1 id="title" dir="auto">Checking this page…</h1>
+      <div id="choices" role="group" aria-label="What to open" hidden>
+        <button id="video" aria-pressed="true">This video</button>
+        <button id="batch" aria-pressed="false">Full playlist</button>
+      </div>
+      <input id="address" aria-label="Link to open" readonly spellcheck="false" hidden>
+    </section>
+    <p id="hint" aria-live="polite"></p>
+    <div class="actions" id="actions" hidden>
+      <a id="open" rel="noreferrer" referrerpolicy="no-referrer">Open in RipStream
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg>
+      </a>
+      <button id="copy">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3.5A1.5 1.5 0 0 1 2 11.5V4a2 2 0 0 1 2-2h7.5A1.5 1.5 0 0 1 13 3.5V4"/></svg>
+        <span id="copyText">Copy link</span>
+      </button>
+    </div>
+  </main>
+  <footer id="status" role="status">Only the link goes to the Windows app.</footer>
+</body>
+</html>

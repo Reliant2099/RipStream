@@ -1,0 +1,28 @@
+param([string]$ToolsPath = "")
+$ErrorActionPreference = 'Stop'
+$src = Split-Path -Parent $PSScriptRoot
+$tests = Join-Path $src 'obj\tests'
+if (!$ToolsPath) { $ToolsPath = Join-Path $src 'bin\tools' }
+$ToolsPath = (Resolve-Path -LiteralPath $ToolsPath).Path
+New-Item -ItemType Directory -Force -Path $tests | Out-Null
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$files = @('Conversion.cs','Runner.cs','Encoder.cs','MediaNames.cs','SocialLink.cs','ShareResolver.cs','LoginSession.cs') | ForEach-Object {Join-Path $src $_}
+$files += @('CollectionLink.cs','Batch.cs','BatchStore.cs') | ForEach-Object {Join-Path $src $_}
+Push-Location -LiteralPath $tests
+try {
+    foreach ($suite in 'NameTests','SocialTests','LoginTests','AccessTests','CollectionTests','BrowserTests','StoreTests','EngineCheck','CopyTests','QueueTests') {
+        $exe = Join-Path $tests "$suite.exe"
+        $inputs = switch ($suite) {
+            'NameTests' { Join-Path $src 'MediaNames.cs' }
+            'SocialTests' { @('MediaNames.cs','SocialLink.cs','ShareResolver.cs') | ForEach-Object { Join-Path $src $_ } }
+            { $_ -in 'CollectionTests','BrowserTests' } { @('CollectionLink.cs','SocialLink.cs','MediaNames.cs') | ForEach-Object { Join-Path $src $_ } }
+            'StoreTests' { @('MediaNames.cs','BatchStore.cs') | ForEach-Object { Join-Path $src $_ } }
+            default { $files }
+        }
+        & $csc /nologo /platform:x64 /codepage:65001 /define:CUTROOM_TESTS /r:System.Web.Extensions.dll "/out:$exe" $inputs "$PSScriptRoot\$suite.cs"
+        if ($LASTEXITCODE) { throw "Compilation failed for $suite" }
+        if ($suite -in 'EngineCheck','CopyTests') { & $exe $ToolsPath } else { & $exe }
+        if ($LASTEXITCODE) { throw "$suite failed" }
+    }
+} finally { Pop-Location }
+

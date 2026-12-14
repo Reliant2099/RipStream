@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.RipStream" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#14171C</item>
+        <item name="android:colorAccent">#79F2C2</item>
+        <item name="android:statusBarColor">#14171C</item>
+        <item name="android:navigationBarColor">#14171C</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

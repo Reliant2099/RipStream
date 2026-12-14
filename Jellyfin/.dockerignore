@@ -1,0 +1,6 @@
+# Send only program files to the builder. The media and config stay on the host.
+**
+!Dockerfile
+!ripstream.py
+!watch_once.py
+!requirements.txt

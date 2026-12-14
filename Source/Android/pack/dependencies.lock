@@ -1,0 +1,16 @@
+ee568219aa3754977207a8fd849fdbf3a299658dd26dd0907d39ca830587f8aa android.jar https://android.googlesource.com/platform/prebuilts/sdk/+/refs/heads/main/35/public/android.jar?format=TEXT
+a1c812cc3100ef5ae90d46c12b2b8288133691ab63c5ec7b0f9a5da23b26549e aapt2.jar https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.9.2-12782657/aapt2-8.9.2-12782657-windows.jar
+204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8 r8.jar https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8-8.9.35.jar
+c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89 apksig.jar https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.9.2/apksig-8.9.2.jar
+579b5fb480892b1abc2b218c2089699d52759cc8d7ba256bf876453f0365faef library.aar https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/library/0.18.1/library-0.18.1.aar
+0a87ffa6cf912b0fe76c1a99b9107f543ee2f247935fae2c71f0822eb7bc5f49 ffmpeg.aar https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/ffmpeg/0.18.1/ffmpeg-0.18.1.aar
+e0c0530bdbdf203e1598e900085d3582e27360731872872f3a67f23a9b24c0b5 common.aar https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/common/0.18.1/common-0.18.1.aar
+f9cdcdbff1f5de85380ae526977e683726c2aa42db1ed6e6e50ae89e496e95fd kotlin-stdlib.jar https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.25/kotlin-stdlib-1.9.25.jar
+27a770dc7ce50500918bb8c3c0660c98290630ec796b5e3cf6b90f403b3033c6 annotations.jar https://repo.maven.apache.org/maven2/org/jetbrains/annotations/24.1.0/annotations-24.1.0.jar
+df90bba0fe3cb586b7f164e78fe8f8f4da3f2dd5c27fa645f888100ccc25dd72 commons-io.jar https://repo.maven.apache.org/maven2/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar
+4eeeae8d20c078abb64b015ec158add383ac581571cddc45c68f0c9ae0230720 commons-lang3.jar https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar
+e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca commons-compress.jar https://repo.maven.apache.org/maven2/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar
+5c3881e4f556855e9c532927ee0c9dfde94cc66760d5805c031a59887070af5f commons-codec.jar https://repo.maven.apache.org/maven2/commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar
+e7e1bfa50f0a79db37e6aa37db111cf03aebf4a484b359d21127ab43ab2398c6 jackson-core.jar https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-core/2.18.6/jackson-core-2.18.6.jar
+face5c37bee1f0768f5f198d077fc29d163becca95de9e0f13962c84d1047662 jackson-annotations.jar https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.18.6/jackson-annotations-2.18.6.jar
+45d124736ea29dc374171fc1a8a9958e0f44407c1e0aae0297d8eee267fb592e jackson-databind.jar https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.18.6/jackson-databind-2.18.6.jar

@@ -1,0 +1,48 @@
+RipStream Android preview
+Local test build for 64-bit ARM devices running Android 10 or later
+
+This package includes the following third-party components. Their notices
+and license terms remain in force. The build uses each artifact's official
+download URL and SHA-256 fingerprint listed in dependencies.lock.
+
+Android wrapper, Python and media tools
+io.github.junkfood02.youtubedl-android 0.18.1
+Modules library, common and ffmpeg
+https://github.com/yausername/youtubedl-android/tree/0.18.1
+The wrapper is published under GPL-3.0. See GPL-3.0.txt.
+The ARM64 binaries are from the upstream AARs, including Python 3.12,
+QuickJS 2025-04-26 and FFmpeg 7.1.1 with GPL and version3 enabled.
+Native dependencies include x264 and LAME.
+https://github.com/yausername/youtubedl-android/blob/0.18.1/BUILD_PYTHON.md
+https://github.com/yausername/youtubedl-android/blob/0.18.1/BUILD_FFMPEG.md
+https://github.com/python/cpython/tree/3.12
+https://bellard.org/quickjs/
+https://ffmpeg.org/legal.html
+https://www.videolan.org/developers/x264.html
+
+yt-dlp
+The app resource res/raw/ytdlp replaces the wrapper's older bundled
+resource with the official cross-platform Python zipapp, version 2026.12.12.
+https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12
+SHA-256 64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf
+https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/README.md#license
+Unlicense, with Meriyah (ISC) and Astring (MIT) code in this release.
+
+Java and Kotlin libraries
+Kotlin standard library 1.9.25 and JetBrains Annotations 24.1.0
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+Apache Commons IO 2.20.0, Compress 1.28.0, Codec 1.19.0 and Lang 3.18.0
+https://commons.apache.org/
+FasterXML Jackson core, databind and annotations 2.18.6
+https://github.com/FasterXML/jackson
+See Apache-2.0.txt and the accompanying license and notice files included
+from the individual JARs under assets/ripstream-notices.
+
+Build tools
+OpenJDK 17, AOSP Android 35 public API stubs, Android AAPT2 8.9.2-12782657,
+D8 from R8 8.9.35 and apksig 8.9.2. The build tools run only on Windows.
+
+This debug build is intended for private testing. Before distributing
+builds to others, review the upstream native components and corresponding
+source and redistribution obligations for the complete package.

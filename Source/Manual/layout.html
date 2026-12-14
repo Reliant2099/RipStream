@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="A step-by-step guide to RipStream for Windows and Android, its browser extension and the optional Jellyfin service.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<title>RipStream user manual</title>
+<link rel="icon" href="@@LOGO@@">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">@@SYMBOLS@@</svg>
+<a href="#content" class="skip">Skip to current chapter</a>
+<div class="top"><div class="shell">
+<button type="button" class="iconbtn" id="menu" aria-label="Chapters" aria-expanded="false" aria-controls="chapters"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+<a class="brand" href="#start"><img alt="" src="@@LOGO@@">RipStream</a>
+<div class="search" role="search"><div class="searchline"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+<input id="query" type="search" aria-label="Search the manual" placeholder="Search the manual" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results"><kbd>/</kbd>
+</div><div id="results" role="listbox" aria-label="Matching chapters" hidden></div></div>
+<div class="tools">
+<button class="iconbtn" type="button" id="theme" aria-label="Use light theme" title="Use light theme"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></button>
+<button class="print" id="print" type="button" aria-label="Print all chapters" title="Print all chapters or save as PDF"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg><span>Print manual</span></button></div>
+</div></div>
+<div class="shell container">
+<button type="button" class="cover" tabindex="-1" aria-label="Close chapters"></button>
+<aside id="chapters"><nav aria-label="Chapters">@@NAV@@</nav><div class="offline"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Available offline</div></aside>
+<main id="content" tabindex="-1">@@BODY@@<div id="pager" aria-label="Chapter navigation"></div></main></div>
+<dialog id="viewer" aria-labelledby="caption"><div class="viewerbar"><span id="caption"></span><button class="iconbtn" id="dismiss" aria-label="Close screenshot" autofocus><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div><img alt=""></dialog>
+<script>@@SCRIPT@@</script>
+</body></html>

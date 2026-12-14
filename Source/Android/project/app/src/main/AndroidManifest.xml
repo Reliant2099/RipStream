@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.cutroom.phone"
+    android:versionCode="3" android:versionName="0.3">
+    <queries><package android:name="com.google.android.apps.youtube.creator"/></queries>
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:label="RipStream" android:icon="@drawable/cutroom" android:theme="@style/Theme.RipStream"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true">
+        <activity android:name="app.cutroom.phone.MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <service android:name="app.cutroom.phone.DownloadService" android:exported="false" android:foregroundServiceType="dataSync"/>
+    </application>
+</manifest>
