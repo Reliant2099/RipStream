@@ -1,9 +1,12 @@
 {
   "preview": {
     "windows": {
-      "build": 3,
-      "version": "1.6.1",
-      "tag": "windows-2026.12.14-r3"
+      "tag": "windows-2026.12.15",
+      "version": "1.6.3",
+      "filename": "RipStream-Setup-1.6.3-x64.exe",
+      "bytes": 5818970,
+      "sha256": "9167836c8fe014178788aa494887c70e30afec20228cdd9f6488aa42fe94b0a7",
+      "build": 5
     },
     "macos": {
       "build": 3,
@@ -19,11 +22,11 @@
       "tag": "android-0.4"
     },
     "extension": {
-      "tag": "browser-1.1.0",
-      "version": "1.1.0",
-      "filename": "RipStream-Browser-1.1.0.zip",
-      "bytes": 48864,
-      "sha256": "1acc7988828f64de8bcf36e1a1e758924dcc2e6bee6740790ecd31dc022abe7f"
+      "tag": "browser-1.1.1",
+      "version": "1.1.1",
+      "filename": "RipStream-Browser-1.1.1.zip",
+      "bytes": 49748,
+      "sha256": "94246b36529af33d9cb47db9c52950011888b8bc4e08f508870f27c04301fffe"
     },
     "linux": {
       "tag": "linux-0.1.0",

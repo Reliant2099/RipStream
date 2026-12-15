@@ -10,11 +10,13 @@ ROOT = Path(__file__).resolve().parents[2]
 INDEX = ROOT / "updates"
 APPS = ("windows", "android", "macos")
 NAMES = {
+    "windows": "Setup-{version}-x64.exe", "android": "Android-{version}-arm64.apk",
     "macos": "macOS-{version}-universal.dmg", "extension": "Browser-{version}.zip",
     "linux": "Linux-{version}-amd64.deb",
 }
 PUBLIC = "https://github.com/Reliant2099/RipStream"
-SOURCE_ONLY = {"windows": "Windows", "android": "Android"}
+SOURCE_GUIDES = {"windows": "Windows", "android": "Android"}
+ASSET_FIELDS = {"filename", "bytes", "sha256"}
 STATIC = ("style.css", "logo.png", "android.png", "linux.png", "popup.png", "windows.png")
 
 
@@ -31,21 +33,27 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
 
 
+def source_only(platform, record):
+    return platform in SOURCE_GUIDES and ASSET_FIELDS.isdisjoint(record)
+
+
 def validate(catalog):
     if not isinstance(catalog, dict) or set(catalog) != {"preview", "stable"}:
         raise ValueError("Expected preview and stable channels")
     for channel, records in catalog.items():
-        if not isinstance(records, dict) or set(records) - NAMES.keys() - SOURCE_ONLY.keys():
+        if not isinstance(records, dict) or set(records) - NAMES.keys():
             raise ValueError(f"Unknown platform in {channel}")
-        if channel == "preview" and set(records) != NAMES.keys() | SOURCE_ONLY.keys():
+        if channel == "preview" and set(records) != NAMES.keys():
             raise ValueError("The product page must have an entry for each tab")
         for platform, record in records.items():
+            if not isinstance(record, dict):
+                raise ValueError(f"Expected an object in {platform}")
             keys = {"version", "tag"}
-            if platform not in SOURCE_ONLY:
-                keys.update(("filename", "bytes", "sha256"))
+            if not source_only(platform, record):
+                keys.update(ASSET_FIELDS)
             if platform in APPS:
                 keys.add("build")
-            if not isinstance(record, dict) or set(record) != keys:
+            if set(record) != keys:
                 raise ValueError(f"Unexpected fields in {platform}")
             for key in ("build", "bytes"):
                 if key in record and (type(record[key]) is not int or not 0 < record[key] < 2**31):
@@ -68,7 +76,7 @@ def validate(catalog):
                     raise ValueError("Expected a dated Windows tag")
             elif record["tag"] != prefix + "-" + record["version"]:
                 raise ValueError(f"{platform} version mismatch")
-            if platform in SOURCE_ONLY:
+            if source_only(platform, record):
                 continue
             expected = NAMES[platform].format(version=record["version"])
             if record["filename"] != "RipStream-" + expected:
@@ -91,7 +99,7 @@ def verify_feed(data, records):
 def verify_files(catalog, folders):
     for channel, records in catalog.items():
         for platform, record in records.items():
-            if platform in SOURCE_ONLY:
+            if source_only(platform, record):
                 continue
             name = record["filename"]
             matches = [folder / name for folder in folders if (folder / name).is_file()]
@@ -103,7 +111,7 @@ def verify_files(catalog, folders):
 
 
 def source_guide(platform):
-    return f"{PUBLIC}/blob/master/Source/{SOURCE_ONLY[platform]}/README.md"
+    return f"{PUBLIC}/blob/master/Source/{SOURCE_GUIDES[platform]}/README.md"
 
 
 def render_site(template, records, out):
@@ -120,15 +128,17 @@ def render_site(template, records, out):
         raise ValueError("Product page format changed. Review the template.")
     for card in cards:
         record = records[card["id"]]
-        if card["id"] in SOURCE_ONLY:
+        if source_only(card["id"], record):
             guide = source_guide(card["id"])
-            if card.get("guide") != guide or {"filename", "download", "sha256"} & card.keys():
+            if card.get("guide") != guide or (ASSET_FIELDS | {"download"}) & card.keys():
                 raise ValueError("Expected a source-only build guide")
             continue
         if "guide" in card or "download" in card:
             raise ValueError("Unexpected source-only tab")
+        if card.get("format") != Path(record["filename"]).suffix[1:].upper():
+            raise ValueError("Download label does not match package type")
         size = record["bytes"]
-        label = f"{round(size / 1048576)} MB" if size >= 1048576 else f"{round(size / 1024)} KB"
+        label = f"{size / 1_000_000:.1f} MB" if size >= 1_000_000 else f"{round(size / 1024)} KB"
         parts = card["version"].split(" · ")
         if len(parts) < 3:
             raise ValueError("Missing platform requirements or size")
@@ -168,8 +178,8 @@ def render(catalog, out, template=None):
                                               encoding="utf-8")
         sums, links = [], [f"# RipStream {channel} downloads\n"]
         for platform, record in records.items():
-            if platform in SOURCE_ONLY:
-                links.append(f"- [{SOURCE_ONLY[platform]} source guide]({source_guide(platform)})\n")
+            if source_only(platform, record):
+                links.append(f"- [{SOURCE_GUIDES[platform]} source guide]({source_guide(platform)})\n")
                 continue
             filename = record["filename"]
             sums.append(record["sha256"] + "  " + filename + "\n")

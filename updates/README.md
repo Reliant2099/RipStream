@@ -22,10 +22,17 @@ manually to install the first updated build.
 
 ## Check the catalog locally
 
-[catalog.json](catalog.json) records three public assets and the version
-metadata for the five device tabs. The Windows and Android entries retain
-their existing feed versions for compatibility. They have source guides
-only. The generator rejects package information for those tabs.
+[catalog.json](catalog.json) records metadata for the five device tabs.
+A public download needs a matching filename, byte count and SHA-256.
+For a Windows or Android tab without a public package, omit all three
+fields and use the source guide. Keep the last feed version until a
+verified download is available. A partial record fails verification.
+
+Windows 1.6.3 uses the [online setup wizard](../Source/Packaging/Windows-setup.md).
+Only the EXE from the verified public output belongs in the catalog.
+The local setup EXE has the same filename and a different hash. The
+public installer gets the media tools directly from GitHub on confirmation.
+The 1.1.1 browser extension has a separate ZIP.
 The apps consume the preview [versions.json](versions.json).
 [stable.json](stable.json)
 is an empty, offline staging record. No app uses it. Before activating a stable
@@ -34,14 +41,14 @@ at its feed and page, and test both paths with separate caches. Never point a
 stable client at the preview site.
 
 Run these commands at the checkout root. For the second command, place
-the original public Mac DMG and browser ZIP at the root and the
-Linux package under `dist/packages`, or pass your own asset
-directories. The optional `--site` path is a separate, reviewed checkout
+exactly one copy of each public package in `dist/review-assets` or supply
+the directories containing those files after `--assets`. Never include
+the private setup folder. The optional `--site` path is a separate, reviewed checkout
 of RipStream-Site. Use a new output directory for every run.
 
 ```powershell
 py -3.12 -B Source/Packaging/catalog.py
-py -3.12 -B Source/Packaging/catalog.py --assets . dist/packages --site dist/site --output dist/review-1
+py -3.12 -B Source/Packaging/catalog.py --assets dist/review-assets --site dist/site --output dist/review-1
 node Source/Packaging/site-qa.cjs dist/review-1/site dist/review-1/proof
 ```
 
@@ -52,8 +59,10 @@ The third uses Playwright and `RIPSTREAM_TEST_BROWSER` to test all five tabs,
 their links, hashes, keyboard navigation and layout offline. It never opens
 an asset link. No command edits the site checkout or publishes anything.
 
-Windows and Android are currently source-only on GitHub. Older entries can
-refer to test builds whose download links are now unavailable.
+The website template and catalog must agree about which tabs offer files.
+For a new package, replace the tab's guide with the file metadata,
+format, platform requirements and current installation steps. The generator
+rejects stale source links and mismatched format labels.
 
 ## Publishing a future version
 
@@ -69,8 +78,8 @@ refer to test builds whose download links are now unavailable.
    by a digit, then lowercase ASCII letters, digits, dots or hyphens. Use
    at most 63 characters after the prefix. Avoid double or trailing dots.
 4. Only after release approval, verify each intended public download and
-   checksum while signed out. A Windows or Android binary would also require
-   a reviewed change to the source-only rules in the generator and website.
+   checksum while signed out. Check the exact download button and the
+   matching hash on each affected device tab before announcing the update.
    Commit the approved catalog and preview data separately from source changes.
    Mirror **only the reviewed preview JSON file** to
    `versions.json` on `main` in `Reliant2099/RipStream-Updates`.

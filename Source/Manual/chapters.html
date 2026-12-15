@@ -3,7 +3,7 @@
 <p>Turn a recording into an MP3, trim an MP4 for editing, or save a whole channel as separate files.</p>
 <a href="#first" class="primary">Try the sample clip {{right}}</a></div>WAVEFORM</header>
 <h2>Choose your setup</h2>
-<p>This guide covers development builds. The <a href="https://reliant2099.github.io/RipStream-Site/#downloads">download page</a> lists public previews for Mac, Linux and the browser extension. Windows and Android are available as source only.</p>
+<p>For the Windows installer, choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows</a> on the download page. For other devices, <a href="https://reliant2099.github.io/RipStream-Site/#downloads">check the available previews</a> and compare the version with this guide.</p>
 <div class="setups">
 <a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.3</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
@@ -20,13 +20,14 @@
 <details><summary>Check for updates</summary><p>Windows, Mac and Android normally check daily. Choose <b>Check for updates</b> to check now. If a link no longer works, check the download page for available versions and build instructions. Verify the version and checksum before installing. Keep the old desktop copy. On Android, use an APK signed with the same key to keep your history.</p></details>
 <div class="printmap"><h2>Chapters</h2><div id="indexlist"></div></div><h3>Before you download</h3><p>Save only recordings you own or have permission to use. Check the site’s download and automation rules first.</p>
 
-<!--chapter Essentials|setup|monitor|Windows setup|Install RipStream on Windows|Windows is available as source only. The wizard below is for a locally built installer.|install wizard setup desktop upgrade uninstall rollback per user windows x64 program shortcut first run-->
+<!--chapter Essentials|setup|monitor|Windows setup|Install RipStream on Windows|Setup installs RipStream for your Windows account. The first installation needs internet access to download about 188 MB of media tools.|install wizard setup desktop upgrade uninstall rollback per user windows x64 program shortcut first run unsigned SHA-256 downloads GitHub-->
 <h2>Before you open Setup</h2>
-<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Follow the <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows build guide</a> to run <code>bin\RipStream.exe</code> directly. If you have the unsigned test installer, verify its SHA-256 against the build record and close RipStream. Stop if you cannot verify it or Windows blocks it.</p>
+<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
 <h2>Run the wizard</h2>
-<ol class="steps"><li>Open <b>RipStream-Setup-1.6.3-x64.exe</b>. Choose <b>Next</b> to install for your own account.</li>
+<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.3-x64.exe</b> and choose <b>Next</b>.</li>
 <li>Choose whether to add a desktop shortcut and a Start menu entry for the samples. The app and offline guide are included automatically.</li>
-<li>Review the destination and select <b>Install</b>. Choose whether to open the app or guide, then select <b>Finish</b>.</li></ol>
+<li>Review the destination. Choose <b>Install</b> to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp from their publishers on GitHub. Setup checks the files against fixed SHA-256 values and can reuse matching tools.</li>
+<li>Choose whether to open the app or guide, then select <b>Finish</b>.</li></ol>
 <div class="note">{{info}}<p><b>Try it offline.</b> Open <a href="#first">First conversion</a> to save the sample clip and make a five-second MP3. The browser extension is optional.</p></div>
 <h2>Switch from a portable copy</h2>
 <p>Leave your previous folder intact. Open the new copy from Start. Press <kbd>F1</kbd> and check the path before you enable or switch browser links. Test a sample conversion and confirm the destination before removing the old copy.</p>
@@ -105,7 +106,7 @@
 <li>Choose <b>Accept match</b> or <b>Skip track</b>. Unmatched tracks stay pending. Changing the accepted match clears the earlier attachment.</li>
 </ol></div>@@shots/review|Two artists share a song title. The matches show a different artist, a cover and a live version.@@</div>
 <h2>Watch now or export a local recording</h2>
-<p><b>Watch now</b> opens YouTube for playback. Use <b>Open on YouTube</b> if playback is restricted. To save MP3s, select an accepted match and choose <b>Attach file…</b>. Pick a recording from your computer. Click <b>Review MP3s</b>, check the tracks, then click <b>Choose folder…</b> and <b>Export</b>.</p>
+<p>In the Windows preview, <b>Watch now</b> opens YouTube in your default browser. To save MP3s, select an accepted match and choose <b>Attach file…</b>. Pick a recording from your computer. Click <b>Review MP3s</b>, check the tracks, then click <b>Choose folder…</b> and <b>Export</b>.</p>
 <p>The MP3 tags use the accepted title, artist and original track number. The M3U8 playlist lists completed files in order. Retry with the same inputs and folder to skip finished exports.</p>
 
 <!--chapter Windows|signin|lock|Private links|Sign in for a video or playlist|Some builds open a separate Firefox window. If you see a browser picker, you can also choose an existing profile.|private unlisted sign in login account firefox brave chrome password cookies access session owner authorization watch later liked videos-->
@@ -123,10 +124,10 @@
 <div class="note warn">{{lock}}<p>After confirmation, the downloader can read cookies for all sites in the chosen profile. Keep the same account active throughout a batch. Sites can restrict downloads. Only save recordings you have permission to use.</p></div>
 <!--chapter Browser & phone|browser|globe|Browser extension|Send a link from your browser|Open in RipStream passes a link to the Windows app for review. Downloads and sign-in stay in the desktop app.|extension addon brave chrome edge firefox developer mode load unpacked install browser links F1 pin setup-->
 <h2>Connect the Windows app</h2>
-<p>Keep the extracted files in a permanent folder. Open <b>RipStream.exe</b>, press <kbd>F1</kbd> and select <b>Enable browser links</b>. If you see <b>Disable browser links</b>, the connection is already active. The Windows prompt can refer to <code>cutroom://</code>, the original link name.</p>
+<p>Download the <a href="https://reliant2099.github.io/RipStream-Site/#extension">extension ZIP</a> separately and extract it to a permanent folder. Open RipStream, press <kbd>F1</kbd> and select <b>Enable browser links</b>. If you see <b>Disable browser links</b>, the connection is already active. The Windows prompt can refer to <code>cutroom://</code>.</p>
 <table><thead><tr><th>Browser</th><th>How to load the extension</th></tr></thead><tbody>
-<tr><td>Brave, Chrome or Edge</td><td>Type <code>brave://extensions</code>, <code>chrome://extensions</code> or <code>edge://extensions</code> in the address bar. Enable <b>Developer mode</b>. Choose <b>Load unpacked</b> and select the <b>Brave</b> folder inside <b>Browser</b> for all three browsers. Keep the folder in place and leave Developer mode on. Pin <b>Open in RipStream</b> in the extensions menu.</td></tr>
-<tr><td>Firefox 140+</td><td>Open <code>about:debugging#/runtime/this-firefox</code>. Choose <b>Load Temporary Add-on</b> and select <code>Browser\Firefox\manifest.json</code>. This unsigned test build is removed at restart. Repeat to load it again.</td></tr></tbody></table>
+<tr><td>Brave, Chrome or Edge</td><td>Type <code>brave://extensions</code>, <code>chrome://extensions</code> or <code>edge://extensions</code> in the address bar. Enable <b>Developer mode</b>. Choose <b>Load unpacked</b> and select the extracted <b>Brave</b> folder for all three browsers. Keep the folder in place and leave Developer mode on. Pin <b>Open in RipStream</b> in the extensions menu.</td></tr>
+<tr><td>Firefox 140+</td><td>Open <code>about:debugging#/runtime/this-firefox</code>. Choose <b>Load Temporary Add-on</b> and select <code>Firefox\manifest.json</code> in the extracted folder. This unsigned test build is removed at restart. Repeat to load it again.</td></tr></tbody></table>
 <div class="split"><div><h2>Choose one video or the playlist</h2>
 <ol class="steps"><li>Open the video, channel or playlist. Click <b>Open in RipStream</b> in the browser toolbar.</li>
 <li>For a YouTube video in a playlist, choose <b>This video</b> or <b>Full playlist</b>. Check the displayed address.</li>
@@ -135,10 +136,10 @@
 </div>@@popup|The extension with Full playlist selected.@@</div>
 <div class="note">{{info}}<p><b>Copy link</b> works without registration. Paste it into RipStream instead. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
 
-<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Android is available as source only. Use a locally built, signed APK on a 64-bit ARM phone running Android 10 or later.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
+<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Use a phone running Android 10 or later with a 64-bit ARM processor. These steps apply to a signed APK.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
 <div class="split phone"><div><h2>Install or update the beta</h2>
-<ol class="steps"><li>Open the verified, signed <b>0.5</b> APK in Files. If you have the matching 0.4 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
-<li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep Play Protect enabled. Stop if installation is blocked.</li>
+<ol class="steps"><li>If you have a signed <b>0.5</b> APK, verify its SHA-256 before opening it in Files. For a matching 0.4 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
+<li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep your phone’s security checks enabled. Stop if installation is blocked.</li>
 <li>Version 0.5 cannot update the original 0.3 build. If Android reports a conflict, keep the existing app installed to protect its history.</li></ol>
 <h2>Download one recording</h2>
 <p>Share a public video to RipStream or copy its address and tap <b>Paste</b>. Select <b>One video</b>. Check the address before continuing. Sharing a link does not start a job.</p>
@@ -194,7 +195,7 @@
 <p>Press <b>F1 → Disable browser links</b> before moving a registered copy. Run Setup on the new PC, or move the entire portable folder with its tools. On the other PC, enable the links again and <a href="#browser">load the extension</a> from its new location. Use the browser’s extensions page to remove an old installation. Keep private downloads, exports and history files out of shared test kits.</p>
 
 <!--chapter Reference|help|help|Troubleshooting|Troubleshooting|Select the symptom that matches what you see. For a quick check of the converter itself, use the five-second local sample.|problems errors faq fixes troubleshooting failed skipped missing help won't work-->
-<details open><summary>The app cannot start a conversion tool</summary><p>Extract the whole archive. Check that <code>tools</code> is beside <code>RipStream.exe</code> and contains <code>ffmpeg.exe</code>, <code>ffprobe.exe</code>, <code>yt-dlp.exe</code> and <code>deno.exe</code>. If a security tool blocks a file, stop and verify your copy. Try the <a href="#first">offline sample</a> first.</p></details>
+<details open><summary>The app cannot start a conversion tool</summary><p>Check your connection, close RipStream and rerun <a href="#setup">Setup</a> to restore missing tools. For a portable copy, check the <code>tools</code> folder beside <code>RipStream.exe</code>. Stop if a checksum fails or a security tool blocks a file. After repair, try the <a href="#first">offline sample</a>.</p></details>
 <details><summary>Paste disappeared or the link fails</summary><p>Clear the field to restore Paste. On Windows, <kbd>Ctrl</kbd> + <kbd>L</kbd> then <kbd>Ctrl</kbd> + <kbd>V</kbd> replaces the link. Try the full video page address instead of a shortened share link. Check that the video plays and that the event has finished. If the site limits requests, wait before retrying.</p></details>
 <details><summary>The browser popup opens but Windows does not</summary><p>Use <b>Copy link</b> as a fallback. In RipStream press <b>F1</b> and enable browser links. If the app moved, choose <b>Switch browser links</b> in the new copy and check both paths. Check Developer mode for unpacked extensions. Firefox’s temporary version needs reloading after restart. Check for <b>Open browser link</b> in RipStream’s title bar.</p></details>
 <details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over a failed Windows row for details. For a private playlist, choose <a href="#signin">Sign in &amp; preview</a> with an account that can open it. The site may still omit videos. Deleted and live titles are skipped. Repeated IDs appear once. On Android, <a href="#uploads">import your files</a>.</p></details>

@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$InstallerPath,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256,
-    [string]$OutputPath
+    [string]$OutputPath,
+    [switch]$Public
 )
 $ErrorActionPreference = 'Stop'
 $exe = Get-Item -LiteralPath $InstallerPath
@@ -91,7 +92,7 @@ public static class RipStreamWizardTest {
         return buffer.ToString().Replace("&","");
     }
     [ThreadStatic] static int wizardId;
-    static void Page(IntPtr desktop,string heading,string button,string action,string screenshot) {
+    static void Page(IntPtr desktop,string heading,string button,string action,string screenshot,bool online=false) {
         bool confirm = action == "Yes";
         var timer = Stopwatch.StartNew();
         var seen = new List<string>();
@@ -135,6 +136,10 @@ public static class RipStreamWizardTest {
                     if (heading == "Ready to Install") {
                         string summary = String.Join(" ",seen);
                         if (!summary.Contains(Destination)) throw new Exception("Missing test destination on Ready");
+                        if (online && (!summary.Contains("Choose Install") || !summary.Contains("GitHub") ||
+                            !summary.Contains("188 MB") || !summary.Contains("FFmpeg") ||
+                            !summary.Contains("yt-dlp") || !summary.Contains("Deno")))
+                            throw new Exception("Missing download details on Ready");
                         if (summary.Contains("Add a RipStream shortcut") || summary.Contains("Add the sample folder"))
                             throw new Exception("Unexpected selected shortcut on Ready");
                     }
@@ -166,7 +171,7 @@ public static class RipStreamWizardTest {
             using (var output = new FileStream(path,FileMode.CreateNew)) image.Save(output,ImageFormat.Png);
         }
     }
-    public static void Run(string file,string output) {
+    public static void Run(string file,string output,bool online) {
         string name = "RipStreamTest-" + Guid.NewGuid().ToString("N");
         if (Directory.Exists(Destination) || File.Exists(Destination)) throw new Exception("Test destination already exists");
         var desktop = CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,0xc7,IntPtr.Zero);
@@ -196,7 +201,7 @@ public static class RipStreamWizardTest {
                     Func<string,string> shot = key => String.IsNullOrEmpty(output) ? null : Path.Combine(output,key+".png");
                     Page(desktop,"Welcome to RipStream","Next","Next",shot("welcome"));
                     Page(desktop,"Select Additional Tasks","Back","Next",shot("tasks"));
-                    Page(desktop,"Ready to Install","Install","Back",shot("ready"));
+                    Page(desktop,"Ready to Install","Install","Back",shot("ready"),online);
                     Page(desktop,"Select Additional Tasks","Next","Cancel",null);
                     Page(desktop,"Exit Setup","No","Yes",null);
                 } catch (Exception e) { failure = e; }
@@ -226,5 +231,5 @@ try {
     if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash -ne $ExpectedSha256) {
         throw 'Installer checksum mismatch.'
     }
-    [RipStreamWizardTest]::Run($exe.FullName,$OutputPath)
+    [RipStreamWizardTest]::Run($exe.FullName,$OutputPath,$Public.IsPresent)
 } finally { $stream.Dispose() }

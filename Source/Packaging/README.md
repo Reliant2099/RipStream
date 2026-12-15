@@ -27,6 +27,8 @@ The [release catalog](../../updates/README.md) lists public downloads and the cu
 
 ## Windows setup wizard
 
+For a public build, follow the [Windows setup guide](Windows-setup.md). The instructions below apply to the local, bundled test build only.
+
 Use a complete, successful Windows candidate from the command above with both the player and the printable manual. Use the verified x64 [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1) compiler. The upstream installer has SHA-256 `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`. Check its digital signature from Pyrsys B.V. The [portable installation option](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm) can keep these build tools outside the checkout. The builder pins the compiler separately.
 
 Replace CANDIDATE with the completed build folder and supply the path to ISCC.exe. Use a fresh screenshot folder.
@@ -57,7 +59,7 @@ Expect a five-second stereo MP3 and a three-second H.264/AAC MP4 trimmed from 0:
 
 ## Public releases and private testing
 
-1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Keep Windows and Android binaries local while redistribution is under review. Never upload signing keys, account data, media exports or credentials. Workflow logs and build artifacts can also be visible to others.
+1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Use the [public Windows setup](Windows-setup.md) for downloads. Keep private test builds and tool bundles local. Never upload signing keys, account data, media exports or credentials. Workflow logs and build artifacts can also be visible to others.
 2. For a public preview, check the version, file list and SHA-256 before publishing. Verify the downloaded file while signed out. Only announce available builds in the [update feed](../../updates/README.md).
 3. Update the [product page](https://github.com/Reliant2099/RipStream-Site) separately. Set the release tag, filename, hash and instructions for each public download. Use a build guide for source-only platforms. Check device links, keyboard navigation, mobile layout and checksum copying.
 4. Use [this template](tester-report.md) for bug reports. Review screenshots and logs for personal information before sharing. Keep test packages, private notes and signing credentials out of pull requests.

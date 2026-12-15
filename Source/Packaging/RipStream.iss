@@ -54,7 +54,11 @@ ChangesAssociations=no
 
 [Messages]
 WelcomeLabel1=Welcome to RipStream
+#ifdef Online
+WelcomeLabel2=Set up RipStream {#ProductVersion} for this Windows account. Keep about 1 GB free while installing.%n%nWhen you choose Install, Setup gets the media tools directly from their publishers on GitHub and verifies them. Allow up to 188 MB of downloads.%n%nClose RipStream before continuing. Your saved media, history and portable copies stay in place.
+#else
 WelcomeLabel2=Set up RipStream {#ProductVersion} for this Windows account. Save supported video links, trim recordings and convert audio on your PC.%n%nClose RipStream before continuing. Setup leaves your portable copies, saved media and history in place.%n%nAn offline guide and a five-second sample are included.
+#endif
 SelectTasksLabel2=RipStream and the offline guide will appear in your Start menu. Choose any extra shortcuts below.
 FinishedHeadingLabel=RipStream is ready
 FinishedLabel=Try your first conversion with the sample clip. To connect the browser extension, press F1 in RipStream and confirm the link settings.
@@ -77,6 +81,9 @@ Filename: "{app}\RipStream.exe"; Description: "Open RipStream"; WorkingDir: "{ap
 Filename: "{app}\RipStream User Manual.html"; Description: "Read the offline guide"; Flags: postinstall shellexec skipifsilent unchecked nowait
 
 [Code]
+#ifdef Online
+#include "public-tools.iss"
+#endif
 function InitializeSetup(): Boolean;
 begin
   Result := IsDotNetInstalled(net48, 0);
@@ -112,6 +119,10 @@ begin
   if StrToVersion('{#Version}', NewVersion) and GetPackedVersion(Target + '\RipStream.exe', OldVersion) and
      (ComparePackedVersion(OldVersion, NewVersion) > 0) then
     Result := 'A newer RipStream is already installed. Keep the newer copy or remove it in Windows Settings before installing this version.';
+#ifdef Online
+  if Result = '' then
+    Result := StageMediaTools(Target);
+#endif
 end;
 
 #ifndef Trial

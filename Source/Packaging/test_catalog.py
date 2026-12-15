@@ -31,10 +31,11 @@ class CatalogTests(unittest.TestCase):
     def template(self, folder):
         cards = []
         for key, row in self.data["preview"].items():
-            if key in ("windows", "android"):
+            if "filename" not in row:
                 cards.append({"id": key, "guide": catalog.source_guide(key)})
             else:
                 cards.append({"id": key, "filename": row["filename"], "version": "1 · OS · 1 KB",
+                              "format": Path(row["filename"]).suffix[1:].upper(),
                               "steps": ["Install ./" + row["filename"]]})
         for file in (*catalog.STATIC, "index.html"):
             (folder / file).touch()
@@ -43,6 +44,9 @@ class CatalogTests(unittest.TestCase):
 
     def test_public_output_and_partial_rollout(self):
         records = self.data["preview"]
+        for key in ("windows", "android"):
+            for field in catalog.ASSET_FIELDS:
+                records[key].pop(field, None)
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             self.template(folder)
@@ -68,10 +72,63 @@ class CatalogTests(unittest.TestCase):
             self.assertNotRegex(links + sums + js, r"(?i)RipStream-Testers|\.apk|RipStream-Windows-")
             catalog.verify_feed(catalog.read(out / "preview/versions.json"), records)
 
+    def desktop_and_phone(self):
+        records = self.data["preview"]
+        records["windows"] = dict(version="1.6.3", tag="windows-2026.12.15", build=5,
+                                  filename="RipStream-Setup-1.6.3-x64.exe", bytes=5818970, sha256="a"*64)
+        records["android"] = dict(version="0.5.1", tag="android-0.5.1", build=6,
+                                  filename="RipStream-Android-0.5.1-arm64.apk", bytes=42310000, sha256="b"*64)
+        records["extension"] = dict(version="1.1.1", tag="browser-1.1.1",
+                                    filename="RipStream-Browser-1.1.1.zip", bytes=50000, sha256="c"*64)
+        return records
+
+    def test_windows_setup_and_optional_phone_download(self):
+        for apk in (False, True):
+            with self.subTest(apk=apk), tempfile.TemporaryDirectory() as tmp:
+                records = self.desktop_and_phone()
+                if not apk:
+                    for field in catalog.ASSET_FIELDS:
+                        del records["android"][field]
+                folder = Path(tmp)
+                self.template(folder)
+                catalog.validate(self.data)
+                out = folder / "out"
+                catalog.render(self.data, out, folder)
+                links = (out / "preview/downloads.md").read_text()
+                js = (out / "site/site.js").read_text(encoding="utf-8")
+                sums = (out / "preview/SHA256SUMS.txt").read_text()
+                self.assertEqual(5 if apk else 4, len(sums.splitlines()))
+                self.assertIn("1.6.3 · OS · 5.8 MB", js)
+                self.assertIn("/windows-2026.12.15/RipStream-Setup-1.6.3-x64.exe", links)
+                self.assertIn("/browser-1.1.1/RipStream-Browser-1.1.1.zip", links)
+                self.assertEqual(apk, "/android-0.5.1/RipStream-Android-0.5.1-arm64.apk" in links)
+                self.assertEqual(not apk, catalog.source_guide("android") in links)
+                self.assertNotIn(catalog.source_guide("windows"), js + links)
+                catalog.verify_feed(catalog.read(out / "preview/versions.json"), records)
+
+    def test_reject_partial_packages_and_wrong_filenames(self):
+        for key in ("windows", "android"):
+            for field in catalog.ASSET_FIELDS:
+                with self.subTest(platform=key, missing=field):
+                    del self.desktop_and_phone()[key][field]
+                    with self.assertRaisesRegex(ValueError, "Unexpected fields"):
+                        catalog.validate(self.data)
+        for key, invalid in (("windows", "RipStream-Windows-x64-1.6.3-local.zip"),
+                             ("windows", "RipStream-Setup-1.6.1-x64.exe"),
+                             ("android", "RipStream-Android-0.5.1-unsigned-arm64.apk")):
+            with self.subTest(platform=key, invalid=invalid):
+                self.desktop_and_phone()[key]["filename"] = invalid
+                with self.assertRaisesRegex(ValueError, "filename"):
+                    catalog.validate(self.data)
+
     def test_reject_legacy_site_and_download_on_source_tab(self):
+        records = self.desktop_and_phone()
+        for field in catalog.ASSET_FIELDS:
+            del records["android"][field]
         for original, replacement in [('build.tag + "/" + ', ''),
                                       ('"id": "android"', '"id": "android", "filename": "bad.apk"'),
-                                      ('"id": "windows"', '"id": "windows", "download": "bad.zip"'),
+                                      ('"format": "EXE"', '"format": "ZIP"'),
+                                      ('"id": "windows"', '"id": "windows", "guide": "old"'),
                                       ('const url', '/* RipStream-Testers */ const url')]:
             with self.subTest(original=original), tempfile.TemporaryDirectory() as tmp:
                 folder = Path(tmp)
@@ -84,17 +141,18 @@ class CatalogTests(unittest.TestCase):
     def test_verify_only_public_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            for key in ("linux", "macos", "extension"):
-                record = self.data["preview"][key]
+            for key, record in self.desktop_and_phone().items():
                 data = key.encode()
                 record.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
                 (folder / record["filename"]).write_bytes(data)
             catalog.validate(self.data)
             catalog.verify_files(self.data, [folder])
-            file = folder / self.data["preview"]["linux"]["filename"]
-            file.write_bytes(b"other")
-            with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
-                catalog.verify_files(self.data, [folder])
+            for key in ("linux", "windows", "android"):
+                file = folder / self.data["preview"][key]["filename"]
+                file.write_bytes(b"x" * len(key))
+                with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                    catalog.verify_files(self.data, [folder])
+                file.write_bytes(key.encode())
 
     def test_partial_promotion(self):
         self.data["stable"] = {"macos": dict(self.data["preview"]["macos"])}

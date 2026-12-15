@@ -9,7 +9,7 @@ short writable path to leave room for test filenames.
 
 ## Windows availability and updates
 
-Windows is currently available as source only. For a fresh checkout, create
+The [public installer](https://reliant2099.github.io/RipStream-Site/#windows) is unsigned. It installs for your account and downloads up to 188 MB of verified tools from their publishers. Watch now opens your browser. For a fresh source checkout, create
 `Apps\Windows\tools` at the repository root. Obtain the four executables
 listed in [Components.txt](Components.txt) from the upstream releases there.
 Verify their hashes and include the license files. Copy [sample.mp4](../Manual/sample.mp4)
