@@ -1,4 +1,4 @@
-# RipStream 1.6.5 for Windows x64
+# RipStream 1.6.6 for Windows x64
 
 Use RipStream on Windows 10 or 11 x64 with .NET Framework 4.8.
 Choose [From link](#online-video) to save one video or its audio,
@@ -15,9 +15,10 @@ is unsigned. Check the EXE’s SHA-256 against the Windows tab before opening it
 Close RipStream and keep any portable copy until you’ve tried the installation.
 Setup installs for your account and downloads up to 188 MB of verified tools
 from their publishers on GitHub. In Start, open **RipStream** to use the app
-or **RipStream user manual** to read the offline guide.
+or choose **RipStream user manual** (HTML) or **RipStream user manual (PDF)**
+to read the guide offline. Both shortcuts are included in 1.6.6 (build 8).
 
-Version 1.6.5 (build 7) clears the link after a successful download.
+RipStream clears the link after a successful download.
 If you cancel or a download fails, the link stays available for retry.
 
 RipStream checks GitHub for Windows updates at launch. It caches the

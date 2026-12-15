@@ -125,7 +125,7 @@ on local pages with isolated browser sessions.
   extension in an isolated headless instance, reads its manifest and
   verifies the unsupported-tab state. The temporary profile is removed
   after the test.
-- For Windows 1.6.5, keep `RIPSTREAM_TEST_BRAVE` set. Use the
+- For Windows 1.6.6, keep `RIPSTREAM_TEST_BRAVE` set. Use the
   [Windows build prerequisites](../Windows/README.md) and a verified
   [Windows candidate](../Packaging/README.md). From this folder run
   `node .\tests\windows-handoff.cjs PATH_TO_RIPSTREAM_EXE TRUSTED_SHA256`.

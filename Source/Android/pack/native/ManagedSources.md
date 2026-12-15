@@ -1,9 +1,9 @@
-# Android 0.5.2 Java, Kotlin and yt-dlp sources
+# Android 0.5.3 Java, Kotlin and yt-dlp sources
 
-The [managed source archive](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-Managed-Sources.zip)
+The [managed source archive](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.3/RipStream-Android-0.5.3-Managed-Sources.zip)
 contains editable sources for the Java and Kotlin runtime dependencies,
 the Android wrapper, yt-dlp and its JavaScript dependencies. The matching
-[release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
+[release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.3)
 provides RipStream's application source and the separate native media
 and Python sources. This archive has no APK, compiled JARs, Android
 libraries, signing keys or native executables.
@@ -11,7 +11,7 @@ libraries, signing keys or native executables.
 ## Verify the files
 
 1. Compare the ZIP's SHA-256 against the release checksum. For example,
-   run `Get-FileHash .\RipStream-Android-0.5.2-Managed-Sources.zip` in
+   run `Get-FileHash .\RipStream-Android-0.5.3-Managed-Sources.zip` in
    PowerShell. Use a short extraction path to allow for Java package names.
 2. From the extracted folder run `py -3.12 -B verify-managed.py`.
    The script reads the complete per-file inventory in `SHA256SUMS.txt`.

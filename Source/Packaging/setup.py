@@ -107,7 +107,11 @@ def trial_install(exe, pins, public=False):
         for name, digest in pins.items():
             if kit.digest(target / name) != digest:
                 raise AssertionError("Bad installed file: " + name)
-        for link in ("Menu/RipStream", "Menu/RipStream user manual", "Menu/RipStream samples", "Desktop/RipStream"):
+        env = os.environ.copy()
+        env.pop("PSMODULEPATH", None)
+        subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                        HERE / "test_shortcuts.ps1", target / "QA/Menu", target], check=True, env=env)
+        for link in ("Menu/RipStream samples", "Desktop/RipStream"):
             if not (target / "QA" / (link + ".lnk")).is_file():
                 raise AssertionError("Missing shortcut: " + link)
         if i == 0:

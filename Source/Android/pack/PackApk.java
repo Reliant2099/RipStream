@@ -50,7 +50,25 @@ public final class PackApk {
         try (InputStream in = Files.newInputStream(file)) { write(out, name, in); }
     }
 
-    private static void assemble(Path dir, Path notices, Path unsigned, String[] libs) throws Exception {
+    private static Map<String,byte[]> loadManual(Path folder) throws IOException {
+        byte[] html = Files.readAllBytes(folder.resolve("RipStream User Manual.html"));
+        byte[] pdf = Files.readAllBytes(folder.resolve("proof.pdf"));
+        String page = new String(html, StandardCharsets.UTF_8);
+        if (page.split("<article id=\"", -1).length != 15 || !page.contains("Content-Security-Policy"))
+            throw new IOException("Expected the complete 14-chapter offline manual");
+        for (String id : List.of("android", "links", "uploads", "help"))
+            if (!page.contains("<article id=\"" + id + "\""))
+                throw new IOException("Missing manual chapter " + id);
+        String document = new String(pdf, StandardCharsets.ISO_8859_1);
+        if (!document.startsWith("%PDF-") || !document.trim().endsWith("%%EOF"))
+            throw new IOException("Missing or incomplete manual PDF");
+        Map<String,byte[]> guide = new LinkedHashMap<>();
+        guide.put("assets/manual/index.html", html);
+        guide.put("assets/manual/RipStream-User-Manual.pdf", pdf);
+        return guide;
+    }
+
+    private static void assemble(Path dir, Path notices, Path unsigned, Map<String,byte[]> guide, String[] libs) throws Exception {
         try (ZipFile resources = new ZipFile(dir.resolve("resources.apk").toFile());
              ZipOutputStream out = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(unsigned)))) {
             var arsc = Objects.requireNonNull(resources.getEntry(ARSC));
@@ -67,6 +85,8 @@ public final class PackApk {
             }
             for (String name : new TreeSet<>(NATIVE))
                 write(out, "lib/" + ABI + "/" + name, dir.resolve("jni").resolve(ABI).resolve(name));
+            for (var entry : guide.entrySet())
+                write(out, entry.getKey(), new ByteArrayInputStream(entry.getValue()));
             for (String name : NOTICES) {
                 Path notice = notices.resolve(name + ".txt");
                 if (!Files.isRegularFile(notice) || Files.size(notice) == 0)
@@ -93,19 +113,24 @@ public final class PackApk {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
     }
 
-    private static void verify(Path signed, X509Certificate expected, Path sourceYt) throws Exception {
+    private static void verify(Path signed, X509Certificate expected) throws Exception {
         var result = new ApkVerifier.Builder(signed.toFile()).setMinCheckedPlatformVersion(24).build().verify();
         if (!result.isVerified() || !result.isVerifiedUsingV2Scheme() || !result.isVerifiedUsingV3Scheme()
                 || !result.getSignerCertificates().contains(expected))
             throw new SecurityException("Signature verification failed " + result.getErrors() + " v2="
                     +result.isVerifiedUsingV2Scheme()+" v3="+result.isVerifiedUsingV3Scheme());
-        verifyPayload(signed, sourceYt);
         System.out.println("Verified APK signatures v2 and v3.");
         System.out.println("Signing certificate SHA-256 " + sha256(expected.getEncoded()));
     }
 
-    private static void verifyPayload(Path signed, Path sourceYt) throws Exception {
+    private static void verifyPayload(Path signed, Path sourceYt, Map<String,byte[]> guide) throws Exception {
         try (ZipFile file = new ZipFile(signed.toFile())) {
+            for (var entry : guide.entrySet()) {
+                ZipEntry item = file.getEntry(entry.getKey());
+                if (item == null || !Arrays.equals(entry.getValue(), file.getInputStream(item).readAllBytes()))
+                    throw new IOException("Missing or altered manual " + entry.getKey());
+            }
+            System.out.println("Verified exact HTML and PDF manual assets.");
             for (String name : NOTICES) {
                 ZipEntry notice = file.getEntry("assets/ripstream-notices/" + name + ".txt");
                 if (notice == null || notice.getSize() <= 0) throw new IOException("Missing packaged notice " + name);
@@ -146,9 +171,10 @@ public final class PackApk {
         Path key = Path.of(args[1]);
         Path unsigned = dir.resolve("unsigned.apk");
         Path signed = dir.resolve("verified.apk");
-        assemble(dir, Path.of(args[2]), unsigned, Arrays.copyOfRange(args, 4, args.length));
+        var guide = loadManual(Path.of(args[4]));
+        assemble(dir, Path.of(args[2]), unsigned, guide, Arrays.copyOfRange(args, 5, args.length));
         if (args[1].equals("--unsigned")) {
-            verifyPayload(unsigned, Path.of(args[3]));
+            verifyPayload(unsigned, Path.of(args[3]), guide);
             System.out.println("Unsigned build only. No signing key used. This APK cannot be installed.");
             return;
         }
@@ -171,6 +197,7 @@ public final class PackApk {
             .setInputApk(unsigned.toFile()).setOutputApk(signed.toFile())
             .setMinSdkVersion(24).setV1SigningEnabled(false).setV2SigningEnabled(true)
             .setV3SigningEnabled(true).setV4SigningEnabled(false).build().sign();
-        verify(signed, cert, Path.of(args[3]));
+        verify(signed, cert);
+        verifyPayload(signed, Path.of(args[3]), guide);
     }
 }

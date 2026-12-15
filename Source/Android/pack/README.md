@@ -1,4 +1,4 @@
-# Build RipStream Android 0.5.2 on Windows
+# Build RipStream Android 0.5.3 on Windows
 
 For a phone, use the [signed preview and installation instructions](../README.md#installing-the-public-preview).
 For verification, use Windows x64, PowerShell, OpenJDK 17 and Python 3.12.
@@ -6,6 +6,23 @@ Keep `project` beside `pack`, including the pinned yt-dlp 2026.12.12
 zipapp at `project\app\src\main\res\raw\ytdlp`. Set `JAVA_HOME` to
 the JDK directory or pass that directory to `-JavaHome`. Use
 `-Python C:\Path\python.exe` if you don’t use the Windows `py` launcher.
+
+## Prepare the offline manual
+
+The [application source ZIP](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.3/RipStream-Android-0.5.3-App-Sources.zip)
+includes `RipStream User Manual.html` and `proof.pdf` in `Source/Manual`.
+Keep both files there to reproduce the packaged guide. To regenerate
+them from a checkout, follow the [manual prerequisites](../../Manual/README.md#pdf-and-browser-checks)
+and run these commands in `Source/Manual`.
+
+    py -3.12 .\build.py
+    node .\qa.cjs
+
+To use an existing pair elsewhere, pass `-ManualDir C:\Path\To\Manual`
+to the Android build. PackApk checks the 14-chapter HTML and PDF, then
+verifies that the APK entries `assets/manual/index.html` and
+`assets/manual/RipStream-User-Manual.pdf` match the inputs byte for byte.
+Use trusted, reviewed inputs. The HTML contains the guide’s own script.
 
 ## Verify a local build
 
@@ -53,7 +70,7 @@ The scanner returns 0 on success, 2 for incompatible load segments and
 1 for an unreadable or malformed payload. A clean scan still requires
 conversion and playback tests on 4 KB and 16 KB ARM64 devices.
 
-All 81 ARM64 binaries in the public 0.5.2 runtime passed static 16 KB
+All 81 ARM64 binaries in the public 0.5.3 runtime passed static 16 KB
 alignment checks. An isolated 4 KB device test ran the pinned Python,
 QuickJS-NG, yt-dlp, FFmpeg and FFprobe on synthetic data. It checked
 the four conversion modes and decoded every output. Native 16 KB
@@ -65,7 +82,11 @@ Test both a fresh installation and an update over a matching 0.4 or 0.5
 build with the same signing identity. Confirm playback after MP3 and
 MP4 conversion, original file import, cancellation, retry and preservation
 of completion history. Never uninstall 0.3 to test this update.
+With the phone offline, open **About RipStream → User manual**. Check
+search, screenshots, the **Links**, **Uploads** and **Help** shortcuts,
+and **Save PDF**. Open the saved PDF and check its pages.
 
 For source distribution, include Build.ps1, PackApk.java, NativePages.java,
-dependencies.lock, native and notices under pack alongside the source project. Do not include
-generated files, cached tools, temporary directories or private keys.
+dependencies.lock, native and notices under pack alongside the source project.
+Include the editable manual and the two files used to build this APK.
+Exclude cached tools, temporary directories, test outputs and private keys.

@@ -27,9 +27,9 @@ static class UpdateView
         int count = 0;
         Func<Task<string>> feed = delegate {
             if (++count == 1) throw new IOException();
-            if (count == 2) return Task.FromResult("{\"schema\":1,\"windows\":{\"version\":\"1.6.5\",\"build\":7,\"tag\":\"windows-2026.12.15-r3\"}}");
+            if (count == 2) return Task.FromResult("{\"schema\":1,\"windows\":{\"version\":\"1.6.6\",\"build\":8,\"tag\":\"windows-2026.12.15-r4\"}}");
             if (count == 3) return Task.FromResult("{\"schema\":1}");
-            return Task.FromResult("{\"schema\":1,\"windows\":{\"build\":8,\"version\":\"1.6.6\",\"tag\":\"windows-1.6.6\"}}");
+            return Task.FromResult("{\"schema\":1,\"windows\":{\"build\":9,\"version\":\"1.6.7\",\"tag\":\"windows-1.6.7\"}}");
         };
         Activator.CreateInstance(assembly.GetType("Cutroom.UpdateBar"), BindingFlags.NonPublic|BindingFlags.Instance,
             null,new object[]{view,Path.Combine(root,"updates.json"), feed, new Action<string>(url=>opened=url)},null);
@@ -54,7 +54,7 @@ static class UpdateView
         Guard.Click(view,"UpdateApp");
         wait("No Windows release");
         Guard.Click(view,"UpdateApp");
-        wait("View update 1.6.6 ↗");
+        wait("View update 1.6.7 ↗");
         if (opened != null) throw new Exception("Automatic navigation");
         Guard.Click(view,"UpdateApp");
         if (opened != "https://reliant2099.github.io/RipStream-Site/#windows" || count!=4)

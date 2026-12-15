@@ -59,7 +59,7 @@ WelcomeLabel2=Set up RipStream {#ProductVersion} for this Windows account. Keep 
 #else
 WelcomeLabel2=Set up RipStream {#ProductVersion} for this Windows account. Save supported video links, trim recordings and convert audio on your PC.%n%nClose RipStream before continuing. Setup leaves your portable copies, saved media and history in place.%n%nAn offline guide and a five-second sample are included.
 #endif
-SelectTasksLabel2=RipStream and the offline guide will appear in your Start menu. Choose any extra shortcuts below.
+SelectTasksLabel2=Your Start menu will include RipStream and the offline guide in HTML and PDF. Choose any extra shortcuts below.
 FinishedHeadingLabel=RipStream is ready
 FinishedLabel=Try your first conversion with the sample clip. To connect the browser extension, press F1 in RipStream and confirm the link settings.
 
@@ -73,6 +73,7 @@ Name: "sample"; Description: "Add the sample folder to the Start menu"; Flags: u
 [Icons]
 Name: "{#StartFolder}\RipStream"; Filename: "{app}\RipStream.exe"; WorkingDir: "{app}"
 Name: "{#StartFolder}\RipStream user manual"; Filename: "{app}\RipStream User Manual.html"
+Name: "{#StartFolder}\RipStream user manual (PDF)"; Filename: "{app}\RipStream User Manual.pdf"
 Name: "{#StartFolder}\RipStream samples"; Filename: "{app}\Samples"; Tasks: sample
 Name: "{#DesktopFolder}\RipStream"; Filename: "{app}\RipStream.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 

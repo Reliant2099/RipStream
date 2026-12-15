@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -41,7 +42,20 @@ def main():
     run(*py, "-m", "unittest", "discover", "-s", "Source/Packaging")
     run("node", "Source/Browser/tests/links.cjs")
     with tempfile.TemporaryDirectory(prefix="ripstream-manual-") as folder:
-        run(*py, "Source/Manual/build.py", Path(folder) / "manual.html")
+        manual = Path(folder) / "RipStream User Manual.html"
+        run(*py, "Source/Manual/build.py", manual)
+        if args.android:
+            # A clean checkout contains only the editable guide. Build and
+            # inspect both offline formats before packaging the verified pair.
+            android = ROOT / "Source/Android"
+            run("node", "Source/Manual/qa.cjs", manual, folder)
+            page_check = ["-Require16K"] if args.require_16k else []
+            run(*ps, "pack/Build.ps1", "-Python", sys.executable, "-Unsigned", "-Offline",
+                "-ManualDir", folder, *page_check, cwd=android, env=ps_env)
+            with ZipFile(android / "pack/RipStream-unsigned.apk") as apk:
+                for name, src in (("index.html", manual), ("RipStream-User-Manual.pdf", Path(folder) / "proof.pdf")):
+                    if apk.read("assets/manual/" + name) != src.read_bytes():
+                        raise ValueError(f"APK manual differs from the verified copy: {name}")
     if args.linux_engine:
         env = os.environ.copy()
         if os.name == "nt":
@@ -55,9 +69,6 @@ def main():
             options.append("-Upgrade")
         run(*ps, HERE / "prepare.ps1", "-Python", sys.executable, *options, env=ps_env)
     if args.android:
-        android = ROOT / "Source/Android"
-        page_check = ["-Require16K"] if args.require_16k else []
-        run(*ps, "pack/Build.ps1", "-Python", sys.executable, "-Unsigned", "-Offline", *page_check, cwd=android, env=ps_env)
         run(*ps, "check/library.ps1", "-Offline", cwd=android, env=ps_env)
         run(*ps, "check/check.ps1", cwd=android, env=ps_env)
         if args.require_16k:

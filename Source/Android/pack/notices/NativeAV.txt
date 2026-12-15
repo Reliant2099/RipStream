@@ -1,4 +1,4 @@
-RipStream Android 0.5.2 | ARM64 media tools and JavaScript runtime
+RipStream Android 0.5.3 | ARM64 media tools and JavaScript runtime
 ==================================================================
 
 These notices cover the FFmpeg and ffprobe executables, their packaged
@@ -6,7 +6,7 @@ libraries, and the QuickJS-NG command-line program. They do not describe
 the separate Python runtime or Java dependencies.
 
 Source code, build scripts and instructions for these components
-https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-Media-Sources.zip
+https://github.com/Reliant2099/RipStream/releases/download/android-0.5.3/RipStream-Android-0.5.3-Media-Sources.zip
 
 The archive contains MediaSources.md with the individual upstream links,
 revisions and checksums. See the other entries under About RipStream for

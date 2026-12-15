@@ -4,6 +4,8 @@ This unsigned test build needs Windows 10 or 11 x64, .NET Framework 4.8
 and an existing RipStream installation with the original four media tools.
 It includes no media tools, extensions or embedded player. Watch now opens
 your default browser. Read Privacy.md before using online features.
+For offline help, open RipStream User Manual.html beside the app. If the
+folder includes RipStream User Manual.pdf, you can also print the guide.
 
 1. Verify the ZIP against a trusted SHA-256. Close RipStream and keep your
    previous folder for rollback. Extract the ZIP into a new empty folder.

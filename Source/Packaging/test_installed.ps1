@@ -8,12 +8,7 @@ $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RipStream.Deskto
 $src=(Resolve-Path -LiteralPath (Join-Path $Candidate 'installed\RipStream')).Path
 $un=(Get-ItemProperty -LiteralPath $key)
 if ($un.DisplayVersion -ne [Reflection.AssemblyName]::GetAssemblyName("$src\RipStream.exe").Version.ToString(3) -or $un.UninstallString.Trim('"') -ne "$dest\unins000.exe" -or !(Test-Path -LiteralPath "$dest\unins000.exe")){throw 'uninstall record mismatch'}
-$ws=New-Object -ComObject WScript.Shell
-foreach ($pair in @(@("RipStream","RipStream.exe"),@("RipStream user manual","RipStream User Manual.html"))){
- $link=$ws.CreateShortcut((Join-Path $menu ($pair[0]+'.lnk')))
- if ($link.TargetPath -ne (Join-Path $dest $pair[1])) {throw "Wrong shortcut $($pair[0])"}
- "PASS $($pair[0]) shortcut"
-}
+& "$PSScriptRoot\test_shortcuts.ps1" -Menu $menu -Destination $dest
 if ((Get-FileHash -LiteralPath "$src\CONTENTS.sha256").Hash -ne (Get-FileHash -LiteralPath "$dest\CONTENTS.sha256").Hash) {throw 'inventory mismatch'}
 if ((Get-FileHash -LiteralPath "$dest\RipStream.exe").Hash -ne (Get-FileHash -LiteralPath (Join-Path $Candidate 'bin\RipStream.exe')).Hash){throw 'Wrong installed build'}
 $checked=0

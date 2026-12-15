@@ -1,5 +1,6 @@
 param(
     [string]$Project = (Join-Path $PSScriptRoot '..\project'),
+    [string]$ManualDir = (Join-Path $PSScriptRoot '..\..\Manual'),
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$Python,
     [switch]$Unsigned,
@@ -13,7 +14,7 @@ $pack = $PSScriptRoot
 $deps = Join-Path $pack 'deps'
 $stage = Join-Path $pack ('run-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
 $main = (Resolve-Path -LiteralPath (Join-Path $Project 'app\src\main')).Path
-$out = Join-Path $pack 'RipStream-Android-0.5.2-arm64.apk'
+$out = Join-Path $pack 'RipStream-Android-0.5.3-arm64.apk'
 $builtApk = Join-Path $stage 'verified.apk'
 if ($Unsigned) {
     $out = Join-Path $pack 'RipStream-unsigned.apk'
@@ -22,6 +23,12 @@ if ($Unsigned) {
 $manifest = Join-Path $main 'AndroidManifest.xml'
 $yt = Join-Path $main 'res\raw\ytdlp'
 if (!(Test-Path -LiteralPath $manifest)) { throw 'Missing app manifest' }
+foreach ($document in 'RipStream User Manual.html','proof.pdf') {
+    if (!(Test-Path -LiteralPath (Join-Path $ManualDir $document) -PathType Leaf)) {
+        throw "Missing $document. See Source/Manual/README.md or specify -ManualDir with both generated files."
+    }
+}
+$ManualDir = (Resolve-Path -LiteralPath $ManualDir).Path
 if (!$JavaHome -or !(Test-Path -LiteralPath "$JavaHome\bin\javac.exe")) {
     throw 'Use -JavaHome with the path to a local 64-bit OpenJDK 17 installation.'
 }
@@ -112,8 +119,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','7') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.2') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','8') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.3') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link
@@ -140,7 +147,7 @@ try {
         $jvm += '-Dripstream.privateBeta=true'
         $env:RIPSTREAM_SIGN_INPUT = [Convert]::ToBase64String($secret)
     }
-    & "$jdk\java.exe" @jvm -cp "$stage\signer;$deps\apksig.jar" PackApk $stage $key "$pack\notices" $yt @runtime
+    & "$jdk\java.exe" @jvm -cp "$stage\signer;$deps\apksig.jar" PackApk $stage $key "$pack\notices" $yt $ManualDir @runtime
     if ($LASTEXITCODE) { throw 'APK packaging or verification failed' }
 } finally {
     if ($SignPrivateBeta) {
@@ -152,7 +159,7 @@ $badging = & $aapt dump badging $builtApk
 if ($LASTEXITCODE) { throw 'Unreadable APK' }
 $badging | Set-Content -LiteralPath "$stage\badging.txt" -Encoding UTF8
 $badging | Select-String '^(package:|minSdkVersion:|targetSdkVersion:|launchable-activity:|native-code:)'
-foreach ($required in "^package: name='app.cutroom.phone'","^minSdkVersion:'29'","^targetSdkVersion:'35'","^launchable-activity:","^native-code: 'arm64-v8a'") {
+foreach ($required in "^package: name='app.cutroom.phone' versionCode='8' versionName='0\.5\.3'","^minSdkVersion:'29'","^targetSdkVersion:'35'","^launchable-activity:","^native-code: 'arm64-v8a'") {
     if (!($badging -match $required)) { throw "Failed APK check $required" }
 }
 $pageCheck = @($builtApk)

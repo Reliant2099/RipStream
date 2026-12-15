@@ -44,6 +44,7 @@ class PublicSetupTests(unittest.TestCase):
         out = self.root / "payload"
         (self.root / "RipStream User Manual.html").write_bytes(b"new HTML")
         (self.root / "proof.pdf").write_bytes(b"new PDF")
+        (self.root / "PRIVACY.md").write_bytes(b"new privacy guide")
         pins = wizard.payload(self.root, out, public=True, manual=self.root)
         inventory = hashes((out / "CONTENTS.sha256").read_bytes())
         self.assertEqual(set(pins), set(inventory) | {"CONTENTS.sha256", "RipStream.install"})
@@ -51,7 +52,11 @@ class PublicSetupTests(unittest.TestCase):
         self.assertFalse(set(inventory).intersection(kit.PLAYER))
         self.assertEqual(b"new PDF", (out / "RipStream User Manual.pdf").read_bytes())
         self.assertEqual(b"new HTML", (out / "RipStream User Manual.html").read_bytes())
+        self.assertEqual(b"new privacy guide", (out / "Privacy.md").read_bytes())
+        for document in ("RipStream User Manual.html", "RipStream User Manual.pdf", "Privacy.md", "START HERE.txt"):
+            self.assertEqual(kit.digest(out / document), inventory[document])
         self.assertIn("directly from the publishers", (out / "START HERE.txt").read_text())
+        self.assertIn("RipStream user manual (PDF)", (out / "START HERE.txt").read_text())
         for name in kit.PROGRAMS:
             self.assertEqual(kit.digest(self.tools / name), inventory["tools/" + name])
 

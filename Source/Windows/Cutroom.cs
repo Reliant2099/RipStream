@@ -21,7 +21,7 @@ using Path = System.IO.Path;
 [assembly: AssemblyTitle("RipStream")]
 [assembly: AssemblyDescription("RipStream media converter")]
 [assembly: AssemblyProduct("RipStream")]
-[assembly: AssemblyVersion("1.6.5.0")]
+[assembly: AssemblyVersion("1.6.6.0")]
 // The standalone framework compiler does not emit a target automatically.
 // Modern TLS defaults are selected from the entry assembly's target.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]

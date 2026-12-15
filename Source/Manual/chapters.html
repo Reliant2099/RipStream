@@ -5,9 +5,9 @@
 <h2>Choose your setup</h2>
 <p>For the Windows installer, choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows</a> on the download page. For other devices, <a href="https://reliant2099.github.io/RipStream-Site/#downloads">check the available previews</a> and compare the version with this guide.</p>
 <div class="setups">
-<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.5</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
+<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.6</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
-<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5.2 preview</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5.3 preview</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--gold)" href="#linux"><div class="first"><span class="tile">{{monitor}}</span><b>Linux &amp; Mac</b><span class="tag">Preview</span></div><p>Convert a local recording to MP4 video, MP3 on Linux or M4A on Mac.</p><span class="arr">{{right}}</span></a>
 </div>
 <h2>Common tasks</h2>
@@ -16,19 +16,19 @@
 <a href="#signin">{{lock}} Use a private link on Windows</a><a href="#uploads">{{box}} Import private uploads on Android</a>
 <a href="#links">{{copy}} Get the right Reel link</a><a href="#help">{{help}} Fix a failed download</a>
 </div>
-<div class="note no-print">{{info}}<p>This manual works offline. Search with <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd>. Select a screenshot to enlarge it. <b>Print manual</b> includes every chapter. Choose Save as PDF in the print dialog to keep a copy.</p></div>
+<div class="note no-print">{{info}}<p>This manual works offline. Tap a screenshot to enlarge it. In a browser, search with <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> and use <b>Print manual</b> for all chapters. In the Android app, choose <b>Save PDF</b> to keep a copy.</p></div>
 <details><summary>Check for updates</summary><p>Windows, Mac and Android normally check daily. Choose <b>Check for updates</b> to check now. If a link no longer works, check the download page for available versions and build instructions. Verify the version and checksum before installing. Keep the old desktop copy. On Android, use an APK signed with the same key to keep your history.</p></details>
 <div class="printmap"><h2>Chapters</h2><div id="indexlist"></div></div><h3>Before you download</h3><p>Use recordings you own or have permission to save. Check the site’s rules. <a href="https://reliant2099.github.io/RipStream-Site/#checksums">Verify official downloads</a> and keep malware protection on.</p>
 
 <!--chapter Essentials|setup|monitor|Windows setup|Install RipStream on Windows|Setup installs RipStream for your Windows account. The first installation needs internet access to download about 188 MB of media tools.|install wizard setup desktop upgrade uninstall rollback per user windows x64 program shortcut first run unsigned SHA-256 downloads GitHub-->
 <h2>Before you open Setup</h2>
-<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a> for <a href="https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r3">1.6.5 (build 7)</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
+<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a> for <a href="https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r4">1.6.6 (build 8)</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
 <h2>Run the wizard</h2>
-<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.5-x64.exe</b> and choose <b>Next</b>.</li>
-<li>Choose whether to add a desktop shortcut and a Start menu entry for the Samples folder. The app and offline guide are included automatically.</li>
+<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.6-x64.exe</b> and choose <b>Next</b>.</li>
+<li>Choose whether to add a desktop shortcut and a Start menu entry for the Samples folder. Setup includes the searchable manual and its PDF.</li>
 <li>Review the destination. Choose <b>Install</b> to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp from their publishers on GitHub. Setup checks the files against fixed SHA-256 values and can reuse matching tools.</li>
 <li>Choose whether to open the app or guide, then select <b>Finish</b>.</li></ol>
-<div class="note">{{info}}<p><b>Try it offline.</b> Open <a href="#first">First conversion</a> to save the sample clip and make a five-second MP3. The browser extension is optional.</p></div>
+<div class="note">{{info}}<p><b>Find the guide offline.</b> In Start, choose <b>RipStream user manual</b> to browse the chapters or <b>RipStream user manual (PDF)</b> to print them. Try <a href="#first">First conversion</a> to make a five-second MP3.</p></div>
 <h2>Switch from a portable copy</h2>
 <p>Leave your previous folder intact. Open the new copy from Start. Press <kbd>F1</kbd> and check the path before you enable or switch browser links. Test a sample conversion and confirm the destination before removing the old copy.</p>
 <h2>Repair or remove the installation</h2>
@@ -142,11 +142,11 @@
 </div>@@popup|The extension with Full playlist selected.@@</div>
 <div class="note">{{info}}<p><b>Copy link</b> works without registration. If the address is highlighted, use <kbd>Ctrl</kbd> + <kbd>C</kbd>. Paste it into RipStream. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
 
-<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Use a phone running Android 10 or later with a 64-bit ARM processor. These steps apply to a signed APK.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
+<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Use Android 10 or later on ARM64. Open About RipStream → User manual to read this guide offline. Tap Save PDF to choose where to keep a copy.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB offline guide save PDF-->
 <div class="split phone"><div><h2>Install or update the app</h2>
-<ol class="steps"><li>Download the signed <b>0.5.2</b> APK and verify its SHA-256 before opening it in Files. For a matching 0.4 or 0.5 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
+<ol class="steps"><li>Download the signed <b>0.5.3</b> APK and verify its SHA-256 before opening it in Files. For a matching 0.4 or 0.5 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
 <li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep your phone’s security checks enabled. Stop if installation is blocked.</li>
-<li>Version 0.5.2 cannot update the original 0.3 build. If Android reports a conflict, keep the existing app installed to protect its history.</li></ol>
+<li>Version 0.5.3 cannot update the original 0.3 build. If Android reports a conflict, keep the existing app installed to protect its history.</li></ol>
 <h2>Download one recording</h2>
 <p>Open the public video in its app. Tap <b>Share</b> and choose <b>RipStream</b> if it appears. Otherwise, tap <b>Copy link</b> on the video and <b>Paste</b> in RipStream. Check the link under <b>One video</b>. Sharing alone never starts a download.</p>
 <p>Choose <b>Video</b> or <b>Audio</b>. Keep <b>Best available</b> or select <b>MP4 for editing</b> or <b>MP3 · 320 kbps</b>. Tap <b>Download video</b> or <b>Download audio track</b>. Find the RipStream folder under <b>Open downloads</b>.</p>
@@ -205,7 +205,7 @@
 <!--chapter Reference|help|help|Troubleshooting|Troubleshooting|Select the symptom that matches what you see. For a quick check of the converter itself, use the five-second local sample.|problems errors faq fixes troubleshooting failed skipped missing help won't work Facebook Instagram Reels Brave chat share DM paste a direct video link-->
 <details open><summary>The app cannot start a conversion tool</summary><p>Check your connection, close RipStream and rerun <a href="#setup">Setup</a> to restore missing tools. For a portable copy, check the <code>tools</code> folder beside <code>RipStream.exe</code>. Stop if a checksum fails or a security tool blocks a file. After repair, try the <a href="#first">offline sample</a>.</p></details>
 <details><summary>Android asks for a direct link to a Facebook or Instagram Reel</summary>
-<p>Older versions may say “Paste a direct video link or choose channel and playlist mode.” Stay in <b>One video</b>. In 0.5.2, follow the tip under the field or see <a href="#links">Copy a video link</a>.</p>
+<p>Older versions may say “Paste a direct video link or choose channel and playlist mode.” Stay in <b>One video</b>. Follow the tip under the field or see <a href="#links">Copy a video link</a>.</p>
 <p><b>Facebook</b> · If <b>Share → Copy link</b> gives you <code>facebook.com/share/r/…</code>, try opening it in Brave. Once the Reel loads, copy its URL from <b>Brave’s address bar</b> or <b>Brave’s Share menu</b>. Look for <code>/reel/</code> followed by digits.</p>
 <p><b>Instagram</b> · <code>instagram.com/direct/t/…</code> opens a chat. From a chat or feed, open the Reel itself. Tap <b>⋯</b> or <b>Share to</b>, then <b>Copy link</b>. Keep chat links private.</p>
 <p>Back in RipStream, tap <b>Paste</b>. Clear the old link first if the button is hidden.</p></details>

@@ -10,6 +10,12 @@ py -3.12 .\build.py
 
 Open the resulting **RipStream User Manual.html** in a modern browser. It includes the stylesheet, JavaScript, screenshots, logo and practice clip. Move that one file to share it. To build to another path, use `py -3.12 .\build.py "Preview.html"`.
 
+## Bundling the offline guides
+
+Windows 1.6.6 installs **RipStream user manual** and **RipStream user manual (PDF)** in Start. In Android 0.5.3, open **About RipStream → User manual**. Use **Save PDF** to copy the bundled PDF to a destination you choose.
+
+For a coordinated release, run the checks below once. Keep the resulting `RipStream User Manual.html` and `proof.pdf` together. Use the same folder for [Windows public setup](../Packaging/Windows-setup.md) with `--manual` and [Android packaging](../Android/pack/README.md) with `-ManualDir`. Compare both files in the finished packages to the pair going on the website. Printing a new PDF can change its timestamp and checksum.
+
 ## Editing
 
 - `chapters.html` contains the chapters. Keep each header in the order group, anchor ID, icon, navigation label, page title, introduction and search keywords. If adding a chapter, update the contents and expected chapter count in the tests.

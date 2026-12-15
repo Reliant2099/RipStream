@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
     View addressRow, sourceRow;
     boolean owned;
     static final int PICK_EXPORT=42;
+    ManualDialog manual;
     TextView[] sourceType, kinds, formats;
     ProgressBar progress;
     boolean batch;
@@ -211,6 +212,7 @@ public final class MainActivity extends Activity {
         if(format>=2) audioOption=format-2; else videoOption=format;
         render();
         checkForUpdates(false);
+        if(saved!=null && saved.containsKey("manual"))openManual(saved.getString("manual"));
     }
 
     void checkForUpdates(boolean manual) {
@@ -259,13 +261,21 @@ public final class MainActivity extends Activity {
         out.putString("link",link.getText().toString());out.putBoolean("batch",batch);out.putInt("format",format);
         out.putString("pendingSingleId",pendingSingleId);
         out.putBoolean("owned",owned);
+        if(manual!=null && manual.isShowing())out.putString("manual",manual.chapter());
+    }
+    @Override protected void onDestroy() {
+        if(manual!=null)manual.dismiss();
+        super.onDestroy();
     }
     @Override protected void onResume(){super.onResume();listener=refresh;render();}
     @Override protected void onPause(){if(listener==refresh)listener=null;super.onPause();}
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if(Intent.ACTION_SEND.equals(i.getAction())) {
-            if(current==null){setIntent(i);receive(i);}
+            if(current==null){
+                if(manual!=null)manual.dismiss();
+                setIntent(i);receive(i);
+            }
             else Toast.makeText(this,"Finish the current job before sharing another link.",Toast.LENGTH_LONG).show();
         }
     }
@@ -353,6 +363,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==ManualDialog.CREATE_PDF) {
+            if(result==RESULT_OK)ManualDialog.savePdf(getApplicationContext(),data==null?null:data.getData());
+            return;
+        }
         if(request!=PICK_EXPORT || result!=RESULT_OK || data==null || current!=null || !owned)return;
         java.util.LinkedHashSet<Uri> parts=new java.util.LinkedHashSet<>();
         ClipData clip=data.getClipData();
@@ -484,10 +498,17 @@ public final class MainActivity extends Activity {
         try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
         catch(ActivityNotFoundException e){Toast.makeText(this,"In Files, open Downloads → RipStream.",Toast.LENGTH_LONG).show();}
     }
+    void openManual(String chapter) {
+        if(manual!=null && manual.isShowing())return;
+        manual=new ManualDialog(this,chapter);
+        manual.setOnDismissListener(closed->{if(manual==closed)manual=null;});
+        manual.show();
+    }
     void about() {
-        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5.2")
+        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5.3")
             .setMessage("Paste a public or unlisted link, or use My uploads for private recordings you own. Google handles sign-in and sends your selected export to the phone. RipStream reads the files you choose.\n\nRun the same batch again in the same format to skip completed files. Keep free space for source and converted copies. Files in Downloads can be seen outside RipStream.\n\nDownloads contact the selected site and its media servers. RipStream uses yt-dlp, FFmpeg and youtubedl-android. The source package includes component notices.")
             .setNeutralButton("Notices",(dialog,which)->ThirdPartyNotices.show(this))
+            .setNegativeButton("User manual",(dialog,which)->openManual("android"))
             .setPositiveButton("Done",null).show();
     }
 }

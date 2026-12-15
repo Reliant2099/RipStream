@@ -10,6 +10,10 @@ import java.nio.file.Files;
 import org.robolectric.shadows.ShadowContentResolver;
 import android.os.Looper;
 import android.view.View;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.app.AlertDialog;
@@ -31,7 +35,7 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,qualifiers="w393dp-h852dp-420dpi")
 public class UiTest {
-    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":8,\"tag\":\"android-0.6\"}}";
+    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":9,\"tag\":\"android-0.6\"}}";
     static ActivityController<MainActivity> launch(Intent intent,AppUpdates.Source source) {
         ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,intent);
         ctl.get().updateSource=source;
@@ -45,6 +49,141 @@ public class UiTest {
         assertFalse(activity.updateWorker.isAlive());
         idle();
         assertTrue(activity.checkUpdates.isEnabled());
+    }
+    static ManualDialog showManual(MainActivity activity) throws Exception {
+        finishUpdate(activity);
+        activity.help.performClick();idle();
+        AlertDialog about=ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("User manual",about.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
+        about.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();idle();
+        assertTrue(activity.manual.isShowing());
+        return activity.manual;
+    }
+    static void press(ManualDialog manual,String label) {
+        java.util.ArrayList<View> found=new java.util.ArrayList<>();
+        manual.getWindow().getDecorView().findViewsWithText(found,label,View.FIND_VIEWS_WITH_TEXT);
+        assertEquals(label,1,found.size());
+        assertTrue(found.get(0).isShown());
+        found.get(0).performClick();idle();
+    }
+    static WebResourceRequest request(String url,boolean main) {
+        return new WebResourceRequest(){
+            public Uri getUrl(){return Uri.parse(url);}
+            public boolean isForMainFrame(){return main;}
+            public boolean isRedirect(){return false;}
+            public boolean hasGesture(){return true;}
+            public String getMethod(){return "GET";}
+            public java.util.Map<String,String> getRequestHeaders(){return java.util.Collections.emptyMap();}
+        };
+    }
+    @Test @Config(qualifiers="w320dp-h640dp-xhdpi")
+    public void offlineManualOpensAndroidAndKeepsDownloadsSeparate() throws Exception {
+        try(ActivityController<MainActivity> ctl=launch(share(WATCH))) {
+            MainActivity a=ctl.get();
+            ManualDialog guide=showManual(a);
+            WebView view=guide.reader;
+            assertNotNull(view);
+            assertEquals(ManualDialog.PAGE+"#android",shadowOf(view).getLastLoadedUrl());
+            for(String name:new String[]{"Links","Uploads","Help"}) {
+                press(guide,name);
+                assertEquals(ManualDialog.PAGE+"#"+name.toLowerCase(java.util.Locale.ROOT),shadowOf(view).getLastLoadedUrl());
+            }
+            android.os.Bundle state=new android.os.Bundle();
+            ctl.pause().saveInstanceState(state).resume();
+            assertEquals("help",state.getString("manual"));
+            press(guide,"Close");
+            assertFalse(guide.isShowing());
+            assertTrue(shadowOf(view).wasDestroyCalled());
+            assertEquals(WATCH,a.link.getText().toString());
+            assertNull(DownloadService.current);
+            assertNull(shadowOf(a).getNextStartedActivity());
+            a.openManual(state.getString("manual"));
+            assertEquals("help",a.manual.chapter());
+            ctl.newIntent(share(LIST));idle();
+            assertNull(a.manual);
+            assertEquals(LIST,a.link.getText().toString());
+        }
+    }
+    @Test public void manualAllowsOnlyPackagedChapters() throws Exception {
+        try(ActivityController<MainActivity> ctl=launch(new Intent())) {
+            MainActivity a=ctl.get();
+            WebView view=showManual(a).reader;
+            WebSettings options=view.getSettings();
+            assertTrue(options.getBlockNetworkLoads());
+            assertFalse(options.getAllowFileAccess());
+            assertFalse(options.getAllowContentAccess());
+            assertFalse(options.getAllowFileAccessFromFileURLs());
+            assertFalse(options.getAllowUniversalAccessFromFileURLs());
+            assertFalse(options.getJavaScriptCanOpenWindowsAutomatically());
+            WebViewClient client=shadowOf(view).getWebViewClient();
+            String html;
+            try(java.io.InputStream in=a.getAssets().open("manual/index.html")){
+                html=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            }
+            assertTrue(html.contains("default-src 'none'"));
+            java.util.regex.Matcher chapters=java.util.regex.Pattern.compile("<article id=\"([a-z]+)\"").matcher(html);
+            java.util.Set<String> found=new java.util.HashSet<>();
+            while(chapters.find()) {
+                String id=chapters.group(1);
+                assertTrue(found.add(id));
+                WebResourceRequest chapter=request(ManualDialog.PAGE+"#"+id,true);
+                assertFalse(id,client.shouldOverrideUrlLoading(view,chapter));
+                assertNull(client.shouldInterceptRequest(view,chapter));
+            }
+            assertEquals(14,found.size());
+            assertTrue(found.containsAll(java.util.List.of("android","links","uploads","help")));
+            for(String url:new String[]{"https://example.org/", "http://example.org", "file:///data/local/tmp/index.html",
+                    "file:///android_asset/manual/../other", "content://test/doc", "javascript:alert(1)",
+                    "intent://test/", "data:text/html,test", ManualDialog.PAGE+"?page=other", ManualDialog.PAGE+"#unknown"}) {
+                WebResourceRequest link=request(url,true);
+                assertTrue(url,client.shouldOverrideUrlLoading(view,link));
+                assertNotNull(url,client.shouldInterceptRequest(view,link));
+            }
+            assertTrue(client.shouldOverrideUrlLoading(view,request(ManualDialog.PAGE,false)));
+            String png="data:image/png;base64,iVBORw0KGgo=";
+            assertTrue(html.contains("data:image/png;base64,"));
+            assertNull(client.shouldInterceptRequest(view,request(png,false)));
+            assertNotNull(client.shouldInterceptRequest(view,request(png,true)));
+            assertNotNull(client.shouldInterceptRequest(view,request("data:text/html;base64,QQ==",false)));
+            assertNotNull(client.shouldInterceptRequest(view,request("https://example.org/icon.png",false)));
+            assertNull(shadowOf(a).getNextStartedActivity());
+        }
+    }
+    @Test public void manualPdfUsesOnlyTheChosenDocument() throws Exception {
+        try(ActivityController<MainActivity> ctl=launch(share(WATCH))) {
+            MainActivity a=ctl.get();
+            ManualDialog guide=showManual(a);
+            assertNull(shadowOf(a).getNextStartedActivity());
+            press(guide,"Save PDF");
+            var choose=shadowOf(a).getNextStartedActivityForResult();
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT,choose.intent.getAction());
+            assertEquals("application/pdf",choose.intent.getType());
+            assertEquals(ManualDialog.PDF,choose.intent.getStringExtra(Intent.EXTRA_TITLE));
+            assertEquals(ManualDialog.CREATE_PDF,choose.requestCode);
+            Uri uri=Uri.parse("content://synthetic/manual");
+            java.util.concurrent.CountDownLatch closed=new java.util.concurrent.CountDownLatch(1);
+            java.io.ByteArrayOutputStream output=new java.io.ByteArrayOutputStream(){
+                @Override public void close(){closed.countDown();}
+            };
+            shadowOf(a.getContentResolver()).registerOutputStream(uri,output);
+            Intent target=new Intent().setData(uri);
+            a.onActivityResult(choose.requestCode,MainActivity.RESULT_CANCELED,target);
+            assertEquals(0,output.size());
+            for(String bad:new String[]{"file:///example.pdf","https://example.org/file","content:/no-authority"})
+                assertFalse(ManualDialog.copyPdf(a,Uri.parse(bad)));
+            assertFalse(ManualDialog.copyPdf(a,null));
+            a.onActivityResult(choose.requestCode,MainActivity.RESULT_OK,target);
+            assertTrue(closed.await(5,java.util.concurrent.TimeUnit.SECONDS));
+            idle();
+            try(java.io.InputStream in=a.getAssets().open("manual/"+ManualDialog.PDF)){
+                assertArrayEquals(in.readAllBytes(),output.toByteArray());
+            }
+            assertTrue(output.size()>10000);
+            assertEquals("%PDF-",output.toString("ISO-8859-1").substring(0,5));
+            assertEquals(WATCH,a.link.getText().toString());
+            assertNull(DownloadService.current);
+            assertTrue(guide.isShowing());
+        }
     }
     @Test public void recognizesPublicReelsAndRejectsIndirectLinks() {
         String facebook="https://www.facebook.com/reel/123456";
@@ -153,7 +292,7 @@ public class UiTest {
             Intent link=shadowOf(a).getNextStartedActivity();
             assertEquals(Intent.ACTION_VIEW,link.getAction());
             assertEquals("https://reliant2099.github.io/RipStream-Site/#android",link.getDataString());
-            a.updateSource=()->NEWER.replace(":8",":7").replace("0.6","9.9");
+            a.updateSource=()->NEWER.replace(":9",":8").replace("0.6","9.9");
             a.checkUpdates.performClick();finishUpdate(a);
             assertFalse(a.update.isShown());
             a.updateSource=()->{throw new java.io.IOException();};
@@ -167,9 +306,9 @@ public class UiTest {
     @Test public void validatesUpdateFeed() throws Exception {
         assertNull(AppUpdates.parse("{\"schema\":1,\"android\":null}"));
         assertNull(AppUpdates.parse("{\"schema\":1}"));
-        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":8",":2147483647")).build);
+        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":9",":2147483647")).build);
         for(String bad:new String[]{"\"5\"","5.0","1e3","-1","0","2147483648","true","null"})
-            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":8",":"+bad)));
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":9",":"+bad)));
         for(String bad:new String[]{"android-0..1","android-0.","android-1/a","windows-1","android-1?foo","android-A"})
             assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace("android-0.6",bad)));
         for(String bad:new String[]{"0","0.12345","0.5b","0.5.0.1.2","0.５"})
@@ -184,7 +323,7 @@ public class UiTest {
         AppUpdates.Source source=()->{requests[0]++;return NEWER;};
         long hour=3600000L;
         AppUpdates.check(prefs,source,false,0);
-        assertEquals(8,AppUpdates.check(prefs,source,false,24*hour-1).build);
+        assertEquals(9,AppUpdates.check(prefs,source,false,24*hour-1).build);
         assertEquals(1,requests[0]);
         AppUpdates.check(prefs,source,false,24*hour);
         assertEquals(2,requests[0]);
