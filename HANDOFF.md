@@ -49,7 +49,7 @@ See the [manual sources](Source/Manual/README.md) and the original
 
 ### Local development
 
-Launch the local development build at `Source\Windows\bin\RipStream.exe`. Choose **Playlist review…** and import [the ten-song example](Source/Windows/tests/fixtures/ten-songs.tsv) to compare recordings. The [Windows guide](Source/Windows/README.md#playlist-review) covers Spotify and Apple Music exports, Watch now and local Jellyfin staging.
+Launch the local development build at `Source\Windows\bin\RipStream.exe`. Choose **From file** to convert the [sample clip](Source/Manual/sample.mp4). The [Windows guide](Source/Windows/README.md#channels-and-playlists) covers video playlists and channels.
 
 <details>
 <summary>Original portable handoff instructions · applies only to the separate full archive</summary>

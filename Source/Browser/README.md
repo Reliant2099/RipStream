@@ -1,4 +1,4 @@
-# Open in RipStream 1.1.0
+# Open in RipStream 1.1.1
 
 The two Manifest V3 folders are editable, ready-to-load extensions for
 RipStream 1.6 on Windows. There is no bundler or compilation step.
@@ -7,9 +7,8 @@ for Firefox 140 and later. The icon PNGs are required at runtime.
 
 ## Install or update
 
-Download `RipStream-Browser-1.1.0.zip` from the
-[extension release](https://github.com/Reliant2099/RipStream/releases/tag/browser-1.1.0).
-You can also load either folder directly from this checkout.
+The current [public download](https://reliant2099.github.io/RipStream-Site/#extension)
+may be older than this development version. You can load either folder directly from this checkout.
 
 1. Extract the ZIP to a folder you can keep. Install RipStream 1.6 or
    later for Windows separately. Open RipStream.exe, press F1 and enable
@@ -20,11 +19,17 @@ You can also load either folder directly from this checkout.
 3. For Firefox 140 or newer, open about:debugging#/runtime/this-firefox,
    choose Load Temporary Add-on and select Firefox/manifest.json.
    Repeat after restarting Firefox. The extension is unsigned.
-4. On a supported video page or public YouTube playlist or channel, open
+4. On a supported video page or YouTube playlist or channel, open
    the extension. Choose the video or playlist if both appear. Click
    Open in RipStream and confirm the browser prompt. Review the selection
    in Windows. If the app stays closed, use Copy link and paste it there.
    Save only media you have permission to use.
+
+For a private playlist, **Watch Later** or **Liked videos**, choose
+**Full playlist** if the popup also offers a video. In a Windows build with
+**Sign in & preview**, sign in there with the account that can open the
+playlist. Review the recordings before starting the download. A YouTube
+Studio video or playlist editor link opens the corresponding YouTube link.
 
 Privacy
 
@@ -59,6 +64,9 @@ the desktop app handles those arguments.
 After the tests pass, run `py -3.12 .\package.py` from `Source\Browser`.
 It writes a versioned ZIP at the repository root using the two runtime
 folders and these installation instructions. It refuses to overwrite a ZIP.
+Use `--output PATH --submissions` to also build unsigned Chromium and Firefox
+archives with manifest.json at the root. No store receives these files automatically.
+Review [packaging and privacy requirements](../Packaging/README.md) before submission.
 
 ## Edit and load the extension
 
@@ -99,6 +107,22 @@ on local pages with isolated browser sessions.
   extension in an isolated headless instance, reads its manifest and
   verifies the unsupported-tab state. The temporary profile is removed
   after the test.
+- For Windows 1.6.5, keep `RIPSTREAM_TEST_BRAVE` set. Use the
+  [Windows build prerequisites](../Windows/README.md) and a verified
+  [Windows candidate](../Packaging/README.md). From this folder run
+  `node .\tests\windows-handoff.cjs PATH_TO_RIPSTREAM_EXE TRUSTED_SHA256`.
+  Supply the full executable path and its digest from the verified
+  candidate’s `CONTENTS.sha256`. The test checks the EXE, then uses a
+  temporary copy, private preferences and an empty tools folder.
+
+  Brave loads the unpacked extension in a disposable offline profile.
+  The popup queries the active tab. The test supplies a synthetic title
+  and URL with a video, playlist and tracking fields. It reads both
+  generated links and passes each unchanged to the Windows parser and
+  offscreen WPF window. Both must wait for review. The parser must reject
+  an extra action parameter. The test skips the toolbar permission grant,
+  browser confirmation and Windows protocol launch. It leaves browser
+  registration untouched and removes the temporary profile and app copy.
 - `node .\tests\build.cjs` is an optional synchronization tool. It
   **overwrites the four shared Firefox files** with the Brave versions
   and regenerates both icon sets from the embedded SVG using Sharp.

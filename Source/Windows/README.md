@@ -1,52 +1,62 @@
-# RipStream 1.6.1 for Windows x64
+# RipStream 1.6.5 for Windows x64
 
-The editable WPF project lives in `Source\Windows`. The original handoff
-supplies the tools and sample under `Apps\Windows`. Build into this project to keep the
-supplied release intact. The build needs Windows x64 with .NET Framework
-4.8, its C# compiler, PowerShell and an interactive Windows desktop. No
-SDK download or NuGet restore is needed. Extract the whole handoff to a
-short writable path to leave room for test filenames.
+Use RipStream on Windows 10 or 11 x64 with .NET Framework 4.8.
+Choose [From link](#online-video) to save one video or its audio,
+[From file](#convert-a-local-file) to convert a recording on your PC, or
+[Channels & playlists](#channels-and-playlists) to review a list of videos.
+Use recordings you own or have permission to save.
+
+[Install RipStream](../Packaging/Windows-setup.md) · [Connect a browser](#browser-links) · [Sign in for one job](#one-time-sign-in) · [Build from source](#build-test-and-run)
 
 ## Windows availability and updates
 
-The [public Windows 1.6.4 preview](https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r2)
-includes an unsigned setup EXE. [Check its checksum](https://reliant2099.github.io/RipStream-Site/#windows),
-close RipStream and run Setup. If an older version keeps showing **Retry update check**,
-install 1.6.4 manually once. See the [matching source](https://github.com/Reliant2099/RipStream/tree/windows-2026.12.15-r2/Source/Windows)
-for this preview.
+The [public installer](https://reliant2099.github.io/RipStream-Site/#windows)
+is unsigned. Check the EXE’s SHA-256 against the Windows tab before opening it.
+Close RipStream and keep any portable copy until you’ve tried the installation.
+Setup installs for your account and downloads up to 188 MB of verified tools
+from their publishers on GitHub. In Start, open **RipStream** to use the app
+or **RipStream user manual** to read the offline guide.
 
-For a fresh checkout of the 1.6.1 source on this branch, create
-`Apps\Windows\tools` at the repository root. Obtain the four executables
-listed in [Components.txt](Components.txt) from the upstream releases there.
-Verify their hashes and include the license files. Copy [sample.mp4](../Manual/sample.mp4)
-to `Apps\Windows\Sample clip.mp4`. Then follow [Build, test and run](#build-test-and-run).
+The title bar checks GitHub for Windows updates when RipStream starts.
+The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v2.json`.
+After a failed check it retries on the next launch after an hour. Choose
+**Check for updates** or **Retry update check** to check immediately.
+**View update** opens the Windows tab of the [download page](https://reliant2099.github.io/RipStream-Site/#windows).
+Version 1.6.5 is build 7. It clears completed download links and keeps
+failed or canceled links available for retry.
 
-Choose **Check for updates** in the title bar. The app checks for a newer
-Windows build and offers to open its download page. You decide when to install.
+If an older build shows **Retry update check**, download the current installer from the Windows tab. Close RipStream before installing. A manual check bypasses the cache.
 
-The earlier test kit includes the portable GitHub CLI 2.107.0 in `Optional`,
+To verify a completed build against the live public feed, run
+`.\tests\verify_update.ps1 -AppPath PATH_TO_VERIFIED_EXE` with the
+matching inventory beside the EXE. This optional check needs internet
+access and does not need GitHub sign-in.
+
+The previous r3 kit includes the portable GitHub CLI 2.107.0 in `Optional`,
 with its license. If the shared index cannot be reached, the Windows
 app verifies the CLI binary's SHA-256 and runs a fixed read-only GitHub API
 request using the computer's existing GitHub CLI sign-in. It never starts
 a sign-in flow. Omitting `Optional/gh.exe` disables this fallback.
 
 From the checkout root, double-click **Check for Windows updates.cmd**.
-It saves the Windows installer listed in the public feed beside the shortcut.
-It checks the size and SHA-256 against the matching GitHub release, leaves
-existing files alone and never launches the installer. No GitHub login is
-needed. If verification fails, the shortcut opens the Windows download page.
-To check without downloading, run
-`./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
+It downloads the Windows installer listed in the public feed and verifies the size and SHA-256 against the matching GitHub release. It leaves existing files alone and never launches the installer. To check without downloading, run `./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
 
-For a new preview, test the installer before updating the [feed](../../updates/README.md).
-Use a new Windows release tag and one matching `RipStream-Setup-VERSION-x64.exe`.
-Keep settings, downloads, sign-in data and signing keys out of release files.
+For a new preview, test the [public installer](../Packaging/Windows-setup.md) before updating the [feed](../../updates/README.md). Use a new Windows release tag and one matching `RipStream-Setup-VERSION-x64.exe`. Keep settings, downloads, sign-in data and signing keys out of release files.
 
 ## Build, test and run
 
-Start PowerShell in the root of the extracted handoff. Run these commands
-in order. Copying the tools takes roughly 330 MiB and includes the license
-files. Repeat the copy step whenever the supplied tools change.
+The WPF project needs an interactive Windows desktop, PowerShell and the
+.NET Framework 4.8 C# compiler. The core build needs no SDK download or
+NuGet restore. Use a short, writable checkout path for the test files.
+
+The portable handoff includes the tools and sample under `Apps\Windows`.
+For a fresh checkout, create `Apps\Windows\tools` at the repository root.
+Obtain the four executables listed in [Components.txt](Components.txt)
+from the linked releases. Verify their hashes and include the license files.
+Copy [sample.mp4](../Manual/sample.mp4) to `Apps\Windows\Sample clip.mp4`.
+
+Start PowerShell at the repository root. The copy step takes roughly
+330 MiB. Repeat it whenever the supplied tools change.
 
 ~~~powershell
 Set-Location -LiteralPath .\Source\Windows
@@ -57,14 +67,14 @@ Copy-Item -LiteralPath ..\..\Apps\Windows\tools -Destination .\bin -Recurse -For
 ~~~
 
 Launch your local build with `.\bin\RipStream.exe`. For a quick local
-conversion, choose **Local file** and select the sample clip provided in
+conversion, choose **From file** and select the sample clip provided in
 `Apps\Windows`. Keep deno.exe, ffmpeg.exe, ffprobe.exe and yt-dlp.exe
 together in `bin\tools`. See Components.txt for versions and hashes.
 
 The build renders the layout, creates the app icon and compiles
 `bin\RipStream.exe`. It writes previews to `obj`. It does not register a
-browser protocol or contact any service. Generated previews may show the
-local output path. Leave `bin` and `obj` out of a source handoff.
+browser protocol or contact any service. The previews use fictional file
+paths and twice the window resolution. Leave `bin` and `obj` out of a source handoff.
 
 For a test-only pass without copying tools, use the following command from
 `Source\Windows`. It builds the core tests directly from source.
@@ -78,18 +88,21 @@ For a test-only pass without copying tools, use the following command from
 - The core suites create synthetic recordings under `obj\tests` and exercise
   naming, link validation,
   queue selection, cancellation, repeat downloads, session boundaries,
-  container copying and FFmpeg encoding. Additional suites cover review
-  persistence, ranking, local attachment validation and MP3 export. The sign-in tests use synthetic
-  data. They never launch Firefox or use saved browser profiles.
+  container copying and FFmpeg encoding. The sign-in tests use synthetic
+  data. They never launch Firefox or use saved browser profiles. RegistrationTests
+  uses an in-memory registry to exercise fresh registration, a moved or missing
+  app, rollback, cancellation, write failures and unrelated handlers.
 - The optional UI suite runs against the newly built executable. It opens
   invisible WPF windows with isolated fixtures under `obj\ui`. QueueView
   checks the dark rows, scrolling and disabled selection during transfers.
   HandoffView checks valid and malformed browser arguments, hidden Paste
   buttons and the absence of automatic downloads. Both tests use the
-  Windows desktop session and leave browser registration unchanged. PlaylistReviewView
-  uses the built app's WPF startup, an isolated preferences folder, the TSV fixture
-  and the supplied sample clip. It exercises the review and export buttons and
-  supplies the results of the native pickers directly.
+  Windows desktop session and leave browser registration unchanged.
+  ConversionView uses the built app's WPF startup, isolated preferences
+  and the supplied sample clip. It checks trimmed MP4 and full MP3 conversion
+  and verifies that the source file stays intact. To check an extracted
+  release instead, run `.\tests\ui.ps1 -AppPath "C:\Test\RipStream\RipStream.exe"`.
+  The suite uses the tools beside that executable and prefers its bundled sample.
 - For the matching extension tests and instructions, see
   [Open in RipStream](../Browser/README.md). Run the desktop and extension
   tests together when changing how browser URLs are recognized.
@@ -103,7 +116,7 @@ copy before testing live browser links.
 ## Online video
 
 RipStream accepts one video post from YouTube, Facebook, Instagram, TikTok,
-X or Vimeo. Detection runs locally as you type. After you click Convert,
+X or Vimeo. Detection runs locally as you type. After you click Download,
 the app resolves short links on the same service and calls the appropriate
 yt-dlp extractor. Each job requests the first video entry. Normal conversions
 run signed out. Sites can restrict access or change their link formats.
@@ -116,156 +129,65 @@ extension supplies one URL and the requested mode. The desktop app validates
 the mode and rebuilds the HTTPS URL using its supported single-video and
 collection parsers. Incoming links can populate a field or open the batch
 page. They cannot start downloads, choose files or grant account access.
-Disable browser links before moving the executable, then enable them again
-at its new location. This avoids taking over a scheme used by another app.
 
-## Playlist review
+For a fresh installation, press **F1** and choose **Enable browser links**.
+After an upgrade or move, close the previous copy and press **F1** in the
+copy you want to use. Choose **Switch browser links…**, check both paths
+and confirm. This works even if the old folder is gone. To roll back to
+a version without the switch button, disable browser links in the current
+copy first, then enable them in the older version.
 
-1. Start `bin\RipStream.exe` and open **Playlist review…**. Choose **Import file…**
-   and select [ten-songs.tsv](tests/fixtures/ten-songs.tsv) to try ten fictional songs.
-   You can also paste tab-separated columns from a spreadsheet. Plain lists append
-   to the current playlist in order, including repeats. **Switch or create playlist…**
-   lets you start a new list or reopen an earlier one.
-2. Select **Harbor Lights**. Compare the artist, title, duration and version warnings.
-   **Prefer lyric videos** breaks ties and adds “lyrics” to browser searches.
-   **Search YouTube** opens a search for that artist and title in your browser.
-   Use **Add candidate** to enter a result or your recording’s details, edit it
-   if needed, then choose **Accept candidate** or **Skip track**. Ranking uses
-   the candidates in the list or editor. Unmatched tracks stay pending.
-3. On an accepted candidate, choose **Attach local file…**. For the offline
-   smoke test choose `..\..\Apps\Windows\Sample clip.mp4`. Use a recording
-   you own or have permission to convert. Accepting a candidate only records
-   your decision. The export queue reads the local files you attached.
-4. Choose **Review exports**, check the tracks and destination, then click
-   **Export**. The queue saves a stereo 320 kbps MP3 per selected track
-   under `Reviewed tracks`, tagged with the accepted title and artist and
-   the track's original position. The UTF-8 `.m3u8` playlist uses relative
-   filenames in review order. Completed partial runs include successful
-   exports. Canceled jobs keep completed media and skip playlist publication.
-   Run it again with the same sources and destination to see **On disk**.
-5. To prepare files for a Jellyfin Music library, use **Keep in Jellyfin…**
-   in that queue. Select a local staging folder and review the displayed
-   path before clicking **Export**. A Jellyfin server must separately be
-   configured to read and scan the completed files.
+RipStream leaves other applications’ registrations and unrecognized
+settings alone. If browser links are unavailable, use **Copy link** in
+the extension and paste the link into RipStream.
 
-### Spotify and Apple Music
+## Watch now
 
-Paste a full Spotify or Apple Music playlist URL into the main link field and
-choose **Review**. To use it without a developer account, pick **Choose export…**
-or **Paste track list…** on the provider page. Use rows with title, artist and
-optional duration separated by tabs. RipStream saves the provider and playlist
-ID alongside that import. Paste the link again and choose **Resume local copy**.
-This opens the last imported version. To refresh it, save a new copy. Earlier
-reviews remain under **Switch or create playlist…**. No changes sync back.
-Try either local fixture below.
-
-- **Spotify** accepts `Playlist*.json` from an account data export. Select one
-  playlist when a file contains several. Try [spotify-playlists.json](tests/fixtures/spotify-playlists.json).
-- **Apple Music or iTunes** accepts a tab-separated text export with English
-  `Name`, `Artist` and optional `Time` columns in UTF-8 or BOM-marked UTF-16.
-  Try [apple-music.txt](tests/fixtures/apple-music.txt).
-
-Each provider import starts a separate review. A complete saved playlist JSON
-response from either service can also supply metadata. A partial page or a
-missing track reports an error so the user can supply the complete list.
-File imports accept up to 16 MiB. Each playlist holds up to 2,000 tracks.
-
-### Find video links without a developer account
-
-For a quick live check, start an empty playlist, import
-[public-song.tsv](tests/fixtures/public-song.tsv) and choose **Find videos…**.
-Confirm **Selected song only** or search a batch. This sends the title and artist
-to [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API), checking up to
-three video recordings per distinct query for community-listed YouTube links.
-Coverage varies. Check the artist, duration and version before accepting. Use
-**Search YouTube** for other results. The app never uses these links as sources
-for conversion. No playback starts on its own.
-
-Each batch looks up to ten pending songs in order, skipping previous lookups.
-Cancel keeps completed results. A busy service may interrupt the batch.
-Retry later or repeat an individual search. The synthetic example names
-in ten-songs.tsv are for offline review tests and may have no results.
-The optional live WPF test is `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\ui.ps1 -PublicSong`.
-It searches for one public song in a separate test library.
-
-### Optional developer tools
-
-Build with `powershell -NoProfile -ExecutionPolicy Bypass -File .\PlaylistTools\build.ps1 -Test`.
-The tests use fake services. Neither tool requires, invokes or sends results
-to the downloader. Open them separately from the bin folder. These personal
-prototypes have no automatic transfer between services. Keep all developer
-credentials on your machine, outside the repo, logs and shared folders.
-
-- **PlaylistReader.exe** reads metadata for a playlist you own. Spotify needs
-  [Personal tier access](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers),
-  the public app client ID and a [registered redirect](https://developer.spotify.com/personal/documentation/web-api/concepts/redirect_uri)
-  of `http://127.0.0.1:8000/callback`. It uses browser sign-in with PKCE and
-  checks the signed-in owner. Apple requires a [signed developer token](https://developer.apple.com/documentation/applemusicapi/generating-developer-tokens)
-  and a public, user-shared catalog playlist. You confirm ownership yourself.
-  Private Apple library links and editorial lists are unsupported. No private
-  signing key or password belongs in the tool. Copying text puts it on your
-  Windows clipboard, which may retain or sync it. Close to end the session.
-- **PlaylistMatches.exe** is a watch-only client. Open your own track list,
-  then use **Search YouTube** in the browser or enter a restricted
-  [YouTube Data API v3 key](https://developers.google.com/youtube/data/getting-started)
-  in the window. **Find matches** sends up to ten unique song queries per
-  batch to Google. Review up to five results per song in YouTube order.
-  The [default daily search quota](https://developers.google.com/youtube/data/determine_quota_cost)
-  is 100 calls per project. Decisions and results are session-only. They
-  disappear when you close the window or open another list.
-
-### Pasted lists and local state
-
-Track lines use `title<TAB>artist[<TAB>duration]`. Durations accept whole
-seconds or `m:ss`. Optional candidate lines directly below a track use
-`@candidate<TAB>title<TAB>artist[<TAB>duration[<TAB>YouTube watch URL]]`.
-Leave the duration column empty to supply only the URL. The shorter
-[three-track fixture](tests/fixtures/playlist-review.tsv) includes a synthetic
-watch URL for offline testing. Imported metadata cannot attach local media.
-
-Decisions and local attachments are saved after each change to
-`%LOCALAPPDATA%\Cutroom\playlist-review-v1.json`. One review window can
-edit the library at a time. Reopening restores the last playlist and selects
-its first pending track. The library has a 16 MiB total limit. Editing
-the accepted match requires a fresh decision and attachment. The existing
-preferences and output-folder batch journal retain their formats.
-
-## Watch now and Keep in Jellyfin
-
-Paste a YouTube video URL and click **Watch now**, or choose a review candidate
-with a watch link. When installed, the optional player opens YouTube's own watch page
+Paste a YouTube video URL and click **Watch now**. When installed,
+the optional player opens YouTube's own watch page
 in a private WebView2 window. **Open on YouTube** is available for restricted
 videos, sign-in or playback errors. A registered Windows package can use the
 official embed with its registered name. Playback never queues a conversion.
 
-The core build opens the default browser when the optional player is absent.
+The core build opens the default browser if the optional player is missing
+or incomplete. The offline UI suite checks this fallback with a simulated
+browser and verifies the player entry point when the package includes it.
 To build the helper beside the developer executable, run
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-WatchPlayer.ps1 -CheckRuntime`.
 The first run retrieves the pinned WebView2 SDK and verifies its hash. Use
 `-Offline -CheckRuntime` once the package is cached. The runtime check opens
 an isolated blank page without playing a video.
 
-To stage a single recording, choose **Local file**, select a file you have
-permission to keep, and use **Keep in Jellyfin…**. Choose a local folder,
-review MP4 or MP3 and any trim settings, then choose **Export**. Switching
-sources restores your usual destination. Use a staging folder accessible to
-the appropriate Jellyfin library. Library scans and temporary playback are
-outside the desktop export process.
+## Convert a local file
+
+1. Choose **From file** and use **Browse…** or drop a recording you have
+   permission to convert.
+2. Choose **MP4** for video or **MP3** for audio and select the quality.
+   Turn on **Trim clip** if you want only part of the recording.
+3. Under **Save to**, use **Choose folder…** to pick the output folder. RipStream
+   remembers this folder for future single-file conversions.
+4. Click **Convert to MP4** or **Convert to MP3**. Once conversion finishes,
+   choose **Show file** to find the copy. The original stays in place.
 
 ## Channels and playlists
 
-**Preview** and batch downloads always run signed out. RipStream reads
-public metadata through yt-dlp. YouTube channel links
+**Preview** and downloads from a public preview run signed out.
+For a private collection you have permission to save, choose
+**Sign in & preview**. This option is in the Windows development build.
+It also appears on the main page for a collection-only link.
+YouTube channel links
 are normalized to the channel root to request uploads, Shorts and finished
 streams. A watch link with a playlist ID can be used in either mode. The
 main converter handles one video and the batch page uses the playlist.
 Both pages use the same desktop window. The queue remains scrollable during
 transfers. Only selection controls are locked in the list.
+You can paste a YouTube Studio video or playlist editor link, a regular
+playlist link, Watch Later or Liked videos. For a YouTube channel, a signed-in
+preview also checks its uploads playlist if the channel ID is available.
 Vimeo channels and showcases and TikTok profiles and collections depend
-on what the service makes public. A site may omit recordings or return
-unavailable titles. If a recording you have permission to save requires
-an account, open its direct video link in the main converter and choose
-**Sign in & convert**.
+on what the service returns. Some titles may still be missing. Deleted,
+unavailable, live, upcoming, premium and subscriber-only entries remain
+skipped. A private entry may show its ID until the service checks access.
 
 The queue deduplicates by service ID and processes one recording at a time.
 Best available selects uncapped streams and uses FFmpeg stream copy. Video
@@ -278,17 +200,43 @@ app does not resume within an unfinished file.
 
 ## One-time sign-in
 
-**Sign in & convert** uses the Windows installation of Mozilla Firefox under
-Program Files. RipStream creates a separate, temporary Firefox profile under
-%LOCALAPPDATA%\Cutroom\OneTime. A fixed HTTPS sign-in page opens in Firefox.
-RipStream does not display a credential form or read passwords. After the
-window closes, the user must confirm before the bundled yt-dlp process
-can use that profile's cookies for one video. No account data is
-included in preferences. Only the explicitly selected service is enabled.
-The app resolves short links without a session. Use a direct video address
-when a short link cannot open without a login.
+Use **Sign in…** for a video on YouTube, Facebook, Instagram, X,
+TikTok or Vimeo. **Sign in & preview** covers supported YouTube, TikTok
+and Vimeo collections. If a short share link requires sign-in to redirect,
+open it in your browser first and paste the full video address.
 
-The profile is removed after retrieval, failure or cancellation. An open
+- **Firefox**, **Brave** and **Chrome** open the service's home page in
+  a regular tab. Choose the browser you already use. If prompted, choose
+  the profile folder. Check the account or YouTube channel in that tab
+  and return to RipStream. You can leave the tab open. Use Firefox outside
+  containers. Only standard Windows installations and profiles are listed.
+- **Separate Firefox** opens a fresh profile in %LOCALAPPDATA%\Cutroom\OneTime.
+  Sign in there and close that window without signing out, then return to
+  RipStream. Use this option to keep regular profiles separate or if a
+  browser blocks access. Chrome and Brave may lock or protect a session
+  on Windows even when the browser can play a video.
+
+Opening a tab gives no download approval. After confirmation the bundled
+yt-dlp process can load cookies for all sites in the selected profile via
+[its browser option](https://github.com/yt-dlp/yt-dlp#filesystem-options).
+The app pins the job to that profile and service. It never switches profiles
+automatically. Keep the account unchanged during a batch. RipStream does
+not save a cookie export, browser choice or account data in preferences.
+
+For a video, confirm **Download MP4** or **Download MP3**. For a collection,
+confirm **Preview with account**, review the checked titles, then click
+**Download**. One approval covers just that preview and one run of the
+selected titles. **End session**, switching to a public preview, changing
+the link, leaving the page or waiting 15 minutes before starting the batch
+ends RipStream's access. Regular browser tabs and sign-ins stay intact.
+Sign in again to resume a stopped batch.
+
+Only **Separate Firefox** waits for the temporary profile to close. If the dialog
+is still waiting, close any pop-ups from that sign-in and choose **Check again**.
+Leave your usual Firefox windows open.
+If Firefox closed without saving a session, choose **Retry sign-in**.
+A completed login does not guarantee access to any particular recording.
+The temporary profile is removed after retrieval, failure or cancellation. An open
 temporary Firefox window can delay removal. RipStream retries abandoned profiles
 at startup without touching active sessions. Removing a profile clears
 local data and does not revoke a login listed on the provider's servers.
@@ -299,12 +247,14 @@ See https://github.com/yt-dlp/yt-dlp/wiki/Extractors for service limitations.
 
 - Main.xaml defines the layout, styles, vector icons and controls.
 - Cutroom.cs handles user actions, display state, help and preferences.
+- BrowserRegistration.cs manages the per-user browser link setting in F1.
 - Batch.xaml and BatchDialog.cs implement preview, selection and progress.
 - CollectionLink.cs recognizes channel, playlist and desktop extension links.
 - Batch.cs reads preview entries and runs a cancellable download queue.
 - BatchStore.cs records finished files and prevents concurrent folder writes.
 - SignInDialog.cs implements the optional sign-in and confirmation steps.
-- LoginSession.cs owns the temporary Firefox profile and its cleanup.
+- BrowserProfile.cs lists regular profiles and opens the selected browser.
+- LoginSession.cs limits approval to the requested job and cleans up temporary Firefox profiles.
 - FolderPicker.cs opens the native Windows folder picker.
 - Conversion.cs validates times and manages retrieval, verification and export.
 - Encoder.cs sets FFmpeg codec, scaling and stream selection options.

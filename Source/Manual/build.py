@@ -18,7 +18,6 @@ icons={
 'globe':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20M12 2q8 10 0 20',
 'phone':'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2zM11 18h2',
 'box':'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',
-'server':'M3 3h18v7H3zM3 14h18v7H3zM6 6.5h.7m-.7 11h.7',
 'clock':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
 'keys':'M2 5h20v14H2zM5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8',
 'help':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1',
@@ -32,7 +31,7 @@ icons={
 'copy':'M8 8h12v13H8zM4 16V3h12',
 'info':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.2',
 'down':'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5','film':'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10',
-'check':'M20 6 9 17l-5-5','note':'M9 18V5l11-2v13M9 9l11-2M9 18a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0m11-2a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0'}
+'check':'M20 6 9 17l-5-5'}
 def icon(name):
     return f'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-{name}"/></svg>'
 def wave():
@@ -50,7 +49,7 @@ def wave():
     <g stroke="url(#tones)" stroke-width="3.2" stroke-linecap="round">{bars}</g></svg>'''
 def figure(match):
     name,alt=match.groups()
-    return f'<figure class="{"wide" if name=="studio" else ""}"><button type="button" class="shot" aria-label="Enlarge {esc(alt)}"><img src="{asset(name+".png")}" alt="{esc(alt)}"><span class="zoom">{icon("expand")}</span></button><figcaption>{esc(alt)}</figcaption></figure>'
+    return f'<figure><button type="button" class="shot" aria-label="Enlarge {esc(alt)}"><img src="{asset(name+".png")}" alt="{esc(alt)}"><span class="zoom">{icon("expand")}</span></button><figcaption>{esc(alt)}</figcaption></figure>'
 def body(s):
     s=re.sub(r'@@([a-z/]+)\|([^@\n]+)@@',figure,s)
     s=re.sub(r'\{\{(\w+)\}\}',lambda m:icon(m[1]),s)

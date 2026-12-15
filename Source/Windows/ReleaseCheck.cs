@@ -15,14 +15,14 @@ namespace Cutroom
     internal sealed class ReleaseCheck
     {
         // Build numbers increase independently on each platform.
-        internal const int Build = 3;
+        internal const int Build = 7;
         internal const string Feed = "https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json";
-        internal const string Releases = "https://github.com/Reliant2099/RipStream/releases";
+        internal const string Releases = "https://reliant2099.github.io/RipStream-Site/#windows";
         const int MaxBytes = 16384;
         internal readonly string Version, Tag;
         internal readonly int Number;
         internal bool Available { get { return Number > Build; } }
-        internal string Page { get { return Available ? Releases + "/tag/" + Tag : Releases; } }
+        internal string Page { get { return Releases; } }
 
         ReleaseCheck(int number, string version, string tag)
         {

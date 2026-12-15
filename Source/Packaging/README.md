@@ -1,5 +1,11 @@
 # Packaging RipStream
 
+## Windows builds
+
+Run `py -3.12 -B Source/Packaging/verify_local.py --windows --player --browser-qa` from the checkout root. Use the [Windows prerequisites](../Windows/README.md), cached WebView2 SDK, Node 24, Playwright and the [browser test settings](../Browser/README.md#optional-developer-checks). The checks build the app and a manual, verify tool hashes and test the extracted ZIP with temporary preferences and a synthetic clip. Only the conversion clip ships in `Samples`. Existing files in that folder survive an upgrade.
+
+Follow the [Windows setup guide](Windows-setup.md) to build the public installer. Keep the bundled test ZIP local. Commit the [catalog](../../updates/catalog.json) and version list separately once the installer passes verification.
+
 ## Build packages
 
 - [Windows](../Windows/README.md), [Mac](../macOS/README.md) and [Android](../Android/README.md) have separate build and signing instructions. Keep all signing material outside the repository and release archives. Use a fresh install for the ARM64 0.4 Android beta.
@@ -9,7 +15,7 @@
 
 ## Public releases and private testing
 
-1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Keep the Windows ZIPs and Android APK in draft while redistribution is under review. Never upload signing keys, account data, media exports, server state or credentials. Workflow logs and build artifacts can also be visible to others.
+1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Use the verified public installer for Windows. Keep local test builds private. Never upload signing keys, account data, media exports, server state or credentials. Workflow logs and build artifacts can also be visible to others.
 2. For a public preview, check the version, file list and SHA-256 before publishing. Verify the downloaded file while signed out. Only announce available builds in the [update feed](../../updates/README.md).
 3. Update the [product page](https://github.com/Reliant2099/RipStream-Site) separately. Set the release tag, filename, hash and instructions for each public download. Use a build guide for source-only platforms. Check device links, keyboard navigation, mobile layout and checksum copying.
 4. Keep the separate tester repository private. Check that anonymous requests for private and draft assets fail. For normal collaboration, use forks and pull requests in this project.

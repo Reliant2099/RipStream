@@ -48,9 +48,11 @@ namespace Cutroom
                 "www.youtube-nocookie.com/embed/videoseries?", "https://youtube.com/embed/clip0000001?",
                 "//youtube.com/embed/videoseries?" })
                 Check(prefix+"list="+Playlist+"&index=2&si=ignore#123","YouTube","Playlist",Canonical);
-            foreach (string id in new[] { "PL0123456789ABCDEF","UU0123456789abcdefghijkl","UUMO0123456789abcde-fghijk",
+            foreach (string id in new[] { "WL","LL","PL0123456789ABCDEF","UU0123456789abcdefghijkl","UUMO0123456789abcde-fghijk",
                 "OLAK5uy_Zp-012345_67", "PU0123456789abcdefgh-ijk","PL0123456789abcdef0123456789abcdefg" })
                 Check(YouTube+"playlist?list="+id,"YouTube","Playlist",YouTube+"playlist?list="+id);
+            foreach (string part in new[] { "edit", "videos?filter=private" })
+                Check("https://studio.youtube.com/playlist/"+Playlist+"/"+part,"YouTube","Playlist",Canonical);
 
             Check("www.vimeo.com/channels/staffpicks/?utm_source=example","Vimeo","Channel","https://vimeo.com/channels/staffpicks");
             foreach (string part in new[] {"album/2632481","showcase/12345","showcase/Example-Event-Archive","showcase/11803104/embed2","showcase/1234/embed"})
@@ -64,8 +66,9 @@ namespace Cutroom
             foreach (string path in new[] {
                 "", "feed/recommended","feed/subscriptions","explore", "watch?v=clip0000001", "shorts/clip0000001",
                 "live/clip0000001", "embed/clip0000001", "embed/videoseries", "playlist?list=123", "playlist?list=RDMM",
-                "watch?v=clip0000001&list=RDclip0000001", "playlist?list=RDCLAK5uy_0123456789", "playlist?list=WL",
-                "playlist?list=LL", "playlist?list=PLabc/def", "playlist?list=PLabcdefghijkl%2fextra",
+                "watch?v=clip0000001&list=RDclip0000001", "playlist?list=RDCLAK5uy_0123456789",
+                "playlist?list=WLmore", "playlist?list=LL%0A", "playlist?list=WL&list=LL", "playlist?list=ll",
+                "playlist?list=PLabc/def", "playlist?list=PLabcdefghijkl%2fextra",
                 "playlist?list="+Playlist+"&list="+Playlist, "playlist?list="+Playlist+"%0a", "playlist?list=--help",
                 "playlist?list=https://other.example", "playlist#list="+Playlist,"redirect?list="+Playlist, 
                 "feed/recommended?list="+Playlist, "results?search_query=foo&list="+Playlist,
@@ -78,6 +81,10 @@ namespace Cutroom
             foreach (string value in new[] { null, "", " ", "youtube.com", "ftp://youtube.com/@example",
                 "javascript:youtube.com/@example", "file:///example/clip.mp4", "youtube.com@evil.example/@example",
                 "https://user:pass@youtube.com/@example", "https://youtube.com:443/@example", "youtube.com.example.com/@example",
+                "https://studio.youtube.com.example.org/playlist/"+Playlist+"/edit",
+                "https://studio.youtube.com/playlist/"+Playlist+"/videos/more",
+                "https://studio.youtube.com/playlist/RDclip0000001/edit",
+                "https://studio.youtube.com/video/clip0000001/edit",
                 "youtube.com\\@example.org/@example", "https://example.org/youtube.com/@example", "http://127.0.0.1/playlist?list="+Playlist,
                 "https://youtu.be/clip0000001", "https://youtu.be/playlist?list="+Playlist, "youtu.be/@example",
                 "https://www.youtube-nocookie.com/@example", "youtube.com/@example\n--exec",
