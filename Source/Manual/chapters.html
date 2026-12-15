@@ -6,7 +6,7 @@
 <div class="setups">
 <a class="setup" href="#convert"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.1</span></div><p>Convert links or local files, trim clips and download selected recordings from a channel or playlist.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.0</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
-<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.3 beta</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.4 beta</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--gold)" href="#jellyfin"><div class="first"><span class="tile">{{server}}</span><b>Jellyfin server</b><span class="tag">Optional</span></div><p>Use Docker to check YouTube channels on a schedule and put finished videos in your media library.</p><span class="arr">{{right}}</span></a>
 </div>
 <h2>Common tasks</h2>
@@ -122,11 +122,11 @@
 </div>@@popup|The extension with Full playlist selected.@@</div>
 <div class="note">{{info}}<p><b>Copy link</b> works without registration. Paste it into RipStream instead. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
 
-<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|RipStream 0.3 beta works independently on a 64-bit ARM phone running Android 10 or later. New files appear in Downloads → RipStream.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
+<!--chapter Browser & phone|android|phone|Android app|Save directly on Android|RipStream 0.4 beta works independently on a 64-bit ARM phone running Android 10 or later. New files appear in Downloads → RipStream.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
 <div class="split phone"><div><h2>Install or update the beta</h2>
-<ol class="steps"><li>Copy <code>RipStream-Android-0.3.apk</code> from the Android folder to your phone. USB file transfer works. Open the APK in Files and tap <b>Install</b>.</li>
+<ol class="steps"><li>Sign in to GitHub and download <code>RipStream-Android-0.4-arm64.apk</code> from the private Android release. Open the APK in Files and tap <b>Install</b>.</li>
 <li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep Play Protect enabled. Stop if installation is blocked.</li>
-<li>Updating from Cutroom? Install over the existing app to keep batch history. Your old recordings stay in <code>Downloads/Cutroom</code>.</li></ol>
+<li>This beta uses a new signing key for fresh installs. It cannot update the original 0.3 build. Keep the old app installed if you need its history.</li></ol>
 <h2>Download one recording</h2>
 <p>Share a public video to RipStream or copy its address and tap <b>Paste</b>. Select <b>One video</b>. Check the address before continuing. Sharing a link does not start a job.</p>
 <p>Choose <b>Video</b> or <b>Audio</b>, then <b>Best available</b>, <b>MP4 for editing</b> or <b>MP3 · 320 kbps</b> as appropriate. Tap <b>Download video</b> or <b>Download audio track</b>. Use <b>Open downloads</b> and open the RipStream folder.</p>

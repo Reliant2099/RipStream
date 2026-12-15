@@ -1,9 +1,9 @@
 # RipStream
 
-**[Download the Windows app](https://github.com/Reliant2099/RipStream/releases/latest)** · [All versions](https://github.com/Reliant2099/RipStream/releases) · [Mac test build](Source/macOS/README.md)
+**[Windows ZIP](https://github.com/Reliant2099/RipStream/releases/latest)** · **[Android APK](https://github.com/Reliant2099/RipStream/releases/tag/android-0.4)** · **[Mac DMG](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1)** · [All versions](https://github.com/Reliant2099/RipStream/releases)
 
 Sign in to GitHub with an account that has access to this private repository.
-On the release page, download the **RipStream-Windows-x64** ZIP under **Assets**.
+On the release page, choose the file for your device under **Assets**.
 GitHub's automatically generated source archives contain code only.
 
 ## Keeping your apps up to date
@@ -30,8 +30,8 @@ opens the releases page in your browser. It never runs the downloaded app.
 | --- | --- |
 | [Windows x64](Source/Windows/README.md) | Exit RipStream. Extract the entire release ZIP into a new folder. Open `RipStream\RipStream.exe` and test **Local file** with the sample under `Samples`. Keep the previous folder until the new one works. |
 | [Browser extensions](Source/Browser/README.md) | If you move the app, use **F1** in the new copy to register browser links there. Load the new unpacked extension folder if the release includes extension changes. |
-| [Android](Source/Android/README.md) | The beta source is here. For an installed beta, wait for a newer APK signed with the original key. Keep the existing app installed to preserve its data. |
-| [macOS](Source/macOS/README.md) | Early native app for local M4A and MP4 exports. A manual build produces one test app for Apple silicon and Intel. |
+| [Android](Source/Android/README.md) | Open the 0.4 APK in Files on a fresh Android 10+ ARM64 device. Its new signature cannot replace the original 0.3 handoff installation. Keep that installation intact if you have one. |
+| [macOS](Source/macOS/README.md) | Open the 0.2.1 DMG and drag RipStream to Applications on macOS 13+ (Apple silicon or Intel). The private beta exports local M4A and MP4 files. It has no Developer ID or notarization, so macOS may block the first launch. |
 | [Jellyfin](Jellyfin/README.md) | Server updates are separate and manual. Keep configuration, library files and state outside Git. |
 
 Windows preferences stay in `%LOCALAPPDATA%\Cutroom`. Keep each download

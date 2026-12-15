@@ -2,7 +2,7 @@
 
 Each app reads at most 16 KiB from
 `https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json`.
-This endpoint needs a separate, readable version list. Without one, mobile
+Only this version list is public. If the endpoint is unavailable, mobile
 and Mac users can open the private releases in their browser. Windows can
 also use the pinned GitHub CLI with an existing sign-in to read
 [`updates/versions.json`](versions.json) from the private project.
@@ -27,9 +27,9 @@ installation. The apps construct release links on
    Use a platform prefix such as `windows-`, `android-` or `macos-` followed
    by a digit, then lowercase ASCII letters, digits, dots or hyphens. Use
    at most 63 characters after the prefix. Avoid double or trailing dots.
-4. Commit the private index. If a separate public index is approved and
-   configured, mirror **only the reviewed JSON file** to its root on
-   `main`. Never mirror a branch, packages, download links or credentials.
+4. Commit the private index. Mirror **only the reviewed JSON file** to
+   `versions.json` on `main` in `Reliant2099/RipStream-Updates`.
+   Never mirror a branch, packages, download links or credentials.
    Verify the served data and use the manual check on a previous build.
 
 The daily cache keeps startup checks infrequent. A manual check requests
