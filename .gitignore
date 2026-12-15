@@ -34,6 +34,8 @@ Thumbs.db
 *.token
 *.jks
 *.p12
+*.dpapi
+*.p12.bak
 *.keystore
 *.key
 *.pem

@@ -1,11 +1,12 @@
-# RipStream Android 0.4 development build
+# RipStream Android 0.4 private beta
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
 browser profile or account credentials are needed. Google handles sign-in
 for owner exports. The Windows edition is separate.
 
-Version 0.4 (build 4) keeps the app ID `app.cutroom.phone` for in-place upgrades.
+Version 0.4 (build 4) keeps the app ID `app.cutroom.phone` and starts a
+new signing identity for fresh installs. It cannot upgrade the original 0.3 APK.
 New files go to Downloads/RipStream. Batch resume still recognizes
 unchanged files previously saved by this installation in Downloads/Cutroom.
 
@@ -21,8 +22,8 @@ When a newer Android build is listed, tap **Update to … on GitHub** to
 open its release page. If the feed is unavailable, the manual check offers
 **View releases**. Access to the private repository may require signing in
 on GitHub. The app never downloads or installs an APK automatically.
-Use only an APK signed with the original key and keep the old app installed.
-The check requires a published feed. This source change publishes no files.
+Future updates must use the same certificate as the installed beta.
+Keep the app installed to preserve its settings and batch history.
 
 ## First build without a signing key
 
@@ -64,27 +65,30 @@ may be incompatible with devices using 16 KB memory pages.
 
 ## Installing a private test build
 
-The released APK uses Android ID `app.cutroom.phone`, version code 3,
-version name 0.3, minimum API 29, target API 35 and ABI `arm64-v8a`.
-Its public signing certificate SHA-256 is
-`79d1d578e171cf234178c400e9066801bd1c2bfb55a41b42ef3907b476b555ff`.
+On a fresh Android 10+ ARM64 device, sign in to GitHub and download
+`RipStream-Android-0.4-arm64.apk` from the [private beta](https://github.com/Reliant2099/RipStream/releases/tag/android-0.4).
+Open it in Files and choose Install. Keep Play Protect enabled. If Android
+reports a signature conflict, stop and keep the existing installation.
 
-For in-place updates, the owner can separately transfer the original
-`pack/local/cutroom-debug.p12` using encrypted removable storage.
-Place it under the same relative path here before the first signed build.
-The key is absent from this handoff. Keep it private and out of chat,
-source control, cloud sync and project archives. Preserve the existing
-app ID and increment versionCode in both AndroidManifest.xml and the
-app Gradle file for a new release. Update versionName and the About text.
+The 0.4 signing certificate SHA-256 is
+`e0d96d026a9ad24ff987b30f477d4dc98ec6d0ec71d3eb301ce8ba966d5e116d`.
+This is a public fingerprint. The private key and its Windows account
+protected password stay under `%LOCALAPPDATA%\Cutroom\AndroidSigning`,
+outside OneDrive, release archives and Git. Keep that directory and Windows
+account intact. Before migrating or resetting the PC, arrange an encrypted,
+recoverable offline key backup. A copy of the protected password alone
+cannot be decrypted under an unrelated account.
 
-    & .\pack\Build.ps1 -Offline
+For the next private beta, increase versionCode in both AndroidManifest.xml
+and the Gradle file and update versionName and About. After unsigned checks
+and tests, use the same Windows user to run
 
-The signed build creates `pack/RipStream.apk`. Without the old key this
-command creates a fresh private test key. An APK signed with a new key
-cannot update the previous installation. Uninstalling the existing app
-would erase local settings and completed-batch history. Verify the printed
-certificate fingerprint before installing an update. The test key uses a
-public debug password and is unsuitable for publishing.
+    & .\pack\Build.ps1 -SignPrivateBeta -Offline
+
+The build checks the pinned certificate, v2/v3 signatures, payload and
+component notices before copying `pack/RipStream.apk`. It never generates
+a replacement key. The 0.3 signing identity is separate and only relevant
+to the old handoff. Never share either key or its password in chat.
 
 ## Source
 

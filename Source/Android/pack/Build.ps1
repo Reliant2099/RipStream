@@ -2,9 +2,11 @@ param(
     [string]$Project = (Join-Path $PSScriptRoot '..\project'),
     [string]$JavaHome = $env:JAVA_HOME,
     [switch]$Unsigned,
+    [switch]$SignPrivateBeta,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
+if ($Unsigned -and $SignPrivateBeta) { throw 'Choose one build mode.' }
 $pack = $PSScriptRoot
 $deps = Join-Path $pack 'deps'
 $stage = Join-Path $pack ('run-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
@@ -26,6 +28,20 @@ $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 $utf8 = [Text.UTF8Encoding]::new($false)
 $isolated = Join-Path $pack 'local'
+$key = '--unsigned'
+if ($SignPrivateBeta) {
+    $signing = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Cutroom\AndroidSigning'
+    $key = Join-Path $signing 'ripstream-test.p12'
+    $protected = Join-Path $signing 'password.dpapi'
+    if (!(Test-Path -LiteralPath $key -PathType Leaf) -or !(Test-Path -LiteralPath $protected -PathType Leaf)) {
+        throw 'Private beta signing material missing. Use the original Windows account or build with -Unsigned.'
+    }
+} elseif (!$Unsigned) {
+    $key = Join-Path $isolated 'cutroom-debug.p12'
+    if (!(Test-Path -LiteralPath $key -PathType Leaf)) {
+        throw 'Original 0.3 signing key unavailable. Choose -Unsigned or -SignPrivateBeta. No replacement key was created.'
+    }
+}
 New-Item -ItemType Directory -Force -Path $isolated,$stage,$deps,"$stage\dex","$stage\java","$stage\classes","$stage\signer" | Out-Null
 $jvm = @("-Duser.home=$isolated","-Djava.io.tmpdir=$isolated")
 $compilerVM = @("-J-Duser.home=$isolated","-J-Djava.io.tmpdir=$isolated")
@@ -110,17 +126,24 @@ Write-Output 'Generating Android bytecode'
 & "$jdk\java.exe" @jvm -Xmx2048m -cp "$deps\r8.jar" com.android.tools.r8.D8 --release --min-api 29 --thread-count 4 --lib $android --output "$stage\dex" "$stage\app.jar" @runtime
 if ($LASTEXITCODE) { throw 'D8 failed' }
 
-$key = Join-Path $isolated 'cutroom-debug.p12'
-if ($Unsigned) {
-    $key = '--unsigned'
-} elseif (!(Test-Path -LiteralPath $key)) {
-    & "$jdk\keytool.exe" @compilerVM -genkeypair -alias cutroomdebug -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore $key -storepass android -keypass android -dname 'CN=RipStream Local Debug,O=RipStream,C=US' -noprompt
-    if ($LASTEXITCODE) { throw 'Local debug signing key could not be created' }
-}
 & "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp "$deps\apksig.jar" -d "$stage\signer" "$pack\PackApk.java"
 if ($LASTEXITCODE) { throw 'Signing helper compilation failed' }
-& "$jdk\java.exe" @jvm -cp "$stage\signer;$deps\apksig.jar" PackApk $stage $key "$pack\notices" $yt @runtime
-if ($LASTEXITCODE) { throw 'APK packaging or verification failed' }
+try {
+    if ($SignPrivateBeta) {
+        Add-Type -AssemblyName System.Security
+        $secret = [Security.Cryptography.ProtectedData]::Unprotect(
+            [IO.File]::ReadAllBytes($protected), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $jvm += '-Dripstream.privateBeta=true'
+        $env:RIPSTREAM_SIGN_INPUT = [Convert]::ToBase64String($secret)
+    }
+    & "$jdk\java.exe" @jvm -cp "$stage\signer;$deps\apksig.jar" PackApk $stage $key "$pack\notices" $yt @runtime
+    if ($LASTEXITCODE) { throw 'APK packaging or verification failed' }
+} finally {
+    if ($SignPrivateBeta) {
+        $env:RIPSTREAM_SIGN_INPUT = $null
+        if ($secret) { [Array]::Clear($secret, 0, $secret.Length) }
+    }
+}
 $badging = & $aapt dump badging $builtApk
 if ($LASTEXITCODE) { throw 'Unreadable APK' }
 $badging | Set-Content -LiteralPath "$stage\badging.txt" -Encoding UTF8

@@ -16,15 +16,13 @@ Android test certificate and the script verifies the signed package,
 manifest, ARM64 payload, yt-dlp resource and Android resource alignment.
 Use -Offline on subsequent runs to forbid network access.
 
-The unsigned check creates pack\RipStream-unsigned.apk and verifies
-its structure without accessing a key. Omit -Unsigned to produce
-pack\RipStream.apk and verify its signature. If you need to update an
-installed copy, read the signing section in the parent README before
-using the signed build. Build directories named run-* may be
-discarded after the build. Keep pack\local private. It contains a generated
-debug key for test installs and uses a standard public test password. Do
-not publish this key or use it to sign a production release. APK updates
-require the same signing certificate as the version already installed.
+The unsigned check creates pack\RipStream-unsigned.apk without a signing
+key. Use -SignPrivateBeta -Offline for the signed 0.4 line on its original
+Windows account. Signing material stays in local application data. The
+default signing mode is reserved for the original 0.3 test certificate
+in pack\local. No build mode creates keys. Missing or mismatched signing
+material stops the build. See the parent README for update compatibility.
+Never share keys, password files or the local build directories.
 
 This build targets Android 15 and requires Android 10 or newer on ARM64.
 The native media packages have been checked statically. Test on your

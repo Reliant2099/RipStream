@@ -15,6 +15,10 @@ public final class PackApk {
             "libpython.so", "libpython.zip.so", "libqjs.so",
             "libffmpeg.so", "libffmpeg.zip.so", "libffprobe.so");
     private static final String ARSC = "resources.arsc";
+    private static final List<String> NOTICES = List.of("Apache-2.0", "Astring", "Components",
+            "FFmpeg", "GPL-3.0", "Meriyah", "Python", "QuickJS", "yt-dlp");
+    private static final String PRIVATE_BETA_CERT = "e0d96d026a9ad24ff987b30f477d4dc98ec6d0ec71d3eb301ce8ba966d5e116d";
+    private static final String ORIGINAL_CERT = "79d1d578e171cf234178c400e9066801bd1c2bfb55a41b42ef3907b476b555ff";
 
     private static void write(ZipOutputStream out, String name, InputStream input) throws IOException {
         if (name.isBlank() || name.startsWith("/") || name.indexOf('\\') >= 0 || name.contains("../"))
@@ -63,12 +67,11 @@ public final class PackApk {
             }
             for (String name : new TreeSet<>(NATIVE))
                 write(out, "lib/" + ABI + "/" + name, dir.resolve("jni").resolve(ABI).resolve(name));
-            if (Files.isDirectory(notices)) {
-                try (var files = Files.list(notices)) {
-                    for (Path f : files.sorted().toList())
-                        if (Files.isRegularFile(f) && f.getFileName().toString().endsWith(".txt"))
-                            write(out, "assets/ripstream-notices/" + f.getFileName(), f);
-                }
+            for (String name : NOTICES) {
+                Path notice = notices.resolve(name + ".txt");
+                if (!Files.isRegularFile(notice) || Files.size(notice) == 0)
+                    throw new IOException("Missing component notice " + name);
+                write(out, "assets/ripstream-notices/" + notice.getFileName(), notice);
             }
             for (String jar : libs) {
                 try (ZipFile lib = new ZipFile(jar)) {
@@ -98,11 +101,15 @@ public final class PackApk {
                     +result.isVerifiedUsingV2Scheme()+" v3="+result.isVerifiedUsingV3Scheme());
         verifyPayload(signed, sourceYt);
         System.out.println("Verified APK signatures v2 and v3.");
-        System.out.println("Debug certificate SHA-256 " + sha256(expected.getEncoded()));
+        System.out.println("Signing certificate SHA-256 " + sha256(expected.getEncoded()));
     }
 
     private static void verifyPayload(Path signed, Path sourceYt) throws Exception {
         try (ZipFile file = new ZipFile(signed.toFile())) {
+            for (String name : NOTICES) {
+                ZipEntry notice = file.getEntry("assets/ripstream-notices/" + name + ".txt");
+                if (notice == null || notice.getSize() <= 0) throw new IOException("Missing packaged notice " + name);
+            }
             for (String path : List.of("AndroidManifest.xml", ARSC, "classes.dex", "res/raw/ytdlp"))
                 if (file.getEntry(path) == null || file.getEntry(path).getSize() <= 0)
                     throw new IOException("Missing Android entry " + path);
@@ -146,13 +153,19 @@ public final class PackApk {
             return;
         }
 
-        // This local test certificate is deliberately separate from every
-        // user's personal Android keystore. It is unsuitable for distribution.
-        char[] password = "android".toCharArray();
+        boolean beta = Boolean.getBoolean("ripstream.privateBeta");
+        char[] password = (beta ? Objects.requireNonNull(System.getenv("RIPSTREAM_SIGN_INPUT")) : "android").toCharArray();
         KeyStore store = KeyStore.getInstance("PKCS12");
-        try (InputStream in = Files.newInputStream(key)) { store.load(in, password); }
-        PrivateKey priv = (PrivateKey)store.getKey("cutroomdebug", password);
-        X509Certificate cert = (X509Certificate)store.getCertificate("cutroomdebug");
+        PrivateKey priv;
+        X509Certificate cert;
+        try (InputStream in = Files.newInputStream(key)) {
+            store.load(in, password);
+            cert = (X509Certificate)store.getCertificate("cutroomdebug");
+            if (cert == null || !sha256(cert.getEncoded()).equals(beta ? PRIVATE_BETA_CERT : ORIGINAL_CERT))
+                throw new SecurityException("Wrong signing certificate for this Android build");
+            cert.checkValidity();
+            priv = (PrivateKey)store.getKey("cutroomdebug", password);
+        } finally { Arrays.fill(password, '\0'); }
         var config = new ApkSigner.SignerConfig.Builder("CUTROOM", new com.android.apksig.KeyConfig.Jca(priv), List.of(cert)).build();
         new ApkSigner.Builder(List.of(config))
             .setInputApk(unsigned.toFile()).setOutputApk(signed.toFile())
