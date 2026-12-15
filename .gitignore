@@ -9,6 +9,7 @@
 /SHA256SUMS.txt
 /Verification/*.png
 *.zip
+.ripstream-*.part
 *.apk
 *.aab
 node_modules/

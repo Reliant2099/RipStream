@@ -7,6 +7,25 @@ supplied release intact. The build needs Windows x64 with .NET Framework
 SDK download or NuGet restore is needed. Extract the whole handoff to a
 short writable path to leave room for test filenames.
 
+## Private updates
+
+From the checkout root, double-click **Check for Windows updates.cmd**.
+It checks the latest published Windows **download**, even if a different
+platform has a newer release. It does not inspect or replace a running app.
+The shortcut uses an authenticated GitHub CLI or opens the releases page.
+To check from PowerShell without downloading, run
+`./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
+
+For a future Windows release, test the build and package it separately.
+Keep the DLLs, tools and their licenses together. Exclude settings, personal
+media, sessions, history and signing material. Use a fresh tag like
+`windows-2026.12.14-r2` and one ZIP named
+`RipStream-Windows-x64-2026-12-14-r2.zip` with the corresponding date and
+revision. A draft lets you check the asset and its SHA-256 against the
+local file before publication. The shortcut searches the 100 most recent
+GitHub releases, skips drafts and prereleases, and verifies GitHub's asset
+digest. Use a new filename for every update. Keep prior downloads for rollback.
+
 ## Build, test and run
 
 Start PowerShell in the root of the extracted handoff. Run these commands

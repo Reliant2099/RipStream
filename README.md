@@ -11,6 +11,12 @@ GitHub's automatically generated source archives contain code only.
 Choose **Watch → Custom → Releases** on this repository for release notifications.
 Each release lists the platforms it updates. Installing an update is manual.
 
+On Windows, double-click **Check for Windows updates.cmd** in this checkout.
+It checks the newest published Windows ZIP using a signed-in GitHub CLI,
+verifies its SHA-256 checksum and saves it beside the shortcut. It leaves
+existing files alone. If the CLI or PowerShell is unavailable, the shortcut
+opens the releases page in your browser. It never runs the downloaded app.
+
 | Platform | How to update |
 | --- | --- |
 | [Windows x64](Source/Windows/README.md) | Exit RipStream. Extract the entire release ZIP into a new folder. Open `RipStream\RipStream.exe` and test **Local file** with the sample under `Samples`. Keep the previous folder until the new one works. |
