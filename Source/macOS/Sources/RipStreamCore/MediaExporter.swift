@@ -1,4 +1,6 @@
-import AVFoundation
+// macOS 13 uses the callback-based export API. The only cross-task call is
+// cancelExport(), which must be available while the session is running.
+@preconcurrency import AVFoundation
 import Darwin
 import Foundation
 

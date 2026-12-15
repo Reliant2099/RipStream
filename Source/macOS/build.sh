@@ -6,7 +6,8 @@ swift test
 options=(-c release --arch arm64 --arch x86_64)
 swift build "${options[@]}" --product RipStream
 bin="$(swift build "${options[@]}" --show-bin-path)"
-lipo -verify_arch arm64 x86_64 "$bin/RipStream"
+lipo -archs "$bin/RipStream"
+lipo "$bin/RipStream" -verify_arch arm64 x86_64
 plutil -lint Info.plist
 
 mkdir -p dist
