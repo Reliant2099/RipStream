@@ -7,8 +7,9 @@
     <key>CFBundleIdentifier</key><string>app.cutroom.ripstream.mac</string>
     <key>CFBundleName</key><string>RipStream</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleIconFile</key><string>RipStream.icns</string>
+    <key>CFBundleShortVersionString</key><string>0.2.1</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>

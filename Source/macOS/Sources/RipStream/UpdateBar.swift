@@ -41,7 +41,7 @@ struct UpdateBar: View {
         let lastAttempt = defaults.object(forKey: "macUpdateAttempt") as? Date
         let now = Date()
         // A bare SwiftPM executable has no app bundle metadata.
-        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 2
+        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 3
         guard MacUpdates.shouldCheck(lastAttempt: lastAttempt, now: now, manual: manual) else {
             status = MacUpdates.status(for: defaults.data(forKey: "macUpdateFeed"), installed: installed)
             return
