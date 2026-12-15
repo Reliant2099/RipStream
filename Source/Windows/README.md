@@ -9,20 +9,20 @@ short writable path to leave room for test filenames.
 
 ## Windows availability and updates
 
-Windows is currently available as source only. For a fresh checkout, create
+The [public Windows 1.6.4 preview](https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r2)
+includes an unsigned setup EXE. [Check its checksum](https://reliant2099.github.io/RipStream-Site/#windows),
+close RipStream and run Setup. If an older version keeps showing **Retry update check**,
+install 1.6.4 manually once. See the [matching source](https://github.com/Reliant2099/RipStream/tree/windows-2026.12.15-r2/Source/Windows)
+for this preview.
+
+For a fresh checkout of the 1.6.1 source on this branch, create
 `Apps\Windows\tools` at the repository root. Obtain the four executables
 listed in [Components.txt](Components.txt) from the upstream releases there.
 Verify their hashes and include the license files. Copy [sample.mp4](../Manual/sample.mp4)
 to `Apps\Windows\Sample clip.mp4`. Then follow [Build, test and run](#build-test-and-run).
 
-The title bar checks GitHub for Windows updates when RipStream starts.
-The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v1.json`.
-After a failed check it retries on the next launch after an hour. Choose
-**Check for updates** or **Retry update check** to check immediately.
-**Update to…** opens the matching release in your browser.
-Older links to unpublished ZIPs may return 404. For a published ZIP, verify the
-checksum, close the app and extract the archive to a new folder. RipStream never installs an update during a conversion.
-The current Windows update build number is 3.
+Choose **Check for updates** in the title bar. The app checks for a newer
+Windows build and offers to open its download page. You decide when to install.
 
 The earlier test kit includes the portable GitHub CLI 2.107.0 in `Optional`,
 with its license. If the shared index cannot be reached, the Windows
@@ -31,21 +31,16 @@ request using the computer's existing GitHub CLI sign-in. It never starts
 a sign-in flow. Omitting `Optional/gh.exe` disables this fallback.
 
 From the checkout root, double-click **Check for Windows updates.cmd**.
-It checks the latest published Windows **download**, even if a different
-platform has a newer release. It does not inspect or replace a running app.
-The shortcut uses an authenticated GitHub CLI or opens the releases page.
-To check from PowerShell without downloading, run
+It saves the Windows installer listed in the public feed beside the shortcut.
+It checks the size and SHA-256 against the matching GitHub release, leaves
+existing files alone and never launches the installer. No GitHub login is
+needed. If verification fails, the shortcut opens the Windows download page.
+To check without downloading, run
 `./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
 
-For a future Windows release, test the build and package it separately.
-Keep the DLLs, tools and their licenses together. Exclude settings, personal
-media, sessions, history and signing material. Use a fresh tag like
-`windows-2026.12.14-r2` and one ZIP named
-`RipStream-Windows-x64-2026-12-14-r2.zip` with the corresponding date and
-revision. A draft lets you check the asset and its SHA-256 against the
-local file before publication. The shortcut searches the 100 most recent
-GitHub releases, skips drafts and prereleases, and verifies GitHub's asset
-digest. Use a new filename for every update. Keep prior downloads for rollback.
+For a new preview, test the installer before updating the [feed](../../updates/README.md).
+Use a new Windows release tag and one matching `RipStream-Setup-VERSION-x64.exe`.
+Keep settings, downloads, sign-in data and signing keys out of release files.
 
 ## Build, test and run
 

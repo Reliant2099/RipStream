@@ -24,16 +24,16 @@ Before opening a download, [check its SHA-256](https://reliant2099.github.io/Rip
 
 ### Save your first video on Windows
 
-1. Launch RipStream from Start or open a working portable copy.
-2. Copy the link to a video you own or have permission to save. Under **Video link**, choose **Paste** and check the **Save to** folder.
-3. Choose **MP4** and click **Convert to MP4** for the video, or choose **MP3** and click **Convert to MP3** for just the audio. Click **Show file** to find your offline copy.
+1. Open RipStream from Start. For a first install, use the [Windows setup guide](https://github.com/Reliant2099/RipStream/blob/windows-2026.12.15-r2/Source/Packaging/Windows-setup.md).
+2. Copy the link to a video you own or have permission to save. Under **From link**, choose **Paste** and check the **Save to** folder.
+3. Choose **Download MP4** for video or **Download MP3** for audio. Click **Show file** when the download finishes.
 
 Sites can restrict downloads. If a share link fails, try the full video address. To save several videos, open **Channels & playlists**, paste a public YouTube playlist or channel link and select **Preview**.
 
 <details>
 <summary><strong>Offline test</strong> · Try the five-second sample instead</summary>
 
-Choose **Local file** and select the [sample clip](Source/Manual/sample.mp4). Select **MP3** and click **Convert to MP3**. Play the result to hear a five-second tone. To try trimming, switch to **MP4**, enable **Trim clip** and set the range to **0:01–0:04**.
+Choose **From file** and select the [sample clip](Source/Manual/sample.mp4). Select **MP3** and click **Convert to MP3**. Play the result to hear a five-second tone. To try trimming, switch to **MP4**, enable **Trim clip** and set the range to **0:01–0:04**.
 
 </details>
 
@@ -88,19 +88,23 @@ The [RipStream Source-Available License](LICENSE) covers the original Windows, m
 
 ## Updates and rollback
 
-Windows, macOS and Android check a [version list](updates/README.md) at launch, usually once a day. **Check for updates** runs the check immediately. See [public releases](https://github.com/Reliant2099/RipStream/releases) for available files. A version in the feed can refer to an earlier private build. Install updates manually.
+On Windows, macOS and Android, choose **Check for updates**. If a new version is available, open the download page and install it manually. The [version list](updates/README.md) is also checked at launch, usually once a day.
+
+**Stuck on “Retry update check” in Windows?** Close RipStream and install the [Windows 1.6.4 preview][windows] once. This unsigned installer fixes the update check. [Verify the checksum](https://reliant2099.github.io/RipStream-Site/#windows) before running it. Setup may download up to 188 MB of media tools after you confirm.
 
 <details>
 <summary><strong>Update instructions</strong> · Keep your settings, browser links and history</summary>
 
 Find **Check for updates** in the Windows title bar, at the bottom of the Mac window or beside **About RipStream** on Android.
 
-- **Windows** · The checkout’s `Check for Windows updates.cmd` checks for published ZIPs. It skips drafts. Keep the previous folder for rollback. Disable browser links in the old copy with **F1** before enabling them in the new one. Preserve `%LOCALAPPDATA%\Cutroom` and each folder’s `.cutroom-batch-v1.tsv` for settings and completion history.
-- **Android** · Install future updates over 0.4 using the same signing identity. Keep signing material off GitHub.
+- **Windows** · If you have a source checkout, `Check for Windows updates.cmd` downloads and verifies the installer without running it. Keep the previous folder for rollback. Disable browser links in the old copy with **F1** before enabling them in the new one. Preserve `%LOCALAPPDATA%\Cutroom` and each folder’s `.cutroom-batch-v1.tsv` for settings and completion history.
+- **Android** · Open the [signed APK][android] and tap **Update** over a matching 0.4 or 0.5 installation. If Android reports a conflict, keep the existing app installed to preserve its data.
 
 </details>
 
 ## Build from source
+
+For the code that matches the public downloads, use the [Windows 1.6.4 tag](https://github.com/Reliant2099/RipStream/tree/windows-2026.12.15-r2), [Android 0.5.1 sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) or [browser 1.1.1 tag](https://github.com/Reliant2099/RipStream/tree/browser-1.1.1). The default branch may differ from these previews.
 
 Read [AGENTS.md](AGENTS.md) and the matching component guide. For Windows, use the versions and checksums in [Components.txt](Source/Windows/Components.txt) to prepare `Apps\Windows\tools`. Copy [sample.mp4](Source/Manual/sample.mp4) to `Apps\Windows\Sample clip.mp4`.
 
