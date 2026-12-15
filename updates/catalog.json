@@ -1,12 +1,12 @@
 {
   "preview": {
     "windows": {
-      "tag": "windows-2026.12.15-r3",
-      "version": "1.6.5",
-      "filename": "RipStream-Setup-1.6.5-x64.exe",
-      "bytes": 5638696,
-      "sha256": "340032c95863fdddefe90cf1e2c516e7849db9dcc0ef8ba6a2ca0884c451325a",
-      "build": 7
+      "tag": "windows-2026.12.15-r4",
+      "version": "1.6.6",
+      "filename": "RipStream-Setup-1.6.6-x64.exe",
+      "bytes": 5870601,
+      "sha256": "6ef24850ac841673bdd6fea8b65ef9381c161134262dc608124f26e076e33e27",
+      "build": 8
     },
     "macos": {
       "build": 3,
@@ -17,12 +17,12 @@
       "sha256": "ae0f0f59ff5866221dcdbc2a69db863fc22192f2d80dbf40596ae3cd2bf654a4"
     },
     "android": {
-      "build": 7,
-      "version": "0.5.2",
-      "tag": "android-0.5.2",
-      "filename": "RipStream-Android-0.5.2-arm64.apk",
-      "bytes": 28647056,
-      "sha256": "de4fe75b838cbfc9a766fc5c3acce70c914a5aebae127a4c56e022ce3fe9c111"
+      "build": 8,
+      "version": "0.5.3",
+      "tag": "android-0.5.3",
+      "filename": "RipStream-Android-0.5.3-arm64.apk",
+      "bytes": 31579947,
+      "sha256": "2d37e23440b8a80de62330e6f8c3c7952935a3e7a994e69170b0beb8b626ee3e"
     },
     "extension": {
       "tag": "browser-1.1.1",
