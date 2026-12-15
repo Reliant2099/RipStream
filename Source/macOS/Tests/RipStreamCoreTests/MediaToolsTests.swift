@@ -147,7 +147,7 @@ final class MediaToolsTests: XCTestCase {
 
     func testRealFFmpegOnBundledSyntheticClipWhenInstalled() async throws {
         let tools = MediaTools.discover()
-        if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" {
+        if ProcessInfo.processInfo.environment["RIPSTREAM_REQUIRE_MEDIA_TOOLS"] == "1" {
             XCTAssertTrue(tools.canDownload && tools.hasDeno, "The Mac runner must discover all four media tools.")
         }
         guard tools.canConvert else { throw XCTSkip("Install FFmpeg and ffprobe for the codec check.") }

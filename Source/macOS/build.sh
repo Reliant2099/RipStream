@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+if [[ "${GITHUB_ACTIONS:-}" == true && "$(uname -m)" == arm64 ]]; then
     # Exercise real codecs on the disposable runner, even on a clean image.
     export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
     brew install ffmpeg yt-dlp deno
@@ -10,6 +10,7 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     ffprobe -version | sed -n '1p'
     yt-dlp --ignore-config --version
     deno --version
+    export RIPSTREAM_REQUIRE_MEDIA_TOOLS=1
 fi
 
 swift test

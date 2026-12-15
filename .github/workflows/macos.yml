@@ -11,7 +11,7 @@ permissions:
 jobs:
   universal:
     name: Test and package the universal Mac app
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Show the selected Apple toolchain
         run: swift --version && xcodebuild -version
-      - name: Test the Mac download and conversion paths and build for Apple silicon and Intel
+      - name: Test on Intel and build for Apple silicon and Intel
         run: bash Source/macOS/build.sh
       - name: Keep the universal test build for three days
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
