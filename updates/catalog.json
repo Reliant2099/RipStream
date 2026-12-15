@@ -1,12 +1,12 @@
 {
   "preview": {
     "windows": {
-      "tag": "windows-2026.12.15-r2",
-      "version": "1.6.4",
-      "filename": "RipStream-Setup-1.6.4-x64.exe",
-      "bytes": 5818865,
-      "sha256": "a543784fd22e898fed0a7f54590112eb7721279624ebdb510e38b2d14c271a4c",
-      "build": 6
+      "tag": "windows-2026.12.15-r3",
+      "version": "1.6.5",
+      "filename": "RipStream-Setup-1.6.5-x64.exe",
+      "bytes": 5638696,
+      "sha256": "340032c95863fdddefe90cf1e2c516e7849db9dcc0ef8ba6a2ca0884c451325a",
+      "build": 7
     },
     "macos": {
       "build": 3,
