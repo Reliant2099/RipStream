@@ -188,15 +188,23 @@ class CatalogTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
                 catalog.verify_files({"preview": {"linux": record}}, [folder])
 
-    def test_destinations_match_public_tabs(self):
+    def test_public_update_destinations(self):
         for platform, path in {
             "windows": "Windows/ReleaseCheck.cs",
             "macos": "macOS/Sources/RipStreamCore/MacUpdates.swift",
             "android": "Android/project/app/src/main/java/app/cutroom/phone/AppUpdates.java",
         }.items():
             src = (catalog.ROOT / "Source" / path).read_text(encoding="utf-8")
-            self.assertIn("https://reliant2099.github.io/RipStream-Site/#" + platform, src)
-            self.assertNotIn("github.com/Reliant2099/RipStream/releases", src)
+            releases = "https://github.com/Reliant2099/RipStream/releases"
+            if platform == "windows":
+                self.assertIn("https://reliant2099.github.io/RipStream-Site/#windows", src)
+                self.assertNotIn(releases, src)
+            else:
+                # These clients open the validated GitHub release tag directly.
+                self.assertIn(releases, src)
+                route = ('releases.appendingPathComponent("tag").appendingPathComponent(tag)'
+                         if platform == "macos" else 'RELEASES+"/tag/"+tag')
+                self.assertIn(route, src)
             self.assertIn("RipStream-Updates/main/versions.json", src)
 
     def test_windows_identity(self):
