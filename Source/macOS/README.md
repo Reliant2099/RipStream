@@ -5,9 +5,18 @@ Apple's AVFoundation. Use **Choose File**, pick a format and choose **Export**.
 Save to a new name. **Show in Finder** reveals the result. Canceling an export
 removes the temporary file. The app menu links to private GitHub releases.
 
-This first version targets macOS 13 and later on Intel and Apple silicon.
-It has no web retrieval, MP3 encoding, playlist features, browser integration
-or automatic updates. Supported input formats depend on macOS.
+Version 0.2.0 (build 2) targets macOS 13 and later on Intel and Apple silicon.
+It has no web media retrieval, MP3 encoding, playlist features or browser
+extension integration. Supported input formats depend on macOS.
+
+## Updates
+
+At launch the app checks the public RipStream-Updates version file on GitHub
+without signing in. It remembers each attempt for 24 hours, even if offline.
+Use **Check for updates** to retry anytime. **Update** opens the newer Mac
+release in your browser. If the check fails, **View releases** opens the list.
+Sign in there with an account that can access the private repository.
+Download and install the app manually. The check sends no media or filenames.
 
 ## Run on a Mac
 

@@ -12,7 +12,7 @@ struct RipStreamApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .appInfo) {
-                Link("View releases on GitHub…", destination: URL(string: "https://github.com/Reliant2099/RipStream/releases")!)
+                Link("View releases on GitHub…", destination: MacUpdates.releases)
             }
         }
     }
@@ -66,6 +66,8 @@ private struct ConverterView: View {
                         .disabled(input == nil)
                 }
             }
+            Divider()
+            UpdateBar()
         }
         .padding(24).frame(width: 550)
         .onDisappear { job?.cancel() }
