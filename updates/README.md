@@ -2,7 +2,11 @@
 
 Each app reads at most 16 KiB from
 `https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json`.
-Only this version list is public. If the endpoint is unavailable, mobile
+This repository publishes only the version list to the update feed.
+The separate [public product page](https://reliant2099.github.io/RipStream-Site/)
+lists the private tester downloads and independent checksums. See the
+[tester release guide](../Source/Packaging/README.md) before sharing a build.
+If the endpoint is unavailable, mobile
 and Mac users can open the private releases in their browser. Windows can
 also use the pinned GitHub CLI with an existing sign-in to read
 [`updates/versions.json`](versions.json) from the private project.
