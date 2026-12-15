@@ -53,7 +53,7 @@ namespace Cutroom
                 for (int attempt = 0; ; attempt++)
                 {
                     using (var request = new HttpRequestMessage(HttpMethod.Get, url)) {
-                        request.Headers.UserAgent.ParseAdd("RipStream/1.6.0 (personal noncommercial Windows playlist review)");
+                        request.Headers.UserAgent.ParseAdd("RipStream/1.6.1 (personal noncommercial Windows playlist review)");
                         request.Headers.Accept.ParseAdd("application/json");
                         Network.Last.Restart();
                         using (var response = await Network.Client.SendAsync(request, cancel).ConfigureAwait(false)) {

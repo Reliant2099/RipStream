@@ -1,0 +1,36 @@
+# Release checks
+
+Each app reads at most 16 KiB from
+`https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json`.
+This endpoint needs a separate, readable version list. Without one, mobile
+and Mac users can open the private releases in their browser. Windows can
+also use the pinned GitHub CLI with an existing sign-in to read
+[`updates/versions.json`](versions.json) from the private project.
+
+Only a newer build for the running platform shows **Update**. A missing
+or null platform means no installer is available. Malformed entries and
+network errors produce a retry option. No check starts a download or
+installation. The apps construct release links on
+`https://github.com/Reliant2099/RipStream/releases/tag/` themselves.
+
+## Publishing a future version
+
+1. Increase the platform's build number. Windows uses `ReleaseCheck.Build`,
+   Android uses `versionCode` and Mac uses `CFBundleVersion`. Use positive
+   integers up to 2147483647. Increase the corresponding display version.
+2. Test a release build, upload the correct installer to the **private**
+   RipStream repository, verify its digest, then publish the release.
+   Leave unsigned Android verification packages and temporary Mac workflow
+   artifacts out of the index.
+3. Update just that platform in this directory's `versions.json`. The entry
+   contains only `build`, `version` (two to four numeric parts) and `tag`.
+   Use a platform prefix such as `windows-`, `android-` or `macos-` followed
+   by a digit, then lowercase ASCII letters, digits, dots or hyphens. Use
+   at most 63 characters after the prefix. Avoid double or trailing dots.
+4. Commit the private index. If a separate public index is approved and
+   configured, mirror **only the reviewed JSON file** to its root on
+   `main`. Never mirror a branch, packages, download links or credentials.
+   Verify the served data and use the manual check on a previous build.
+
+The daily cache keeps startup checks infrequent. A manual check requests
+fresh data, though GitHub may briefly serve an earlier version.

@@ -8,8 +8,17 @@ GitHub's automatically generated source archives contain code only.
 
 ## Keeping your apps up to date
 
-Choose **Watch → Custom → Releases** on this repository for release notifications.
-Each release lists the platforms it updates. Installing an update is manual.
+Windows 1.6.1, Mac 0.2.0 and Android 0.4 add in-app checks at launch.
+Choose **Check for updates** in the Windows title bar, at the bottom of
+the Mac window or beside **About RipStream** on Android. If a newer build
+is listed for your platform, **Update** opens that release on GitHub.
+Sign in using your browser, download the asset and install it manually.
+Your current installation keeps running during the check.
+
+The apps look for a small [version list](updates/README.md) on GitHub.
+The Windows kit also supports an existing GitHub CLI sign-in for private
+checks. Without a reachable list you can still open **Releases** in a browser.
+Choose **Watch → Custom → Releases** to get notifications from GitHub.
 
 On Windows, double-click **Check for Windows updates.cmd** in this checkout.
 It checks the newest published Windows ZIP using a signed-in GitHub CLI,

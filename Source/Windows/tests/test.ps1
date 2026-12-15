@@ -10,9 +10,10 @@ $files = @('Conversion.cs','Runner.cs','Encoder.cs','MediaNames.cs','SocialLink.
 $files += @('CollectionLink.cs','Batch.cs','BatchStore.cs') | ForEach-Object {Join-Path $src $_}
 Push-Location -LiteralPath $tests
 try {
-    foreach ($suite in 'NameTests','SocialTests','LoginTests','AccessTests','CollectionTests','BrowserTests','StoreTests','EngineCheck','CopyTests','QueueTests','PlaylistReviewTests','MusicPlaylistTests','MusicBrainzVideoTests','LocalQueueTests') {
+    foreach ($suite in 'ReleaseTests','NameTests','SocialTests','LoginTests','AccessTests','CollectionTests','BrowserTests','StoreTests','EngineCheck','CopyTests','QueueTests','PlaylistReviewTests','MusicPlaylistTests','MusicBrainzVideoTests','LocalQueueTests') {
         $exe = Join-Path $tests "$suite.exe"
         $inputs = switch ($suite) {
+            'ReleaseTests' { '/r:System.Net.Http.dll'; Join-Path $src 'ReleaseCheck.cs' }
             'NameTests' { Join-Path $src 'MediaNames.cs' }
             'SocialTests' { @('MediaNames.cs','SocialLink.cs','ShareResolver.cs') | ForEach-Object { Join-Path $src $_ } }
             { $_ -in 'CollectionTests','BrowserTests' } { @('CollectionLink.cs','SocialLink.cs','MediaNames.cs') | ForEach-Object { Join-Path $src $_ } }

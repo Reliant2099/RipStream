@@ -9,7 +9,7 @@ $csc = Join-Path $framework 'csc.exe'
 $wpf = Join-Path $framework 'WPF'
 $out = Join-Path $root 'obj\ui'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$suites = if ($PublicSong) { 'PlaylistReviewView' } else { 'QueueView','HandoffView','PlaylistReviewView' }
+$suites = if ($PublicSong) { 'PlaylistReviewView' } else { 'UpdateView','QueueView','HandoffView','PlaylistReviewView' }
 foreach ($suite in $suites) {
     $exe = Join-Path $out "$suite.exe"
     & $csc /nologo /codepage:65001 /platform:x64 /r:System.Xaml.dll "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" "/r:$wpf\WindowsBase.dll" "/out:$exe" "$PSScriptRoot\$suite.cs" "$PSScriptRoot\Guard.cs"

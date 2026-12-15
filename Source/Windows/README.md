@@ -1,4 +1,4 @@
-# RipStream 1.6.0 for Windows x64
+# RipStream 1.6.1 for Windows x64
 
 The editable WPF project lives in `Source\Windows`. The original handoff
 supplies the tools and sample under `Apps\Windows`. Build into this project to keep the
@@ -8,6 +8,21 @@ SDK download or NuGet restore is needed. Extract the whole handoff to a
 short writable path to leave room for test filenames.
 
 ## Private updates
+
+The title bar checks GitHub for Windows updates when RipStream starts.
+The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v1.json`.
+After a failed check it retries on the next launch after an hour. Choose
+**Check for updates** or **Retry update check** to check immediately.
+**Update to…** opens the matching private release in your browser.
+Sign in there, download the Windows ZIP, close the app and extract it to a
+new folder. RipStream never installs an update during a conversion.
+The current Windows update build number is 3.
+
+The private kit includes the portable GitHub CLI 2.107.0 in `Optional`,
+with its license. If the shared index cannot be reached, the Windows
+app verifies the CLI binary's SHA-256 and runs a fixed read-only GitHub API
+request using the computer's existing GitHub CLI sign-in. It never starts
+a sign-in flow. Omitting `Optional/gh.exe` disables this fallback.
 
 From the checkout root, double-click **Check for Windows updates.cmd**.
 It checks the latest published Windows **download**, even if a different
