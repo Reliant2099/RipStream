@@ -1,24 +1,30 @@
-RipStream Android preview
-Local test build for 64-bit ARM devices running Android 10 or later
+RipStream for Android 0.5.1 (build 6)
+Android 10 or later on ARM64
 
-This package includes the following third-party components. Their notices
-and license terms remain in force. The build uses each artifact's official
-download URL and SHA-256 fingerprint listed in dependencies.lock.
+RipStream for Android is free software under the GNU General Public
+License version 3. You may use, modify and redistribute it, including
+commercially, subject to the terms in GPL-3.0.txt. There is no warranty.
+This applies to RipStream's own Android code. Independently licensed
+components retain their licenses and notices.
 
-Android wrapper, Python and media tools
-io.github.junkfood02.youtubedl-android 0.18.1
-Modules library, common and ffmpeg
-https://github.com/yausername/youtubedl-android/tree/0.18.1
-The wrapper is published under GPL-3.0. See GPL-3.0.txt.
-The ARM64 binaries are from the upstream AARs, including Python 3.12,
-QuickJS 2025-04-26 and FFmpeg 7.1.1 with GPL and version3 enabled.
-Native dependencies include x264 and LAME.
-https://github.com/yausername/youtubedl-android/blob/0.18.1/BUILD_PYTHON.md
-https://github.com/yausername/youtubedl-android/blob/0.18.1/BUILD_FFMPEG.md
-https://github.com/python/cpython/tree/3.12
-https://bellard.org/quickjs/
-https://ffmpeg.org/legal.html
-https://www.videolan.org/developers/x264.html
+Matching Android source and APK build scripts, including runtime assembly
+https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android
+
+Download the matching source archives free of charge alongside this build
+https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1
+The Media, Python and Managed source packages and the tagged app source
+provide the upstream code and build instructions. See pack/native and
+pack/dependencies.lock in the Android source.
+
+Android integrations
+Managed wrapper modules library, common and ffmpeg 0.18.1 (GPL-3.0)
+https://github.com/yausername/youtubedl-android/tree/d725d5c9a18c3a99a13ee0308bf78275dc310760
+Only managed code from these modules is used. The separate ARM64 tools
+come from youtubedl-android-next v1.5.0. The host repacks the two runtime
+archives into ZIP format, copies certifi's CA bundle to the wrapper path
+and omits optional CFFI packages. QuickJS-NG keeps the wrapper filename.
+See NativeAV.txt and NativePython.txt for licenses and source details.
+https://github.com/hussain-najeb/youtubedl-android-next/tree/ba0ca5e71bdfc5664311aeb0df11a9e70f7c53c2
 
 yt-dlp
 The app resource res/raw/ytdlp replaces the wrapper's older bundled
@@ -42,7 +48,3 @@ from the individual JARs under assets/ripstream-notices.
 Build tools
 OpenJDK 17, AOSP Android 35 public API stubs, Android AAPT2 8.9.2-12782657,
 D8 from R8 8.9.35 and apksig 8.9.2. The build tools run only on Windows.
-
-This debug build is intended for private testing. Before distributing
-builds to others, review the upstream native components and corresponding
-source and redistribution obligations for the complete package.

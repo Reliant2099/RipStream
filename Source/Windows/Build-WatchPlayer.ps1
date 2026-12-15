@@ -1,10 +1,10 @@
-param([switch]$Offline, [switch]$CheckRuntime)
+param([switch]$Offline, [switch]$CheckRuntime,
+      [string]$Destination = "$PSScriptRoot\bin")
 $ErrorActionPreference = 'Stop'
 $version = '1.0.4370.26'
 $hash = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4'
 $package = Join-Path $PSScriptRoot "obj\WebView2-$version.nupkg"
 $stage = Join-Path $PSScriptRoot 'obj\WatchPlayer'
-$destination = Join-Path $PSScriptRoot 'bin'
 New-Item -ItemType Directory -Force -Path $stage,$destination | Out-Null
 if (!(Test-Path -LiteralPath $package -PathType Leaf)) {
     if ($Offline) { throw "WebView2 SDK $version is missing. Run this script once without -Offline." }

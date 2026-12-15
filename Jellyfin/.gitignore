@@ -1,5 +1,0 @@
-/config/jellyfin.key
-/state/
-/library/
-/.env
-__pycache__/

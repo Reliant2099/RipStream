@@ -43,6 +43,4 @@ Thumbs.db
 *.pfx
 .cutroom-batch-v1.tsv
 /Source/Android/pack/local/
-/Jellyfin/state/
-/Jellyfin/library/
 

@@ -128,7 +128,7 @@ namespace Cutroom
                 if (link == null) return;
                 store.OpenPlaylist(store.LatestCopy(link.Provider, link.Id));
                 ResumePlaylist();
-                Say("Opened the latest local copy. Changes on " + link.Provider + " are not synced.");
+                Say("Import again to see changes from " + link.Provider + ".");
             });
             Text("MusicLink").TextChanged += delegate { UpdateMusicLink(); };
             Bind("OpenMusicPlaylist", delegate {
@@ -161,7 +161,7 @@ namespace Cutroom
                 int row = tracks.SelectedIndex, candidate = SelectedCandidate;
                 store.Accept(row, candidate);
                 Refresh(row, candidate);
-                Say("Candidate accepted. Attach an authorized local file to include this track in an MP3 export.");
+                Say("");
             });
             Bind("SkipTrack", delegate {
                 int row = tracks.SelectedIndex;
@@ -204,8 +204,8 @@ namespace Cutroom
             importSource = source;
             if (name == "PastePage") {
                 if (source != null) Text("TrackListText").Clear();
-                Label("PasteHeading").Text = source == null ? "Paste track list" : "New local copy from " + source.Provider;
-                Button("ImportText").Content = source == null ? "Add tracks" : "Save new copy";
+                Label("PasteHeading").Text = source == null ? "Paste track list" : "Paste tracks from " + source.Provider;
+                Button("ImportText").Content = source == null ? "Add tracks" : "Start review";
             }
             foreach (string page in new[] { "ReviewPage", "PastePage", "EditorPage", "MusicPage", "ChoosePage", "PlaylistsPage", "VideoPage" })
                 Find<FrameworkElement>(page).Visibility = page == name ? Visibility.Visible : Visibility.Collapsed;
@@ -229,9 +229,12 @@ namespace Cutroom
             Button("LookupBatch").IsEnabled = count > 0;
             Button("LookupOne").IsEnabled = SelectedTrack != null && SelectedTrack.Status == "Pending" &&
                 SelectedTrack.Candidates.Count < PlaylistReview.MaxCandidates;
-            Label("VideoPlan").Text = count == 0 ? "No new pending songs." :
-                "Next batch  ·  " + count + (count == 1 ? " song" : " songs");
-            Label("LookupProgress").Text = SelectedTrack == null ? "" : "Selected  ·  " + SelectedTrack.Artist + " — " + SelectedTrack.Title;
+            Button("LookupBatch").Content = count == 0 ? "Search new tracks" :
+                count == 1 ? "Search next track" : "Search " + count + " tracks";
+            Label("VideoPlan").Text = Button("LookupOne").IsEnabled
+                ? "Selected  ·  " + SelectedTrack.Artist + " — " + SelectedTrack.Title
+                : "Select a pending track to search it on its own.";
+            Label("LookupProgress").Text = count == 0 ? "No new tracks to search." : "";
         }
 
         async Task FindVideosAsync(bool selectedOnly)
@@ -271,8 +274,8 @@ namespace Cutroom
             if (!View.IsVisible) return;
             Page("ReviewPage");
             Refresh(rows[0]);
-            Say(reason + "MusicBrainz checked " + done + " of " + rows.Count + " and added " + added +
-                (added == 1 ? " candidate." : " candidates.") + (added == 0 ? " Try Search YouTube for other results." : ""), error);
+            Say(reason + "Checked " + done + " of " + rows.Count + "  ·  " + added +
+                (added == 1 ? " new match" : " new matches"), error);
         }
 
         void Say(string message, bool error = false)
@@ -302,11 +305,11 @@ namespace Cutroom
                 tracks.ItemsSource = store.Tracks.Select((t, n) => new Row {
                     Heading = (n + 1) + ".  " + t.Title, Detail = Details(t.Artist, t.DurationSeconds),
                     State = t.Status != "Pending" || !t.VideoLookupDone ? t.Status :
-                        t.Candidates.Count == 0 ? "No link" : "Review"
+                        t.Candidates.Count == 0 ? "No match" : "Review"
                 }).ToList();
                 tracks.SelectedIndex = tracks.Items.Count == 0 ? -1 : Math.Max(0, Math.Min(row, tracks.Items.Count - 1));
                 if (tracks.SelectedItem != null) tracks.ScrollIntoView(tracks.SelectedItem);
-                Label("TracksHeading").Text = "Playlist order  ·  " + store.Tracks.Count;
+                Label("TracksHeading").Text = "Tracks  ·  " + store.Tracks.Count;
                 Label("EmptyTracks").Visibility = store.Tracks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             } finally { refreshing = false; }
             RefreshCandidates(candidate);
@@ -327,9 +330,9 @@ namespace Cutroom
                 candidates.SelectedIndex = ranked.Count == 0 ? -1 : Math.Max(0, ranked.IndexOf(desired));
                 if (candidates.SelectedItem != null) candidates.ScrollIntoView(candidates.SelectedItem);
                 Label("EmptyCandidates").Visibility = ranked.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                Label("EmptyCandidates").Text = track == null ? "Select a track to review its candidates."
-                    : track.VideoLookupDone ? "No MusicBrainz video link found. Try Search YouTube or add a candidate."
-                    : "Use Find videos for MusicBrainz links, open a YouTube search, or add your own candidate.";
+                Label("EmptyCandidates").Text = track == null || track.Status == "Skipped" ? ""
+                    : track.VideoLookupDone ? "No matches found. Search YouTube or add a match."
+                    : "Find matches or add one yourself.";
             } finally { refreshing = false; }
             UpdateActions();
         }
@@ -352,14 +355,15 @@ namespace Cutroom
             bool reviewingAcceptance = accepted && track.AcceptedIndex == candidate;
             Button("LocalExport").IsEnabled = reviewingAcceptance;
             bool attached = accepted && !String.IsNullOrEmpty(track.LocalPath);
-            Button("LocalExport").Content = attached ? "Replace local file…" : "Attach local file…";
-            Label("ExportHint").Text = accepted && !reviewingAcceptance ? "Select the accepted candidate or accept a new match to attach a recording."
-                : attached ? "Attached file · " + Path.GetFileName(track.LocalPath)
-                : accepted ? "Attach a recording you own or have permission to convert." : "Accept a candidate to attach a local recording.";
+            Button("LocalExport").Content = attached ? "Replace file…" : "Attach file…";
+            Label("ExportHint").Text = track == null || track.Status == "Skipped" ? ""
+                : accepted && !reviewingAcceptance ? "Select the accepted match to attach a file."
+                : attached ? Path.GetFileName(track.LocalPath)
+                : accepted ? "Attach an audio or video file from this PC." : "Accept a match first, then attach a file from this PC.";
             Label("ExportHint").ToolTip = attached ? track.LocalPath : null;
             int ready = store.Tracks.Count(t => t.Status == "Accepted" && !String.IsNullOrEmpty(t.LocalPath));
             Button("PrepareExports").IsEnabled = ready > 0;
-            Button("PrepareExports").Content = ready == 0 ? "Review exports" : "Review exports (" + ready + ")";
+            Button("PrepareExports").Content = ready == 0 ? "Review MP3s" : "Review MP3s (" + ready + ")";
         }
 
         void PickMetadata()
@@ -400,11 +404,15 @@ namespace Cutroom
             Button("MusicPaste").IsEnabled = Button("MusicFile").IsEnabled = valid;
             int index = link == null ? -1 : store.LatestCopy(link.Provider, link.Id);
             Find<FrameworkElement>("LocalCopy").Visibility = index < 0 ? Visibility.Collapsed : Visibility.Visible;
-            Label("LocalCopyName").Text = index < 0 ? "" : store.Names.ElementAt(index) + "  ·  Saved locally, no live sync";
-            const string spotify = "For Spotify, choose Playlist*.json from your account data export.";
-            const string apple = "For Apple Music, paste title and artist columns separated by tabs, or choose an iTunes text export with Name, Artist and optional Time. No developer membership needed.";
-            Label("MusicInstructions").Text = link == null ? spotify + "\n" + apple :
+            Label("LocalCopyName").Text = index < 0 ? "" : store.Names.ElementAt(index) + "  ·  Doesn’t sync with " + link.Provider;
+            const string spotify = "Use the playlist file from your Spotify account export.";
+            const string apple = "Use a text file exported from Apple Music or iTunes.";
+            Label("MusicInstructions").Text = link == null ? "Use a Spotify playlist file or an Apple Music text file." :
                 link.Provider == "Spotify" ? spotify : apple;
+            const string spotifyDetails = "Choose Playlist*.json from your Spotify export.";
+            const string appleDetails = "For Apple Music, choose a tab-separated file with Name and Artist columns. Time is optional.";
+            Button("MusicFile").ToolTip = link == null ? spotifyDetails + "\n" + appleDetails :
+                link.Provider == "Spotify" ? spotifyDetails : appleDetails;
             Say(link == null && !String.IsNullOrWhiteSpace(text) ?
                 "Use a full playlist link from open.spotify.com or music.apple.com." : "", true);
         }
@@ -444,12 +452,14 @@ namespace Cutroom
             var track = SelectedTrack;
             var item = candidate < 0 ? null : track.Candidates[candidate];
             editingIndex = candidate;
-            Label("EditorHeading").Text = candidate < 0 ? "Add candidate" : "Edit candidate";
+            Label("EditorHeading").Text = candidate < 0 ? "Add match" : "Edit match";
             Text("CandidateTitle").Text = item == null ? track.Title : item.Title;
             Text("CandidateArtist").Text = item == null ? track.Artist : item.Artist;
             Text("CandidateDuration").Text = PlaylistReview.FormatDuration(item == null ? track.DurationSeconds : item.DurationSeconds);
             Text("CandidateUrl").Text = item == null ? "" : item.WatchUrl;
             Page("EditorPage");
+            if (track.AcceptedIndex == candidate && !String.IsNullOrEmpty(track.LocalPath))
+                Say("If you change this match, you’ll need to attach the file again.");
             // The ScrollViewer creates its content presenter when first laid out.
             // Ensure the title is in the visual tree before moving keyboard focus.
             Find<ScrollViewer>("EditorPage").UpdateLayout();
@@ -466,12 +476,12 @@ namespace Cutroom
             store.SetCandidate(row, editingIndex, candidate);
             Page("ReviewPage");
             Refresh(row, index);
-            Say("Candidate saved for review.");
+            Say("Match saved.");
         }
 
         void PickLocalFile()
         {
-            var pick = new OpenFileDialog { Title = "Attach a local recording you have permission to convert", CheckFileExists = true,
+            var pick = new OpenFileDialog { Title = "Attach an audio or video file", CheckFileExists = true,
                 Filter = ReviewExport.FileFilter };
             if (pick.ShowDialog(View) == true) AttachLocalFile(pick.FileName);
         }
@@ -481,7 +491,7 @@ namespace Cutroom
             int row = tracks.SelectedIndex;
             store.AttachLocalFile(row, ReviewExport.CheckFile(path));
             Refresh(row);
-            Say("Local file attached.");
+            Say("");
         }
 
         void PrepareExports()

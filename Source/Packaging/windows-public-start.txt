@@ -1,0 +1,27 @@
+RipStream for Windows x64 | Public preview
+
+Open RipStream from Start. Try Local file and select Samples\Sample clip.mp4
+to make a five-second MP3. Try trimming an MP4 to 0:01-0:04. Use only recordings
+you own or have permission to save. Read Privacy.md before online use.
+
+The guide and sample work offline. Browser extensions are separate and optional.
+Press F1 to connect browser links. Watch now opens your browser.
+Keep %LOCALAPPDATA%\Cutroom and the .cutroom-batch-v1.tsv file in each output folder
+to preserve settings and completion history.
+
+Setup downloads the following independent programs directly from the publishers
+on GitHub. Setup verifies SHA-256 digests and installs them in the tools folder.
+The tools are not included in the setup EXE. Keep their notices with them.
+
+- FFmpeg and FFprobe 9.1, Gyan static essentials build, GPLv3
+  https://github.com/GyanD/codexffmpeg/releases/tag/9.1
+- Deno 2.9.9, MIT
+  https://github.com/denoland/deno/releases/tag/v2.9.9
+- yt-dlp 2026.12.12. The PyInstaller executable includes GPLv3+ components.
+  The source project's Unlicense covers the original source only.
+  https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12
+  https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt
+
+See tools\Components.txt for details and verified executable hashes.
+Setup was made with Inno Setup by Jordan Russell and Martijn Laan.
+https://jrsoftware.org/

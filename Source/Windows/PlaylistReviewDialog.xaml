@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Playlist review – RipStream" Width="955" Height="705" MinWidth="680" MinHeight="550"
+ Title="Review playlist – RipStream" Width="955" Height="705" MinWidth="680" MinHeight="550"
  Background="#14171C" Foreground="#F5F7FA" FontFamily="Segoe UI" FontSize="14"
  WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
  <Window.Resources>
@@ -51,8 +51,8 @@
  <Grid Margin="20,16">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Margin="0,0,0,14">
-   <Button Name="Playlists" DockPanel.Dock="Right" Padding="10,5" Content="Switch or create playlist…" Margin="12,0,0,0"/>
-   <TextBlock Text="Playlist review" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   <Button Name="Playlists" DockPanel.Dock="Right" Padding="10,5" Content="Manage playlists…" ToolTip="Open a saved playlist or create a new one" Margin="12,0,0,0"/>
+   <TextBlock Text="Review playlist" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
    <TextBlock Name="CurrentPlaylist" Margin="14,0,0,0" Foreground="#A6E2CD" FontSize="16" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
   </DockPanel>
   <Grid Grid.Row="1" Name="PlaylistsPage" Visibility="Collapsed">
@@ -72,10 +72,10 @@
   <Grid Grid.Row="1" Name="ReviewPage">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <WrapPanel Margin="0,0,0,12">
-    <Button Name="MusicServices" Content="Spotify or Apple Music…" Margin="0,0,8,0"/>
+    <Button Name="MusicServices" Content="Use playlist link…" ToolTip="Open a Spotify or Apple Music playlist or continue a saved review" Margin="0,0,8,0"/>
     <Button Name="PasteList" Content="Paste track list…" Margin="0,0,8,0"/>
-    <Button Name="ImportFile" Content="Import file…" Margin="0,0,12,0"/>
-    <Button Name="FindVideos" Content="Find videos…" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,12,0"/>
+    <Button Name="ImportFile" Content="Import file…" ToolTip="Choose a Spotify or Apple Music export or a tab-separated track list" Margin="0,0,12,0"/>
+    <Button Name="FindVideos" Content="Find matches…" ToolTip="Look for YouTube videos listed on MusicBrainz" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,12,0"/>
     <CheckBox Name="PreferLyrics" Content="Prefer lyric videos" VerticalAlignment="Center" Foreground="#D7DEE7" Margin="2,5,0,5"
               ToolTip="Prefer lyric videos for equally close matches and include lyrics in YouTube searches"/>
    </WrapPanel>
@@ -83,35 +83,35 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width=".94*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-     <TextBlock Name="TracksHeading" Text="Playlist order" Margin="0,0,0,7" FontWeight="SemiBold"/>
+     <TextBlock Name="TracksHeading" Text="Tracks" Margin="0,0,0,7" FontWeight="SemiBold"/>
      <ListBox Grid.Row="1" Name="ReviewTracks" ItemTemplate="{StaticResource ReviewRow}" AutomationProperties.Name="Tracks in playlist order"/>
-     <TextBlock Grid.Row="1" Name="EmptyTracks" Text="Import a Spotify or Apple Music export, or paste a track list to begin." TextWrapping="Wrap" Foreground="#AEB8C7" IsHitTestVisible="False" Margin="12"/>
+     <TextBlock Grid.Row="1" Name="EmptyTracks" Text="Import a playlist from Spotify or Apple Music, or paste a track list." TextWrapping="Wrap" Foreground="#AEB8C7" IsHitTestVisible="False" Margin="12"/>
     </Grid>
     <Grid Grid.Column="2">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <DockPanel Margin="0,0,0,7">
       <Button DockPanel.Dock="Right" Name="SearchYouTube" Content="Search YouTube ↗" Foreground="#79F2C2" Background="Transparent" Padding="3,0"
               ToolTip="Open a search for this artist and title in your browser"/>
-      <TextBlock Text="Ranked candidates" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <TextBlock Text="Matches" FontWeight="SemiBold" VerticalAlignment="Center" ToolTip="Closest matches first"/>
      </DockPanel>
-     <ListBox Grid.Row="1" Name="ReviewCandidates" ItemTemplate="{StaticResource ReviewRow}" AutomationProperties.Name="Ranked candidates"/>
-     <TextBlock Grid.Row="1" Name="EmptyCandidates" Text="Select a track to review its candidates." TextWrapping="Wrap" Foreground="#AEB8C7" IsHitTestVisible="False" Margin="12"/>
+     <ListBox Grid.Row="1" Name="ReviewCandidates" ItemTemplate="{StaticResource ReviewRow}" AutomationProperties.Name="Matches, closest first"/>
+     <TextBlock Grid.Row="1" Name="EmptyCandidates" TextWrapping="Wrap" Foreground="#AEB8C7" IsHitTestVisible="False" Margin="12"/>
      <WrapPanel Grid.Row="2">
-      <Button Name="NewCandidate" Content="Add candidate" Margin="0,7,6,0"/>
-      <Button Name="EditCandidate" Content="Edit" AutomationProperties.Name="Edit selected candidate" Margin="0,7,6,0"/>
+      <Button Name="NewCandidate" Content="Add match…" Margin="0,7,6,0"/>
+      <Button Name="EditCandidate" Content="Edit…" AutomationProperties.Name="Edit selected match" Margin="0,7,6,0"/>
       <Button Name="WatchCandidate" Content="Watch now" Margin="0,7,6,0"/>
       <Button Name="OpenCandidate" Content="Open on YouTube ↗" Margin="0,7,0,0" Padding="5,6" Background="Transparent" Foreground="#79F2C2"/>
      </WrapPanel>
      <WrapPanel Grid.Row="3">
-      <Button Name="AcceptCandidate" Content="Accept candidate" Background="#79F2C2" Foreground="#0C2821" Margin="0,7,6,0"/>
+      <Button Name="AcceptCandidate" Content="Accept match" Background="#79F2C2" Foreground="#0C2821" Margin="0,7,6,0"/>
       <Button Name="SkipTrack" Content="Skip track" Margin="0,7,0,0"/>
      </WrapPanel>
     </Grid>
    </Grid>
    <Border Grid.Row="2" Background="#1D252B" CornerRadius="7" Margin="0,14,0,0" Padding="12,9">
     <DockPanel>
-     <Button DockPanel.Dock="Right" Name="PrepareExports" Content="Review exports" VerticalAlignment="Center" Margin="6,0,0,0"/>
-     <Button DockPanel.Dock="Right" Name="LocalExport" Content="Attach local file…" VerticalAlignment="Center" Margin="8,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="PrepareExports" Content="Review MP3s" ToolTip="Choose tracks and a folder before exporting" VerticalAlignment="Center" Margin="6,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="LocalExport" Content="Attach file…" ToolTip="Choose an audio or video file on this PC" VerticalAlignment="Center" Margin="8,0,0,0"/>
      <StackPanel VerticalAlignment="Center">
       <TextBlock Text="MP3 export" FontWeight="SemiBold"/>
       <TextBlock Name="ExportHint" Foreground="#B9C4D0" TextWrapping="Wrap"/>
@@ -121,42 +121,40 @@
   </Grid>
   <ScrollViewer Grid.Row="1" Name="VideoPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
    <StackPanel MaxWidth="610" HorizontalAlignment="Left">
-    <TextBlock Text="Find YouTube videos with MusicBrainz" FontSize="19" FontWeight="SemiBold"/>
-    <TextBlock Margin="0,10,0,14" Foreground="#C1CBD9" TextWrapping="Wrap" Text="Send song titles and artist names to MusicBrainz, a public music database. No account or key needed. RipStream saves any listed YouTube video links for your review. Some recordings have no link."/>
+    <TextBlock Text="Find matching videos" FontSize="19" FontWeight="SemiBold"/>
+    <TextBlock Margin="0,10,0,14" Foreground="#C1CBD9" TextWrapping="Wrap" Text="RipStream sends track titles and artist names to MusicBrainz to find YouTube videos."/>
     <Border Background="#1D252B" CornerRadius="7" Padding="16">
      <StackPanel>
-      <TextBlock Name="VideoPlan" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock Text="The batch checks up to 10 pending songs in playlist order. It skips earlier lookups. You can repeat a lookup for a selected pending song." Foreground="#BEC9D6" Margin="0,6,0,16" TextWrapping="Wrap"/>
+      <TextBlock Name="VideoPlan" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
       <WrapPanel>
-       <Button Name="LookupBatch" Content="Find videos" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
-       <Button Name="LookupOne" Content="Selected song only" Margin="0,0,8,0"/>
+       <Button Name="LookupBatch" ToolTip="Search up to 10 tracks in playlist order, skipping tracks already searched" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
+       <Button Name="LookupOne" Content="Search this track" ToolTip="Search the selected track, even if you’ve searched it before" Margin="0,0,8,0"/>
        <Button Name="LookupBack" Content="Back"/>
       </WrapPanel>
       <TextBlock Name="LookupProgress" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#A6E2CD"/>
      </StackPanel>
     </Border>
-    <TextBlock Text="Check the recording before accepting it. Watch links can only open a video. An MP3 export requires a separate local file." Margin="0,14,0,0" Foreground="#BEC9D6" TextWrapping="Wrap"/>
+    <TextBlock Text="Links are for playback only. To export an MP3, attach a file from your PC." Margin="0,14,0,0" Foreground="#BEC9D6" TextWrapping="Wrap"/>
    </StackPanel>
   </ScrollViewer>
   <ScrollViewer Grid.Row="1" Name="MusicPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
    <StackPanel>
     <TextBlock Text="Spotify or Apple Music" FontSize="19" FontWeight="SemiBold"/>
-    <TextBlock Text="Paste a playlist link to find your latest local copy or open the original." Margin="0,6,0,16"
+    <TextBlock Text="Paste a link to open a playlist or continue a review. Links don’t import tracks." Margin="0,6,0,16"
                TextWrapping="Wrap" Foreground="#B9C4D0"/>
     <DockPanel>
      <Button Name="OpenMusicPlaylist" DockPanel.Dock="Right" Content="Open playlist ↗" Margin="10,0,0,0" IsEnabled="False"/>
      <TextBox Name="MusicLink" MaxLength="4097" AutomationProperties.Name="Spotify or Apple Music playlist link"/>
     </DockPanel>
     <DockPanel Name="LocalCopy" Visibility="Collapsed" Margin="0,16,0,0">
-     <Button Name="ResumeLocalCopy" Content="Resume local copy" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,12,0"/>
+     <Button Name="ResumeLocalCopy" Content="Continue review" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,12,0"/>
      <TextBlock Name="LocalCopyName" TextWrapping="Wrap" Foreground="#A6E2CD" VerticalAlignment="Center"/>
     </DockPanel>
     <Border Background="#1D252B" Padding="16" CornerRadius="8" Margin="0,18,0,16">
      <StackPanel>
-      <TextBlock Name="MusicInstructions" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
-      <TextBlock Text="Links don’t fetch songs. Import the matching tracks to save a new local copy for this link. Earlier copies stay in Saved playlists." Foreground="#BEC9D6" TextWrapping="Wrap" Margin="0,0,0,13"/>
+      <TextBlock Name="MusicInstructions" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,13"/>
       <WrapPanel>
-       <Button Name="MusicFile" Content="Choose export…" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
+       <Button Name="MusicFile" Content="Import file…" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
        <Button Name="MusicPaste" Content="Paste track list…"/>
       </WrapPanel>
      </StackPanel>
@@ -166,7 +164,7 @@
   </ScrollViewer>
   <Grid Name="ChoosePage" Grid.Row="1" Visibility="Collapsed">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <TextBlock Text="Choose a playlist to review separately" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+   <TextBlock Text="Choose a playlist" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
    <ListBox Grid.Row="1" Name="ImportedPlaylists" AutomationProperties.Name="Playlists in export"/>
    <WrapPanel Grid.Row="2" Margin="0,12,0,0">
     <Button Name="AddPlaylist" Content="Start review" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
@@ -176,7 +174,7 @@
   <Grid Name="PastePage" Grid.Row="1" Visibility="Collapsed">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <TextBlock Name="PasteHeading" Text="Paste track list" FontSize="18" FontWeight="SemiBold"/>
-   <TextBlock Grid.Row="1" Text="Use one row per track. Separate title, artist and optional duration (m:ss) with tabs." TextWrapping="Wrap" Foreground="#B9C4D0" Margin="0,6,0,10"/>
+   <TextBlock Grid.Row="1" Text="One track per line. Separate the title, artist and optional length (3:20) with tabs." TextWrapping="Wrap" Foreground="#B9C4D0" Margin="0,6,0,10"/>
    <TextBox Name="TrackListText" Grid.Row="2" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Pasted track list"/>
    <WrapPanel Grid.Row="3" Margin="0,10,0,0">
     <Button Name="ImportText" Content="Add tracks" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
@@ -186,12 +184,12 @@
   <ScrollViewer Grid.Row="1" Name="EditorPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
    <StackPanel MaxWidth="625" HorizontalAlignment="Left">
     <TextBlock Name="EditorHeading" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
-    <TextBlock Text="Title"/><TextBox Name="CandidateTitle" MaxLength="300" AutomationProperties.Name="Candidate title" MinWidth="340" Margin="0,3,0,9"/>
-    <TextBlock Text="Artist"/><TextBox Name="CandidateArtist" MaxLength="300" AutomationProperties.Name="Candidate artist" Margin="0,3,0,9"/>
-    <TextBlock Text="Duration (optional, m:ss or seconds)"/><TextBox Name="CandidateDuration" MaxLength="12" AutomationProperties.Name="Candidate duration" Margin="0,3,0,9"/>
-    <TextBlock Text="YouTube watch URL (optional)"/><TextBox Name="CandidateUrl" MaxLength="2048" AutomationProperties.Name="YouTube watch URL" Margin="0,3,0,12"/>
+    <TextBlock Text="Title"/><TextBox Name="CandidateTitle" MaxLength="300" AutomationProperties.Name="Title" MinWidth="340" Margin="0,3,0,9"/>
+    <TextBlock Text="Artist"/><TextBox Name="CandidateArtist" MaxLength="300" AutomationProperties.Name="Artist" Margin="0,3,0,9"/>
+    <TextBlock Text="Length (optional, e.g. 3:20)"/><TextBox Name="CandidateDuration" MaxLength="12" AutomationProperties.Name="Length in minutes and seconds or total seconds (optional)" ToolTip="Enter minutes and seconds or total seconds" Margin="0,3,0,9"/>
+    <TextBlock Text="YouTube link (optional)"/><TextBox Name="CandidateUrl" MaxLength="2048" AutomationProperties.Name="YouTube link (optional)" Margin="0,3,0,12"/>
     <WrapPanel>
-     <Button Name="SaveCandidate" Content="Save candidate" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
+     <Button Name="SaveCandidate" Content="Save match" Background="#79F2C2" Foreground="#0C2821" Margin="0,0,8,0"/>
      <Button Name="CancelEdit" Content="Cancel"/>
     </WrapPanel>
    </StackPanel>

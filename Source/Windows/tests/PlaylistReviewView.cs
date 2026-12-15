@@ -17,7 +17,7 @@ using System.Windows.Threading;
 internal static class PlaylistReviewView
 {
     static Window main;
-    static string fixture, sample, destination;
+    static string fixture, sample, destination, stateFolder;
     static Exception failure;
     static int checks;
     static readonly BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -89,11 +89,21 @@ internal static class PlaylistReviewView
         using (var stream = File.Create(Path.Combine(Path.GetDirectoryName(destination), name + ".png"))) encoder.Save(stream);
     }
 
-    static void LookupVideos(Window view, bool live)
+    static void CreatePlaylist(Window view, string name)
     {
         Click(view, "Playlists");
-        Find<TextBox>(view, "PlaylistName").Text = "Video matches";
+        Find<TextBox>(view, "PlaylistName").Text = name;
         Click(view, "CreatePlaylist");
+        // Button handlers show save failures in ReviewStatus. Never import into
+        // the previous playlist if creation failed or the review page stayed hidden.
+        var tracks = Find<ListBox>(view, "ReviewTracks");
+        if (!tracks.IsVisible || tracks.Items.Count != 0 || Find<TextBlock>(view, "CurrentPlaylist").Text != name)
+            throw new Exception("Couldn’t create " + name + ". " + Find<TextBlock>(view, "ReviewStatus").Text);
+    }
+
+    static void LookupVideos(Window view, bool live)
+    {
+        CreatePlaylist(view, "Video matches");
         Click(view, "PasteList");
         Find<TextBox>(view, "TrackListText").Text = live ? "Take On Me\ta-ha\t3:45" :
             "Harbor Lights\tNorth Lantern\t3:20\nHarbor Lights\tNorth Lantern\nNo Link\tSignal House\nSkip Me\tArtist";
@@ -137,7 +147,7 @@ internal static class PlaylistReviewView
             Capture(view, "public-song");
             return;
         }
-        Check(calls == 3 && tracks.Items[1].ToString().Contains("Review") && tracks.Items[2].ToString().Contains("No link") &&
+        Check(calls == 3 && tracks.Items[1].ToString().Contains("Review") && tracks.Items[2].ToString().Contains("No match") &&
             tracks.Items[3].ToString().Contains("Skipped"), "One query per recording, unmatched and skipped remain distinct");
         Click(view, "FindVideos");
         Check(!Find<Button>(view, "LookupBatch").IsEnabled, "No duplicate batch");
@@ -174,9 +184,7 @@ internal static class PlaylistReviewView
             PickerResult(view, "ImportFile", Path.Combine(Path.GetDirectoryName(fixture), "apple-music.txt"));
             Check(tracks.Items.Count == 3 && tracks.Items[1].ToString().Contains("3:15"),
                 "Apple Music export preserves track positions and times");
-            Click(view, "Playlists");
-            Find<TextBox>(view, "PlaylistName").Text = "Ten-song rehearsal";
-            Click(view, "CreatePlaylist");
+            CreatePlaylist(view, "Ten-song rehearsal");
             PickerResult(view, "ImportFile", Path.Combine(Path.GetDirectoryName(fixture), "ten-songs.tsv"));
             Check(tracks.Items.Count == 10, "Ten-song example imports in full");
             var preference = Find<CheckBox>(view, "PreferLyrics");
@@ -206,7 +214,7 @@ internal static class PlaylistReviewView
         Review(delegate(Window view) {
             var tracks = Find<ListBox>(view, "ReviewTracks");
             Check(Find<Button>(view, "ResumeLocalCopy").IsVisible &&
-                Find<TextBlock>(view, "LocalCopyName").Text.Contains("no live sync"), "Apple link recalls local export across storefronts");
+                Find<TextBlock>(view, "LocalCopyName").Text.Contains("Doesn’t sync with Apple Music"), "Apple link recalls local export across storefronts");
             Click(view, "ResumeLocalCopy");
             Check(tracks.Items.Count == 3 && tracks.Items[1].ToString().Contains("3:15"), "Local copy preserves the first snapshot");
             Click(view, "MusicServices");
@@ -251,35 +259,46 @@ internal static class PlaylistReviewView
             PickerResult(view, "ImportFile", fixture);
             Check(tracks.Items.Count == 5, "Cancel and back leave the regular importer unlinked");
         }, "Go");
-        string state = File.ReadAllText(Path.Combine(Path.GetDirectoryName(destination), "playlist-review-v1.json"));
+        string state = File.ReadAllText(Path.Combine(stateFolder, "playlist-review-v1.json"));
         Check(!state.Contains("privateTracking") && !state.Contains("music.apple.com") && !state.Contains("open.spotify.com") &&
             !state.Contains("Other987"), "Review file keeps IDs without share URLs, tracking or canceled links");
     }
 
-    static void StageVideo()
+    static void ConvertLocalFile(bool testTrim = false)
     {
+        byte[] original = File.ReadAllBytes(sample);
         Find<RadioButton>(main, "FileMode").IsChecked = true;
         Find<TextBox>(main, "Source").Text = sample;
-        Find<RadioButton>(main, "Video").IsChecked = true;
-        Check(Find<Button>(main, "KeepLocal").IsVisible && !Find<Button>(main, "WatchVideo").IsVisible,
-            "Local media offers Keep in Jellyfin");
-        string folder = Path.Combine(destination, "video");
-        Directory.CreateDirectory(folder);
-        PickerResult(main, "SetJellyfinDestination", folder);
-        Check(Find<TextBlock>(main, "GoText").Text.Contains("Export MP4") && Directory.GetFiles(folder).Length == 0,
-            "A local Jellyfin folder awaits explicit MP4 export");
-        Click(main, "Go");
-        var start = Stopwatch.StartNew();
-        while (!Find<StackPanel>(main, "Form").IsEnabled && start.Elapsed < TimeSpan.FromSeconds(40)) {
-            main.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(delegate {}));
-            System.Threading.Thread.Sleep(20);
+        Check(Find<Button>(main, "Browse").IsVisible && Find<Button>(main, "Change").IsVisible &&
+            !Find<Button>(main, "WatchVideo").IsVisible, "Local media offers file and folder selection");
+        foreach (string format in new[] { "MP4", "MP3" }) {
+            Find<RadioButton>(main, format == "MP4" ? "Video" : "Audio").IsChecked = true;
+            if (testTrim) {
+                Find<CheckBox>(main, "Trim").IsChecked = format == "MP4";
+                if (format == "MP4") {
+                    Find<TextBox>(main, "StartTime").Text = "0:01";
+                    Find<TextBox>(main, "EndTime").Text = "0:04";
+                }
+            }
+            string pattern = "*." + format.ToLowerInvariant();
+            Check(Find<TextBlock>(main, "GoText").Text == "Convert to " + format &&
+                Directory.GetFiles(destination, pattern).Length == 0, format + " conversion waits for an explicit click");
+            Click(main, "Go");
+            var start = Stopwatch.StartNew();
+            while (!Find<StackPanel>(main, "Form").IsEnabled && start.Elapsed < TimeSpan.FromSeconds(40)) {
+                main.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(delegate {}));
+                System.Threading.Thread.Sleep(20);
+            }
+            string status = Find<TextBlock>(main, "Status").Text;
+            string[] files = Directory.GetFiles(destination, pattern);
+            Check(files.Length == 1 && new FileInfo(files[0]).Length > 1024 && status.StartsWith("Saved") &&
+                Find<TextBlock>(main, "RevealText").Text == "Show file", "Converted and saved " + format + ". " + status);
         }
-        Check(Directory.GetFiles(folder, "*.mp4").Length == 1 && Find<TextBlock>(main, "Status").Text.Contains("Staged"),
-            "Local video was verified and staged as MP4");
+        Check(File.ReadAllBytes(sample).SequenceEqual(original), "Conversions preserve the original file");
         Find<RadioButton>(main, "LinkMode").IsChecked = true;
-        string prefs = Path.Combine(Path.GetDirectoryName(destination), "preferences.txt");
+        string prefs = Path.Combine(stateFolder, "preferences.txt");
         Check(Find<TextBlock>(main, "Destination").Text == destination && File.ReadAllLines(prefs)[0] == destination,
-            "Jellyfin staging does not replace the regular destination or preferences");
+            "Playlist folder selection preserves the regular destination and preferences");
     }
 
     static void Exercise()
@@ -328,31 +347,33 @@ internal static class PlaylistReviewView
         Check(rows.Items.Count == 2, "Only the two accepted and attached tracks enter the MP3 queue");
         string[] titles = rows.Items.Cast<object>().Select(r => (string)r.GetType().GetProperty("Title").GetValue(r, null)).ToArray();
         Check(titles[0].Contains("Harbor Lights") && titles[1].Contains("Local rehearsal"), "MP3 queue preserves playlist order");
-        Check(Find<Button>(batch, "KeepInJellyfin").IsVisible, "Local queue offers Jellyfin staging");
+        Check(Find<Button>(batch, "ChooseBatch").IsVisible && Find<Button>(batch, "ChooseBatch").IsEnabled,
+            "Local queue allows a separate folder selection");
         var controller = batch.DataContext;
-        string staging = Path.Combine(destination, "staging");
-        Directory.CreateDirectory(staging);
-        controller.GetType().GetMethod("SetParent", Instance).Invoke(controller, new object[] { staging, true });
-        Check(Find<TextBlock>(batch, "DestinationLabel").Text.Contains("Jellyfin") &&
-            Find<TextBlock>(batch, "BatchFolder").Text == Path.Combine(staging, "Reviewed tracks"), "Jellyfin staging shows the chosen local folder");
+        string exportFolder = Path.Combine(destination, "exports");
+        Directory.CreateDirectory(exportFolder);
+        controller.GetType().GetMethod("SetParent", Instance).Invoke(controller, new object[] { exportFolder });
+        Check(Find<TextBlock>(batch, "DestinationLabel").Text == "Save to" &&
+            Find<TextBlock>(batch, "BatchFolder").Text == Path.Combine(exportFolder, "Reviewed tracks"),
+            "Queue shows the chosen export folder");
         Check(Directory.GetFiles(destination, "*.mp3", SearchOption.AllDirectories).Length == 0, "Preparing exports waits for an explicit click");
         Click(batch, "StartBatch");
         WaitForFinish(batch);
         string[] files = Directory.GetFiles(destination, "*.mp3", SearchOption.AllDirectories);
-        Check(files.Length == 2 && files.All(p => Path.GetDirectoryName(p) == Path.Combine(staging, "Reviewed tracks") &&
-            new FileInfo(p).Length > 1024), "Real FFmpeg queue published both sample MP3s into the Jellyfin staging folder");
-        var playlist = Directory.GetFiles(staging, "*.m3u8", SearchOption.AllDirectories).Single();
+        Check(files.Length == 2 && files.All(p => Path.GetDirectoryName(p) == Path.Combine(exportFolder, "Reviewed tracks") &&
+            new FileInfo(p).Length > 1024), "Real FFmpeg queue saved both sample MP3s in the chosen folder");
+        var playlist = Directory.GetFiles(exportFolder, "*.m3u8", SearchOption.AllDirectories).Single();
         Check(File.ReadAllLines(playlist).SequenceEqual(new[] { "#EXTM3U", "./North Lantern - Harbor Lights.mp3",
             "./Test artist - Local rehearsal.mp3" }), "The M3U8 lists only completed tracks in playlist order");
         Click(batch, "StartBatch");
         WaitForFinish(batch);
-        Check(rows.Items.Cast<object>().All(r => (string)r.GetType().GetProperty("Status").GetValue(r, null) == "On disk"),
+        Check(rows.Items.Cast<object>().All(r => (string)r.GetType().GetProperty("Status").GetValue(r, null) == "Already saved"),
             "Repeat export recognized both files through the batch history");
         Click(batch, "CloseBatch");
         Check(Find<Button>(main, "PlaylistReview").IsVisible, "Back returns to the main converter");
         Console.WriteLine("MP3 sample: " + files[0]);
         MusicImports();
-        StageVideo();
+        ConvertLocalFile();
         Review(view => LookupVideos(view, false));
         Review(delegate(Window view) {
             Check(Find<ListBox>(view, "ReviewCandidates").Items.Count == 1, "Video links survive restart");
@@ -381,8 +402,14 @@ internal static class PlaylistReviewView
             sample = Path.GetFullPath(args[3]);
             destination = Path.Combine(root, "music");
             Directory.CreateDirectory(destination);
-            string prefs = Path.Combine(root, "preferences.txt");
+            // The app keeps frequently replaced JSON on local storage. Avoid
+            // competing with sync clients when this checkout is under OneDrive.
+            stateFolder = Path.Combine(Path.GetTempPath(), "RipStream-review-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stateFolder);
+            string prefs = Path.Combine(stateFolder, "preferences.txt");
             File.WriteAllLines(prefs, new[] { destination, "0", "1", "1" });
+            // Startup reads this fresh synthetic index instead of contacting GitHub.
+            File.WriteAllText(Path.Combine(stateFolder, "updates-v2.json"), "{\"schema\":1,\"windows\":null}");
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
                     var window = (Window)sender;
@@ -395,6 +422,7 @@ internal static class PlaylistReviewView
                     main.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate {
                         try {
                             if (args.Length == 5 && args[4] == "--public-song") Review(view => LookupVideos(view, true));
+                            else if (args.Length == 5 && args[4] == "--installed-sample") ConvertLocalFile(true);
                             else Exercise();
                         }
                         catch (Exception ex) { failure = ex; }
@@ -408,5 +436,15 @@ internal static class PlaylistReviewView
             Console.WriteLine("Playlist review UI checks passed " + checks);
             return 0;
         } catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+        finally {
+            if (stateFolder != null && Directory.Exists(stateFolder)) {
+                try {
+                    foreach (string file in new[] { "preferences.txt", "playlist-review-v1.json", "updates-v2.json" })
+                        File.Delete(Path.Combine(stateFolder, file));
+                    Directory.Delete(stateFolder, false);
+                } catch (IOException) { Console.Error.WriteLine("Temporary test state remains in " + stateFolder); }
+                catch (UnauthorizedAccessException) { Console.Error.WriteLine("Temporary test state remains in " + stateFolder); }
+            }
+        }
     }
 }

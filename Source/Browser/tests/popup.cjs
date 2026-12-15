@@ -38,8 +38,7 @@ const title="Summer reflections • A live recording from the garden — YouTube
    const list="https://www.youtube.com/playlist?list=PL1234567890abcdef";
    assert.equal(await page.locator("#address").inputValue(),list);
    assert.equal(await page.locator("#kind").innerText(),"Playlist");
-   assert.match(await page.locator("#hint").innerText(),/Preview public recordings/);
-   assert.doesNotMatch(await page.locator("#hint").innerText(),/sign[ -]?in/i);
+   assert.match(await page.locator("#hint").innerText(),/Sign in & preview in RipStream/);
    assert.equal(await page.evaluate(()=>document.body.scrollWidth),376);
    await page.locator("body").screenshot({path:path.join(bin,dir+"-popup.png")});
    await page.locator("#copy").click();

@@ -36,6 +36,12 @@ namespace Cutroom
             string id = null;
             if (host == "youtu.be" || host == "www.youtu.be")
                 id = path;
+            else if (host == "studio.youtube.com")
+            {
+                string[] parts = path.Split('/');
+                if (parts.Length != 3 || parts[0] != "video" || parts[2] != "edit") return null;
+                id = parts[1];
+            }
             else
             {
                 bool embedOnly = host == "youtube-nocookie.com" || host == "www.youtube-nocookie.com";

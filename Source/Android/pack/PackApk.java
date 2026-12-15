@@ -16,7 +16,7 @@ public final class PackApk {
             "libffmpeg.so", "libffmpeg.zip.so", "libffprobe.so");
     private static final String ARSC = "resources.arsc";
     private static final List<String> NOTICES = List.of("Apache-2.0", "Astring", "Components",
-            "FFmpeg", "GPL-3.0", "Meriyah", "Python", "QuickJS", "yt-dlp");
+            "GPL-3.0", "Meriyah", "NativeAV", "NativePython", "yt-dlp");
     private static final String PRIVATE_BETA_CERT = "e0d96d026a9ad24ff987b30f477d4dc98ec6d0ec71d3eb301ce8ba966d5e116d";
     private static final String ORIGINAL_CERT = "79d1d578e171cf234178c400e9066801bd1c2bfb55a41b42ef3907b476b555ff";
 

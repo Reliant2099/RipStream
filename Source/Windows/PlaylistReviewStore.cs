@@ -55,7 +55,7 @@ namespace Cutroom
             }
             catch (IOException error)
             {
-                throw new IOException("Could not lock the playlist review queue. Close any other review window and try again.", error);
+                throw new IOException("Close any other playlist review window and try again.", error);
             }
             try { Load(); }
             catch { Dispose(); throw; }
@@ -113,7 +113,7 @@ namespace Cutroom
             if (track.Status == "Accepted")
             {
                 if (!track.AcceptedIndex.HasValue || track.AcceptedIndex < 0 || track.AcceptedIndex >= track.Candidates.Count)
-                    throw new InvalidDataException("The accepted candidate is missing.");
+                    throw new InvalidDataException("The accepted match is missing.");
                 if (track.LocalPath != null) track.LocalPath = LocalFile(track.LocalPath, false);
             }
             else if ((track.Status != "Pending" && track.Status != "Skipped") ||
@@ -192,7 +192,7 @@ namespace Cutroom
         {
             var incoming = PlaylistReview.ParseTracks(text);
             if (tracks.Count + incoming.Count > PlaylistReview.MaxTracks)
-                throw new FormatException("The queue holds up to 2000 tracks.");
+                throw new FormatException("A playlist can have up to 2,000 tracks.");
             var next = new List<ReviewTrack>(tracks);
             next.AddRange(incoming);
             Save(next);
@@ -243,7 +243,7 @@ namespace Cutroom
                 if (candidateIndex == -1)
                 {
                     if (row.Candidates.Count >= PlaylistReview.MaxCandidates)
-                        throw new FormatException("A track can have up to 50 candidates.");
+                        throw new FormatException("A track can have up to 50 matches.");
                     row.Candidates.Add(candidate);
                 }
                 else row.Candidates[candidateIndex] = candidate;
@@ -261,7 +261,7 @@ namespace Cutroom
         {
             ChangeTrack(trackIndex, delegate(ReviewTrack row) {
                 if (candidateIndex < 0 || candidateIndex >= row.Candidates.Count)
-                    throw new ArgumentException("Choose a candidate to accept.");
+                    throw new ArgumentException("Choose a match to accept.");
                 if (row.AcceptedIndex != candidateIndex) row.LocalPath = null;
                 row.Status = "Accepted";
                 row.AcceptedIndex = candidateIndex;
@@ -281,17 +281,17 @@ namespace Cutroom
         {
             if (String.IsNullOrWhiteSpace(value) || !Regex.IsMatch(value, @"\A[A-Za-z]:[\\/]") ||
                 value.Substring(2).IndexOf(':') >= 0)
-                throw new ArgumentException("Choose a file on a local drive.");
+                throw new ArgumentException("Choose a file on this PC.");
             string full = Path.GetFullPath(value);
             if (mustExist && (new DriveInfo(Path.GetPathRoot(full)).DriveType == DriveType.Network || !File.Exists(full)))
-                throw new IOException("Choose an existing file on a local drive.");
+                throw new IOException("Choose an existing file on this PC.");
             return full;
         }
 
         public void AttachLocalFile(int trackIndex, string pathToFile)
         {
             ChangeTrack(trackIndex, delegate(ReviewTrack row) {
-                if (row.Status != "Accepted") throw new InvalidOperationException("Accept a candidate before attaching a file.");
+                if (row.Status != "Accepted") throw new InvalidOperationException("Accept a match before attaching a file.");
                 row.LocalPath = LocalFile(pathToFile, true);
             });
         }

@@ -1,8 +1,10 @@
 param(
     [string]$Project = (Join-Path $PSScriptRoot '..\project'),
     [string]$JavaHome = $env:JAVA_HOME,
+    [string]$Python,
     [switch]$Unsigned,
     [switch]$SignPrivateBeta,
+    [switch]$Require16K = $true,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
@@ -11,7 +13,7 @@ $pack = $PSScriptRoot
 $deps = Join-Path $pack 'deps'
 $stage = Join-Path $pack ('run-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
 $main = (Resolve-Path -LiteralPath (Join-Path $Project 'app\src\main')).Path
-$out = Join-Path $pack 'RipStream.apk'
+$out = Join-Path $pack 'RipStream-Android-0.5.1-arm64.apk'
 $builtApk = Join-Path $stage 'verified.apk'
 if ($Unsigned) {
     $out = Join-Path $pack 'RipStream-unsigned.apk'
@@ -78,10 +80,6 @@ foreach ($row in Get-Content -LiteralPath "$pack\dependencies.lock") {
         & $tar -xf $file -C $lib 'classes.jar'
         if ($LASTEXITCODE) { throw "Could not unpack $name" }
         $runtime += "$lib\classes.jar"
-        if ($artifact -ne 'common') {
-            & $tar -xf $file -C $stage 'jni/arm64-v8a/*'
-            if ($LASTEXITCODE) { throw "Could not unpack $name native libraries" }
-        }
     } elseif ($name -notin 'android.jar','r8.jar','aapt2.jar','apksig.jar') {
         $runtime += $file
     }
@@ -90,6 +88,12 @@ if ((Get-FileHash -LiteralPath $yt -Algorithm SHA256).Hash -ne '64dc23fcd1838b1c
     throw 'Check the yt-dlp raw resource against the 2026.12.12 official release.'
 }
 $resources = Join-Path $main 'res'
+# Only use managed classes from the Maven AARs. Native files use a separate
+# pinned source revision with complete build scripts for the ARM64 payload.
+$runtimeArgs = @("$pack\native\prepare.py","$stage\jni\arm64-v8a")
+if ($Offline) { $runtimeArgs += '--offline' }
+if ($Python) { & $Python -B @runtimeArgs } else { & py -3.12 -B @runtimeArgs }
+if ($LASTEXITCODE) { throw 'ARM64 runtime assembly or verification failed' }
 & $tar -xf "$deps\aapt2.jar" -C $stage 'aapt2.exe'
 if ($LASTEXITCODE) { throw 'Could not extract AAPT2' }
 $android = "$deps\android.jar"
@@ -108,8 +112,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','4') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.4') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','6') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.1') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link
@@ -126,7 +130,7 @@ Write-Output 'Generating Android bytecode'
 & "$jdk\java.exe" @jvm -Xmx2048m -cp "$deps\r8.jar" com.android.tools.r8.D8 --release --min-api 29 --thread-count 4 --lib $android --output "$stage\dex" "$stage\app.jar" @runtime
 if ($LASTEXITCODE) { throw 'D8 failed' }
 
-& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp "$deps\apksig.jar" -d "$stage\signer" "$pack\PackApk.java"
+& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp "$deps\apksig.jar" -d "$stage\signer" "$pack\PackApk.java" "$pack\NativePages.java"
 if ($LASTEXITCODE) { throw 'Signing helper compilation failed' }
 try {
     if ($SignPrivateBeta) {
@@ -151,6 +155,10 @@ $badging | Select-String '^(package:|minSdkVersion:|targetSdkVersion:|launchable
 foreach ($required in "^package: name='app.cutroom.phone'","^minSdkVersion:'29'","^targetSdkVersion:'35'","^launchable-activity:","^native-code: 'arm64-v8a'") {
     if (!($badging -match $required)) { throw "Failed APK check $required" }
 }
+$pageCheck = @($builtApk)
+if (!$Require16K) { $pageCheck += '--report-only' }
+& "$jdk\java.exe" @jvm -cp "$stage\signer" NativePages @pageCheck
+if ($LASTEXITCODE) { throw 'Native page compatibility check failed. APK was not copied.' }
 Copy-Item -LiteralPath $builtApk -Destination $out -Force
 Get-FileHash -LiteralPath $out -Algorithm SHA256 | Format-List
 

@@ -158,7 +158,7 @@ namespace Cutroom
                 return Save(entry,store,key,req,copy,notify);
             });
             Check(!retry.Stopped && retry.Existing==1 && retry.Failed==1 && retry.Saved==1,"resume continues past unavailable video");
-            Check(chosen[0].Status=="On disk" && chosen[1].Status=="Failed" && chosen[2].Status=="Saved","row statuses");
+            Check(chosen[0].Status=="Already saved" && chosen[1].Status=="Failed" && chosen[2].Status=="Saved","row statuses");
             var finish=BatchRun.Run(index,chosen,dest,BatchFormat.Video,"",CancellationToken.None,Report,Save);
             Check(finish.Saved==1 && finish.Existing==2 && fetches==3,"resume only unfinished items");
             Check(File.ReadAllText(Path.Combine(dest,"My clip.mkv"))==chosen[0].Id &&

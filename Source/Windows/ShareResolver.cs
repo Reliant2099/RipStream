@@ -89,7 +89,7 @@ namespace Cutroom
                 if (current != null && !current.IsShare) return current;
             }
             stop.ThrowIfCancellationRequested();
-            throw new InvalidOperationException("Couldn’t open that " + link.Site + " share link. Open the public video in a browser and paste its full address.");
+            throw new InvalidOperationException("Couldn’t open that " + link.Site + " share link. Open the video in your browser and paste its full address.");
         }
     }
 }

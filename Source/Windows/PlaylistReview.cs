@@ -55,7 +55,7 @@ namespace Cutroom
                     if (total > 0 && total <= 86400) return total;
                 }
             }
-            throw new FormatException("Enter a duration in seconds or m:ss, up to 24 hours.");
+            throw new FormatException("Enter a length like 3:20 or 200, up to 24 hours.");
         }
 
         public static string FormatDuration(int? seconds)
@@ -69,7 +69,7 @@ namespace Cutroom
         {
             if (String.IsNullOrWhiteSpace(input)) return "";
             string link = input.Length > 4096 ? null : MediaNames.YouTube(input);
-            if (link == null) throw new FormatException("Enter a YouTube video link or leave the watch URL empty.");
+            if (link == null) throw new FormatException("Enter a YouTube video link or leave this field blank.");
             return link;
         }
 
@@ -83,16 +83,16 @@ namespace Cutroom
 
         internal static void ValidateMetadata(ReviewMetadata item)
         {
-            if (item == null) throw new FormatException("Missing track or candidate.");
+            if (item == null) throw new FormatException("A track or match is missing.");
             item.Title = MetadataText(item.Title, "Title");
             item.Artist = MetadataText(item.Artist, "Artist");
             if (item.DurationSeconds <= 0 || item.DurationSeconds > 86400)
-                throw new FormatException("Duration must be between 1 and 86400 seconds.");
+                throw new FormatException("Length must be between 1 second and 24 hours.");
         }
 
         internal static ReviewCandidate Candidate(ReviewCandidate input)
         {
-            if (input == null) throw new FormatException("Choose a candidate.");
+            if (input == null) throw new FormatException("Choose a match.");
             var result = new ReviewCandidate { Title = input.Title, Artist = input.Artist,
                 DurationSeconds = input.DurationSeconds, WatchUrl = CanonicalWatchUrl(input.WatchUrl) };
             ValidateMetadata(result);
@@ -102,7 +102,7 @@ namespace Cutroom
         internal static List<ReviewTrack> ParseTracks(string text)
         {
             if (text == null || text.Length > MaxImportCharacters)
-                throw new FormatException("Import at most 1 MiB of track metadata at a time.");
+                throw new FormatException("This track list is too long. Try importing it in smaller parts.");
             var tracks = new List<ReviewTrack>();
             using (var reader = new StringReader(text.TrimStart('\uFEFF')))
             {
@@ -118,18 +118,18 @@ namespace Cutroom
                         if (fields[0] == "@candidate")
                         {
                             if (fields.Length < 3 || fields.Length > 5)
-                                throw new FormatException("Use candidate title, artist, optional duration and optional watch URL.");
-                            if (tracks.Count == 0) throw new FormatException("Place the candidate below its track.");
+                                throw new FormatException("Enter the title and artist for this match. Length and YouTube link are optional.");
+                            if (tracks.Count == 0) throw new FormatException("Place the match below its track.");
                             var list = tracks[tracks.Count - 1].Candidates;
-                            if (list.Count >= MaxCandidates) throw new FormatException("A track can have up to 50 candidates.");
+                            if (list.Count >= MaxCandidates) throw new FormatException("A track can have up to 50 matches.");
                             list.Add(Candidate(new ReviewCandidate { Title = fields[1], Artist = fields[2],
                                 DurationSeconds = fields.Length > 3 ? ParseDuration(fields[3]) : null,
                                 WatchUrl = fields.Length > 4 ? fields[4] : "" }));
                             continue;
                         }
                         if (fields.Length != 2 && fields.Length != 3)
-                            throw new FormatException("Use tab-separated title, artist and optional duration.");
-                        if (tracks.Count >= MaxTracks) throw new FormatException("The queue holds up to 2000 tracks.");
+                            throw new FormatException("Separate the title, artist and optional length with tabs.");
+                        if (tracks.Count >= MaxTracks) throw new FormatException("A playlist can have up to 2,000 tracks.");
                         var track = new ReviewTrack { Id = Guid.NewGuid().ToString("D"), Title = fields[0], Artist = fields[1],
                             DurationSeconds = fields.Length == 3 ? ParseDuration(fields[2]) : null,
                             Status = "Pending", Candidates = new List<ReviewCandidate>() };

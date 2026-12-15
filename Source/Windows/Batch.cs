@@ -139,6 +139,7 @@ namespace Cutroom
     internal sealed class BatchIndex
     {
         public readonly CollectionLink Link;
+        public readonly LoginSession Login;
         public readonly List<BatchItem> Items = new List<BatchItem>();
         readonly HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
@@ -168,10 +169,24 @@ namespace Cutroom
             }
             return index;
         }
-        public BatchIndex(CollectionLink link)
+        string channelId;
+        public string UploadsUrl { get { return String.IsNullOrEmpty(channelId) ? null : "https://www.youtube.com/playlist?list=UU"+channelId.Substring(2); } }
+        bool CheckUploads { get { return Login!=null && Link.Site=="YouTube" && Link.Kind=="Channel"; } }
+        public BatchIndex(CollectionLink link) : this(link,null) {}
+        public BatchIndex(CollectionLink link, LoginSession login)
         {
             if (link == null) throw new InvalidOperationException("Paste a channel or playlist address.");
             Link = link;
+            Login = login;
+            if (link.Url.StartsWith("https://www.youtube.com/channel/",StringComparison.Ordinal))
+                NoteChannel(link.Url.Substring(link.Url.LastIndexOf('/')+1));
+        }
+
+        void NoteChannel(string id)
+        {
+            if (!CheckUploads || !Regex.IsMatch(id,@"\AUC[A-Za-z0-9_-]{22}\z")) return;
+            if (channelId==null) channelId=id;
+            else if (channelId!=id) { channelId=""; Partial=true; }
         }
 
         static string Value(Dictionary<string,object> row, string field)
@@ -220,6 +235,7 @@ namespace Cutroom
                 { Unrecognized++; return; }
             }
             if (parsed == null) { Unrecognized++; return; }
+            if (CheckUploads) NoteChannel(Value(row,"playlist_channel_id"));
             if (!seen.Add(id)) { Duplicates++; return; }
             var name = Value(row,"playlist_title");
             if (Title == null)
@@ -233,9 +249,15 @@ namespace Cutroom
             string live = Value(row,"live_status"), access = Value(row,"availability");
             string reason = null;
             if (live=="is_live" || live=="is_upcoming" || live=="post_live") reason = "Live, upcoming or still processing";
-            else if (access=="premium_only" || access=="subscriber_only" || access=="private" || access=="needs_auth" ||
-                Regex.IsMatch(title,@"^\[(?:Private|Deleted|Unavailable) video\]$", RegexOptions.IgnoreCase))
+            else if (access=="premium_only" || access=="subscriber_only" ||
+                Regex.IsMatch(title,@"^\[(?:Deleted|Unavailable) video\]$", RegexOptions.IgnoreCase) ||
+                (Login==null && (access=="private" || access=="needs_auth" || title.Equals("[Private video]",StringComparison.OrdinalIgnoreCase))))
                 reason = "Unavailable or restricted to an account";
+            if (Login!=null && title.Equals("[Private video]",StringComparison.OrdinalIgnoreCase))
+            {
+                access="private";
+                title=Link.Site + " " + id;
+            }
             double duration;
             string length = "—";
             if (Double.TryParse(Value(row,"duration"),NumberStyles.Float,CultureInfo.InvariantCulture,out duration)
@@ -251,46 +273,71 @@ namespace Cutroom
             Items.Add(item);
         }
 
-        internal static string[] PreviewArguments(CollectionLink link, string tools)
+        internal string[] PreviewArguments(string tools, string address)
         {
-            string extraction = link.Site=="YouTube" ? "youtube:tab,youtube:playlist,youtube"
-                : link.Site=="Vimeo" ? "vimeo:album,vimeo:channel,vimeo" : "tiktok:collection,tiktok:user,tiktok";
-            return new[] {
-                "--ignore-config","--no-cookies-from-browser","--no-plugin-dirs","--no-cache-dir","--no-remote-components",
+            string extraction = Link.Site=="YouTube" ? "youtube:tab,youtube:playlist,youtube"
+                : Link.Site=="Vimeo" ? "vimeo:album,vimeo:channel,vimeo" : "tiktok:collection,tiktok:user,tiktok";
+            var args = new List<string> {
+                "--ignore-config","--no-plugin-dirs","--no-cache-dir","--no-remote-components",
                 "--use-extractors",extraction,"--yes-playlist","--flat-playlist","--lazy-playlist","--simulate",
                 "--encoding","utf-8","--color","never","--socket-timeout","20","--retries","2","--extractor-retries","2",
                 "--ffmpeg-location",tools,"--js-runtimes","deno:"+Path.Combine(tools,"deno.exe"),
-                "--print","%(.{id,url,title,playlist_title,playlist_channel,playlist_uploader,playlist_id,channel,duration,live_status,availability})j",
-                "--",link.Url
+                "--print","%(.{id,url,title,playlist_title,playlist_channel,playlist_channel_id,playlist_uploader,playlist_id,channel,duration,live_status,availability})j"
             };
+            if (Login==null) args.Add("--no-cookies-from-browser");
+            else Login.UseForPreview(this,address,args);
+            if (CheckUploads && address==Link.Url) args.AddRange(new[]{"--print","playlist:CHANNEL %(channel_id)s"});
+            args.Add("--");
+            args.Add(address);
+            return args.ToArray();
         }
 
-        public static BatchIndex Scan(CollectionLink link,string tools,CancellationToken stop,Action<int> progress)
+        public static BatchIndex Scan(CollectionLink link,string tools,CancellationToken stop,Action<int> progress,LoginSession login=null)
         {
-            var index = new BatchIndex(link);
+            var index = new BatchIndex(link,login);
             tools = Path.GetFullPath(tools);
-            stop.ThrowIfCancellationRequested();
             string problem="";
-            int code=Runner.Run(Path.Combine(tools,"yt-dlp.exe"),PreviewArguments(link,tools),tools,stop,line=>{
-                int previous=index.Items.Count;
-                index.Add(line);
-                int count=index.Items.Count;
-                if (count!=previous && (count==1 || count%25==0) && progress!=null) progress(count);
-            },line=>{
-                if (Regex.IsMatch(line,"incomplete|missing videos|same page|unable to download|^ERROR:|not logged in",RegexOptions.IgnoreCase)) index.Partial=true;
-                if (problem.Length<6500) problem+=line+"\n";
-            });
-            stop.ThrowIfCancellationRequested();
-            if(code!=0) index.Partial=true;
-            if (Regex.IsMatch(problem,@"HTTP Error 429|too many requests|rate.limit",RegexOptions.IgnoreCase))
-                throw new InvalidOperationException(link.Site+" asked RipStream to slow down. Try again later.");
+            string loginError=null;
+            for(int pass=0;pass<(index.CheckUploads?2:1);pass++)
+            {
+                string address=pass==0?link.Url:index.UploadsUrl;
+                if (address==null) {index.Partial=true;break;}
+                stop.ThrowIfCancellationRequested();
+                var args=index.PreviewArguments(tools,address);
+                int before=index.Items.Count+index.Duplicates;
+                int priorDuplicates=index.Duplicates;
+                int code=Runner.Run(Path.Combine(tools,"yt-dlp.exe"),args,tools,stop,line=>{
+                    if (index.CheckUploads && line.StartsWith("CHANNEL ",StringComparison.Ordinal)) { index.NoteChannel(line.Substring(8).Trim()); return; }
+                    int previous=index.Items.Count;
+                    index.Add(line);
+                    int count=index.Items.Count;
+                    if (count!=previous && (count==1 || count%25==0) && progress!=null) progress(count);
+                },line=>{
+                    if (Regex.IsMatch(line,"incomplete|missing videos|same page|unable to download|^ERROR:|cookies.*no longer valid|not logged in",RegexOptions.IgnoreCase)) index.Partial=true;
+                    if (login!=null && loginError==null) loginError=LoginSession.Failure(line);
+                    if (problem.Length<6500) problem+=line+"\n";
+                });
+                stop.ThrowIfCancellationRequested();
+                if (loginError!=null) throw new InvalidOperationException(loginError);
+                if(code!=0) index.Partial=true;
+                if(pass==1)
+                {
+                    if (index.Items.Count+index.Duplicates==before) index.Partial=true;
+                    // Uploads normally overlaps most channel tabs.
+                    index.Duplicates=priorDuplicates;
+                }
+                if (Regex.IsMatch(problem,@"HTTP Error 429|too many requests|rate.limit",RegexOptions.IgnoreCase))
+                    throw new InvalidOperationException(link.Site+" asked RipStream to slow down. Try again later.");
+            }
             if (index.Items.Count==0)
             {
                 if (Regex.IsMatch(problem, "timed out|failed to resolve|network is unreachable",RegexOptions.IgnoreCase))
                     throw new InvalidOperationException("Couldn’t reach " + link.Site + ". Check your connection and try again.");
-                throw new InvalidOperationException("No public recordings found. Check the channel or playlist link.");
+                throw new InvalidOperationException(login!=null ? "No videos found. Check your account and the link, then sign in again." :
+                    "No videos found. Check the link or choose Sign in & preview.");
             }
             index.Partial=index.Partial || index.Unrecognized>0;
+            if (login!=null) login.SealPreview(index);
             return index;
         }
 
@@ -379,6 +426,7 @@ namespace Cutroom
             bool audio = mode == BatchFormat.Audio || mode == BatchFormat.MP3;
             bool original = mode == BatchFormat.Video || mode == BatchFormat.Audio;
             if (items.Length==0) throw new InvalidOperationException("Choose at least one recording.");
+            if (index.Login!=null) index.Login.SelectItems(index,items);
             if (index.Local && mode!=BatchFormat.MP3) throw new InvalidOperationException("Review exports use MP3.");
             if (index.Local) ReviewExport.CheckFolder(dest);
             if (dest.Length>175) throw new PathTooLongException();
@@ -408,13 +456,13 @@ namespace Cutroom
                         {
                             summary.Existing++;
                             if (index.Local) playlistKeys.Add(key);
-                            report(current,position,"On disk",prior,100);
+                            report(current,position,"Already saved",prior,100);
                             continue;
                         }
-                        if (!index.Local && wait && testFetch==null && stop.WaitHandle.WaitOne(1800)) stop.ThrowIfCancellationRequested();
+                        if (!index.Local && wait && testFetch==null && stop.WaitHandle.WaitOne(index.Login==null?1800:5500)) stop.ThrowIfCancellationRequested();
                         wait=true;
                         var request = new Request { Source=index.Local ? current.LocalPath : current.Url, Folder=dest,
-                            ReviewedLocal=index.Local, Online=!index.Local, Mp3=audio, Quality=audio?320:0,
+                            ReviewedLocal=index.Local, Online=!index.Local, Login=index.Login, Mp3=audio, Quality=audio?320:0,
                             TrackTitle=current.TrackTitle, Artist=current.Artist, TrackNumber=current.Number };
                         Action<string,double> notify = (msg,n) => report(current,position,"Working",msg,n);
                         notify("Preparing…",-1);

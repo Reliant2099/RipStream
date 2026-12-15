@@ -13,7 +13,6 @@ namespace Cutroom
     internal sealed class Request
     {
         public bool Online, Mp3, ReviewedLocal;
-        public bool JellyfinLocal { get; set; }
         public string Source, Folder, TrackTitle, Artist;
         public int TrackNumber;
         public LoginSession Login = null;
@@ -41,7 +40,7 @@ namespace Cutroom
                 if (duration < 10000000) return duration;
             }
         Bad:
-            throw new InvalidOperationException("Enter times in seconds, minutes:seconds or hours:minutes:seconds.");
+            throw new InvalidOperationException("Enter a time like 75, 1:15 or 0:01:15.");
         }
     }
 
@@ -81,25 +80,20 @@ namespace Cutroom
         public string Run(BatchStore library, string key, bool copyStreams, string entryTitle)
         {
             stop.ThrowIfCancellationRequested();
-            if (library != null && job.Login != null)
-                throw new InvalidOperationException("Sign-in is available for individual videos only.");
+            if (job.Login != null && (!job.Online || job.Login.IsCollection != (library!=null)))
+                throw new InvalidOperationException("This sign-in doesn’t match the selected job.");
             if (library != null && (job.Start != 0 || job.End.HasValue))
                 throw new InvalidOperationException("Batch downloads use full recordings.");
             if (job.Start < 0 || (job.End.HasValue && job.End.Value <= job.Start))
                 throw new InvalidOperationException("End time must come after the start time.");
             if (job.ReviewedLocal && (job.Online || library==null || !job.Mp3 || copyStreams || job.Login!=null))
                 throw new InvalidOperationException("Review exports require a local file and MP3 encoding.");
-            if (job.JellyfinLocal) {
-                if (job.Online || job.Login != null || library != null)
-                    throw new InvalidOperationException("Choose a local recording for Jellyfin.");
-                ReviewExport.CheckFolder(job.Folder);
-            }
             SocialLink link = job.Online ? SocialLink.Parse(job.Source) : null;
             if (job.Online && link == null) throw new InvalidOperationException(SocialLink.Invalid);
             string input = job.Source;
             if (String.IsNullOrEmpty(input))
                 throw new InvalidOperationException("Choose a file from this computer first.");
-            if (job.ReviewedLocal || job.JellyfinLocal)
+            if (job.ReviewedLocal)
             {
                 input=ReviewExport.CheckFile(input);
                 localFormat=ReviewExport.Demuxer(input);
@@ -120,7 +114,7 @@ namespace Cutroom
                 if (job.Online)
                 {
                     try { input = Download(link,library != null); }
-                    finally { if (job.Login != null) job.Login.Dispose(); }
+                    finally { if (library==null && job.Login != null) job.Login.Dispose(); }
                 }
                 else
                 {
@@ -128,7 +122,7 @@ namespace Cutroom
                     Title = job.ReviewedLocal && !String.IsNullOrWhiteSpace(entryTitle) ? entryTitle : Path.GetFileNameWithoutExtension(input);
                 }
                 stop.ThrowIfCancellationRequested();
-                update("Checking the source file…", -1);
+                update("Checking file…", -1);
                 double duration = Probe(input, false);
                 if (duration > 0 && job.Start >= duration)
                     throw new InvalidOperationException("Start time falls outside this file. Choose an earlier time.");
@@ -142,7 +136,7 @@ namespace Cutroom
                 string temp = Path.Combine(stage, "export" + ext);
                 if (copyStreams) temp = Remux(input);
                 else Encode(input, temp, end - job.Start);
-                update("Checking the finished file…", -1);
+                update("Verifying file…", -1);
                 if (!File.Exists(temp) || new FileInfo(temp).Length < 32)
                     throw new InvalidOperationException("No media was written. Check the source and clip times.");
                 Probe(temp, true, copyStreams);
@@ -175,7 +169,7 @@ namespace Cutroom
             SocialLink original = link;
             if (link.IsShare) update("Opening the " + site + " share link…", -1);
             link = ShareResolver.Resolve(link, stop);
-            update((job.Login == null ? "Getting video details from " : "Checking access with your one-time sign-in to ") + site + "…", -1);
+            update((job.Login == null ? "Loading video details from " : "Checking access on ") + site + "…", -1);
             var list = new List<string> {
                 "--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--no-remote-components",
                 "--use-extractors", site == "Facebook" ? "facebook,facebook:reel" : site == "X" ? "twitter" : site.ToLowerInvariant(),
@@ -190,6 +184,7 @@ namespace Cutroom
                 "-o", "source.%(ext)s"
             };
             if (job.Login == null) list.Add("--no-cookies-from-browser");
+            else if (batch) job.Login.UseForBatchItem(link,list);
             else job.Login.UseFor(original,link,list);
             if (site == "Vimeo") list.Add("--check-formats");
             if (batch)
@@ -235,6 +230,10 @@ namespace Cutroom
                     throw new IOException("The drive is full. Choose another folder or free some space.");
                 if (batch && Regex.IsMatch(error,"HTTP Error 429|too many requests|rate.limit|content isn.t available, try again later",RegexOptions.IgnoreCase))
                     throw new IOException(site + " asked RipStream to slow down. Try the remaining files later.");
+                if (job.Login!=null && batch) {
+                    string issue=LoginSession.Failure(error);
+                    if (issue!=null) throw new IOException(issue);
+                }
                 throw new InvalidOperationException(DownloadError(error, site, job.Mp3, job.Login != null, batch));
             }
             if (String.IsNullOrWhiteSpace(saved))
@@ -255,16 +254,20 @@ namespace Cutroom
                 return site + " only offered protected media. Choose a different video or use a local original.";
             if (error.Contains("failed to resolve") || error.Contains("timed out") || error.Contains("getaddrinfo") || error.Contains("network is unreachable"))
                 return "Couldn’t reach " + site + ". Check your connection and try again.";
+            if (usedLogin) {
+                string issue=LoginSession.Failure(error);
+                if (issue!=null) return issue;
+            }
             if (error.Contains("private") || error.Contains("members-only") || error.Contains("sign in") ||
                 error.Contains("confirm your age") || error.Contains("login") || error.Contains("log in") ||
                 error.Contains("logged-in") || error.Contains("cookies") || error.Contains("empty media response") ||
                 error.Contains("not granting access") || error.Contains("password") || error.Contains("blocked from accessing"))
-                return batch ? site + " restricted access. Choose a publicly available recording."
-                    : usedLogin ? site + " couldn’t grant access with this sign-in. Use a local copy of your own video."
-                    : site + " restricted access. Try Sign in & convert if you have permission, or choose Local file.";
+                return usedLogin ? site + " couldn’t grant access with this sign-in. Check that the selected account can play the video."
+                    : batch ? site + " restricted access. Choose Sign in & preview to use your account."
+                    : site + " restricted access. Choose Sign in to use your account.";
             if (error.Contains("requested format is not available") || error.Contains("no audio"))
                 return mp3 ? "No accessible audio track on " + site + ". Choose MP4 for a silent clip or use another video."
-                           : "No usable video stream on " + site + ". Try another post or choose Local file.";
+                           : "No video available from " + site + ". Try another video.";
             if (error.Contains("no video") || error.Contains("does not contain") || error.Contains("no media") ||
                 error.Contains("no formats") || error.Contains("unsupported url"))
                 return "No video found in that " + site + " post. Copy the direct link to one public video.";
@@ -273,8 +276,8 @@ namespace Cutroom
             if (error.Contains("unavailable") || error.Contains("has been removed") || error.Contains("not available") || error.Contains("404: not found"))
                 return "This " + site + " video is unavailable. Check the link or use a local copy.";
             if (error.Contains("403") || error.Contains("429") || error.Contains("rate-limit"))
-                return site + " declined the download. Try again later or choose Local file.";
-            return "Couldn’t download from " + site + ". Check the link or choose Local file to use a saved copy.";
+                return site + " declined the download. Try again later.";
+            return "Couldn’t download from " + site + ". Check the link or choose From file.";
         }
 
         double Probe(string file, bool result, bool original = false)
@@ -301,14 +304,14 @@ namespace Cutroom
                 throw new InvalidOperationException(result ? "The finished file didn’t pass verification. Check the source or clip times." : "Can’t read this media. Choose another video or audio file.");
             if (!result) sourceAudio = audio;
             if (result && sourceAudio && !audio) throw new InvalidOperationException("The finished file is missing the original audio.");
-            if (job.Mp3 && !audio) throw new InvalidOperationException("This recording has no audio track.");
+            if (job.Mp3 && !audio) throw new InvalidOperationException("This file has no audio. Choose a file with sound.");
             if (!job.Mp3 && !video) throw new InvalidOperationException("There’s no video track. Choose MP3 for an audio file.");
             return duration;
         }
 
         string Remux(string input)
         {
-            update("Packaging the original streams…", -1);
+            update("Preparing file…", -1);
             string first = !job.Mp3 ? ".mp4" : audioCodec == "aac" || audioCodec == "alac" ? ".m4a" :
                 audioCodec == "opus" ? ".opus" : audioCodec == "mp3" ? ".mp3" : ".mka";
             string fallback = job.Mp3 ? ".mka" : ".mkv";
@@ -328,7 +331,7 @@ namespace Cutroom
                 if (full) throw new IOException("There isn’t enough disk space to save this file.");
                 if (code == 0 && File.Exists(path) && new FileInfo(path).Length > 32) return path;
             }
-            throw new InvalidOperationException("Couldn’t package these streams. Try the compatible format.");
+            throw new InvalidOperationException("Couldn’t save the original quality. Try MP4 or MP3.");
         }
 
         void Encode(string source, string temp, double seconds)
@@ -361,7 +364,7 @@ namespace Cutroom
             });
             if (code == 0) return;
             if (error.Contains("matches no streams"))
-                throw new InvalidOperationException(job.Mp3 ? "This source has no audio track." : "This source has no video track. Choose MP3 for audio.");
+                throw new InvalidOperationException(job.Mp3 ? "This file has no audio. Choose a file with sound." : "This file has no video. Choose MP3 for audio.");
             if (error.Contains("No space left") || error.Contains("disk full"))
                 throw new IOException("There isn’t enough disk space. Try a different folder.");
             throw new InvalidOperationException("Couldn’t create the " + job.Format + ". Check the file, clip times and available disk space.");

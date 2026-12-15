@@ -16,6 +16,16 @@ namespace Cutroom
             var b=BrowserLink.Parse(new[]{Batch+escaped});
             Check(a!=null && !a.Batch && a.Url==yt+"watch?v=clip0000001");
             Check(b!=null && b.Batch && b.Url==yt+"playlist?list=PL0123456789abcdef");
+            foreach (string id in new[]{"WL","LL"})
+            {
+                var context=Uri.EscapeDataString(yt+"watch?v=clip0000001&list="+id+"&index=2");
+                Check(BrowserLink.Parse(new[]{Video+context}).Url==yt+"watch?v=clip0000001");
+                Check(BrowserLink.Parse(new[]{Batch+context}).Url==yt+"playlist?list="+id);
+                Check(BrowserLink.Parse(new[]{Batch+context+"&login=1"})==null);
+            }
+            const string studio="https://studio.youtube.com/";
+            Check(BrowserLink.Parse(new[]{Video+Uri.EscapeDataString(studio+"video/clip0000001/edit")}).Url==a.Url);
+            Check(BrowserLink.Parse(new[]{Batch+Uri.EscapeDataString(studio+"playlist/PL0123456789abcdef/videos")}).Url==b.Url);
             foreach(string page in new[]{yt+"@test",yt+"@test/videos","https://www.tiktok.com/@sample",
                    "https://vimeo.com/channels/staffpicks","https://www.youtube.com/@%E6%97%A5%E6%9C%AC"})
                 Check(BrowserLink.Parse(new[]{Batch+Uri.EscapeDataString(page)}).Batch);

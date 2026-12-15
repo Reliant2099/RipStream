@@ -1,0 +1,19 @@
+RipStream for Windows x64 | Local test candidate
+
+This unsigned build is for local verification. Keep the older copy for recovery.
+For a ZIP, extract everything together. For Setup, open RipStream from Start.
+Windows 10 or 11 x64 and .NET Framework 4.8 are required.
+
+1. Close any older copies. Open RipStream.exe and choose Local file.
+2. Select Samples\Sample clip.mp4 and save an MP3 in an empty folder.
+3. Play the five-second tone. Try a short MP4 trim and check the original still plays.
+
+The illustrated HTML manual works offline. Extensions are separate and optional.
+For browser links, press F1 in this copy and confirm the path before switching.
+To go back, close this copy, open the previous one and check its F1 registration.
+Keep %LOCALAPPDATA%\Cutroom and .cutroom-batch-v1.tsv in each output folder.
+
+Check for updates opens the Windows download page when a newer build is listed.
+Confirm the version and SHA-256 before installing a download. Private files require
+an invited GitHub account. The app never installs an update during conversion.
+Use only authorized media and services. Read Privacy.md before using online features.

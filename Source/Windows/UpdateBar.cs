@@ -41,6 +41,7 @@ namespace Cutroom
             if (!action.IsEnabled) return;
             action.IsEnabled = false;
             action.Content = "Checking…";
+            action.ToolTip = "Checking for updates…";
             releases.Visibility = Visibility.Collapsed;
             var dispatcher = action.Dispatcher;
             var checkedRelease = await Task.Run(() => ReleaseCheck.Read(cache, manual, fetch)).ConfigureAwait(false);
@@ -56,14 +57,14 @@ namespace Cutroom
             if (result == null)
             {
                 action.Content = "Retry update check";
-                action.ToolTip = "Couldn’t check for updates. Try again or view releases on GitHub.";
+                action.ToolTip = "Couldn’t check for updates. Try again or view the Windows download page.";
                 releases.Visibility = Visibility.Visible;
             }
             else if (result.Available)
             {
-                action.Content = "Update to " + result.Version + " ↗";
+                action.Content = "View update " + result.Version + " ↗";
                 action.Foreground = (System.Windows.Media.Brush)action.FindResource("Mint");
-                action.ToolTip = "Open this Windows release on GitHub. Sign in to download the ZIP.";
+                action.ToolTip = "Open the Windows download page to get this update.";
             }
             else
             {

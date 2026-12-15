@@ -132,7 +132,7 @@ class HandoffView
                 Verify(Control<RadioButton>(main,"LinkMode").IsChecked==true,"link mode");
                 Verify(!Control<Button>(main,"Paste").IsVisible,"Paste hidden");
                 Verify(Control<RadioButton>(main,"Audio").IsChecked==true,"preserved MP3 preference");
-                Verify(Control<TextBlock>(main,"GoText").Text=="Convert to MP3","idle conversion label");
+                Verify(Control<TextBlock>(main,"GoText").Text==(batch ? "Open "+kind.ToLowerInvariant() : "Download MP3"),"idle action label");
                 Verify(Control<TextBlock>(main,"Destination").Text==output,"preserved destination");
                 Verify(desk.GetType().GetField("cancel",Fields).GetValue(desk)==null,"no single job");
                 Verify(!touched && clicks==0,"no conversion, sign-in, preview, or button clicks");
@@ -143,21 +143,22 @@ class HandoffView
                     Verify(!Control<Button>(panel,"PasteBatch").IsVisible,"batch Paste hidden");
                     Verify(Control<TextBlock>(panel,"BatchSite").Text==expectedSite+"  ·  "+kind,"batch site and type");
                     Verify(Control<Button>(panel,"Scan").IsEnabled && Control<Button>(panel,"Scan").Content.ToString()=="Preview","preview awaits choice");
-                    Verify(panel.FindName("LoginAction")==null && panel.FindName("SignInBatch")==null,"no collection sign-in controls");
+                    Verify(Control<Button>(panel,"SignInBatch").IsEnabled && Control<TextBlock>(panel,"LoginAction").Text=="Sign in & preview","sign-in requires a separate action");
                     Verify(Control<ListBox>(panel,"Rows").Items.Count==0,"no batch results");
                     Verify(!Control<Button>(panel,"StartBatch").IsEnabled,"download disabled prior to preview");
                     Verify(!Control<ProgressBar>(panel,"BatchBar").IsVisible,"progress inactive");
                     Verify(Control<TextBlock>(panel,"BatchFolder").Text==output,"preserved batch folder");
                     var manager=desk.GetType().GetField("batch",Fields).GetValue(desk);
                     Verify(manager!=null && manager.GetType().GetField("active",Fields).GetValue(manager)==null,"no active scan or download");
-                    Verify(Control<TextBlock>(panel,"BatchStatus").Text.Contains("public link"),"public preview guidance");
+                    Verify(Control<Button>(panel,"Scan").ToolTip.ToString().Contains("signed out"),"public preview guidance");
+                    Verify(manager.GetType().GetField("account",Fields).GetValue(manager)==null,"no account from handoff");
                     if(picture!=null)Capture(main,picture);
                     Guard.Click(panel,"CloseBatch");
                     Guard.Idle();
                     Verify(Guard.OneWindow && Guard.Panel()==null,"single window after back");
                     Verify(Control<TextBox>(main,"Source").IsVisible && Control<TextBox>(main,"Source").Text==normalized,"source restored");
                     Verify(Control<RadioButton>(main,"Audio").IsChecked==true && Control<RadioButton>(main,"Q3").IsChecked==true,"audio quality restored");
-                    Verify(!Control<Button>(main,"SignIn").IsVisible,"no sign-in shortcut for collection-only links");
+                    Verify(Control<Button>(main,"SignIn").IsVisible && Control<TextBlock>(main,"SignInText").Text=="Sign in & preview","collection-only link has manual preview shortcut");
                 } else {
                     Verify(main.OwnedWindows.Count==0,"single opened no modal");
                     Verify(Control<TextBlock>(main,"SiteName").Text==expectedSite,"platform detection");
@@ -214,6 +215,8 @@ class HandoffView
                 Launch(false,"https://vimeo.com/777/abcd123456","https://player.vimeo.com/video/777?h=abcd123456","Vimeo",null,null);
                 Launch(true,WatchList,Playlist,"YouTube","Playlist","playlist");
                 Launch(true,Playlist,Playlist,"YouTube","Playlist",null);
+                Launch(true,Site+"playlist?list=WL",Site+"playlist?list=WL","YouTube","Playlist",null);
+                Launch(true,Site+"playlist?list=LL",Site+"playlist?list=LL","YouTube","Playlist",null);
                 Launch(true,Site+"@RipStreamExample/videos?x=test",Site+"@RipStreamExample","YouTube","Channel","channel");
                 Launch(true,"https://studio.youtube.com/channel/UC0123456789012345678901/videos/upload",Site+"channel/UC0123456789012345678901","YouTube","Channel",null);
                 Launch(true,"https://www.tiktok.com/@sample","https://www.tiktok.com/@sample","TikTok","Channel",null);

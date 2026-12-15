@@ -12,7 +12,7 @@ struct RipStreamApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .appInfo) {
-                Link("View releases on GitHub…", destination: MacUpdates.releases)
+                Link("View Mac downloads…", destination: MacUpdates.releases)
             }
         }
     }

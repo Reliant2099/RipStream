@@ -1,93 +1,49 @@
-name: Linux and Docker test builds
+name: Linux desktop package verification
 
 "on":
   workflow_dispatch:
-    inputs:
-      package:
-        description: Test and package
-        type: choice
-        options: [both, desktop, docker]
-        default: both
 
 permissions:
   contents: read
 
 jobs:
   desktop:
-    if: inputs.package != 'docker'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    env:
+      CANDIDATE: dist/RipStream-Linux-0.1.1-amd64.deb
+      GSETTINGS_BACKEND: memory
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install system GTK and FFmpeg
+      - name: Prepare Ubuntu package tools, GTK and FFmpeg
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends ffmpeg python3-gi gir1.2-gtk-3.0 xauth xvfb adwaita-icon-theme desktop-file-utils
+          sudo apt-get install -y --no-install-recommends \
+            python3 python3-gi gir1.2-gtk-3.0 adwaita-icon-theme \
+            dpkg xz-utils desktop-file-utils ffmpeg xauth xvfb
       - name: Exercise the converter and GTK window with synthetic media
         working-directory: Source/Linux
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          export RIPSTREAM_SCREENSHOT="$GITHUB_WORKSPACE/dist/linux.png"
-          xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
+          export RIPSTREAM_SCREENSHOT="$RUNNER_TEMP/linux.png"
+          xvfb-run -a /usr/bin/python3 -B -m unittest discover -s tests -v
           test -s "$RIPSTREAM_SCREENSHOT"
-      - name: Install the deb and test the launcher and packaged converter
+      - name: Build and verify the extracted candidate
         run: |
           bash Source/Linux/build.sh
-          dpkg-deb --contents dist/*.deb
-          sudo dpkg -i dist/*.deb
-          desktop-file-validate /usr/share/applications/ripstream.desktop
-          sha256sum dist/*.deb
-          cd "$RUNNER_TEMP"
-          xvfb-run -a sh -ec 'ripstream & pid=$!; sleep 3; kill -0 "$pid"; kill "$pid"'
-          /usr/bin/python3 -I - <<'PY'
-          from pathlib import Path
-          import os, sys, threading
-          sys.path.insert(0, '/usr/lib/ripstream')
-          import engine
-          assert engine.__file__ == '/usr/lib/ripstream/engine.pyc'
-          fixture = Path(os.environ['GITHUB_WORKSPACE']) / 'Source/Manual/sample.mp4'
-          engine.export(fixture, Path('converted.mp3'), threading.Event(), lambda x: None)
-          PY
-          test "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 converted.mp3)" = mp3
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: RipStream-Linux-test
-          path: |
-            dist/*.deb
-            dist/linux.png
-          if-no-files-found: error
-          retention-days: 3
-  docker:
-    if: inputs.package != 'desktop'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - name: Test the worker and package a clean configuration
+          dpkg-deb --contents "$CANDIDATE"
+          test "$(dpkg-deb --field "$CANDIDATE" Bugs)" = "https://github.com/Reliant2099/RipStream/issues"
+          sha256sum "$CANDIDATE" | tee "$RUNNER_TEMP/candidate.sha256"
+          xvfb-run -a /usr/bin/python3 -I -B Source/Linux/verify_package.py "$CANDIDATE"
+      - name: Verify installation, launcher and GTK workflows on the disposable runner
         run: |
-          (cd Jellyfin && python -B -m unittest discover -s tests -v)
-          PYTHONHASHSEED=0 python Source/Packaging/docker_kit.py
-          unzip -q RipStream-Docker-*.zip -d "$RUNNER_TEMP/docker-kit"
-      - name: Build the extracted Compose project and validate zero subscriptions
+          sha256sum --check "$RUNNER_TEMP/candidate.sha256"
+          sudo dpkg --install "$CANDIDATE"
+          xvfb-run -a /usr/bin/python3 -I -B Source/Linux/verify_package.py "$CANDIDATE" --installed
+      - name: Verify removal from the disposable runner
         run: |
-          cd "$RUNNER_TEMP/docker-kit"
-          mkdir state library
-          export RIPSTREAM_UID="$(id -u)" RIPSTREAM_GID="$(id -g)"
-          docker compose config -q
-          docker compose build
-          docker compose run --rm --no-deps ripstream --check 2>&1 | tee check.log
-          grep -F 'Validated 0 subscriptions' check.log
-          test -z "$(ls -A library)"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: RipStream-Docker-test
-          path: RipStream-Docker-*.zip
-          if-no-files-found: error
-          retention-days: 3
+          sudo dpkg --remove ripstream
+          test ! -e /usr/bin/ripstream
+          test ! -e /usr/lib/ripstream/ripstream.pyc
+          test ! -e /usr/share/applications/ripstream.desktop

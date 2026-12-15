@@ -18,7 +18,6 @@ icons={
 'globe':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20M12 2q8 10 0 20',
 'phone':'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2zM11 18h2',
 'box':'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',
-'server':'M3 3h18v7H3zM3 14h18v7H3zM6 6.5h.7m-.7 11h.7',
 'clock':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
 'keys':'M2 5h20v14H2zM5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8',
 'help':'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1',
@@ -50,7 +49,7 @@ def wave():
     <g stroke="url(#tones)" stroke-width="3.2" stroke-linecap="round">{bars}</g></svg>'''
 def figure(match):
     name,alt=match.groups()
-    return f'<figure class="{"wide" if name=="studio" else ""}"><button type="button" class="shot" aria-label="Enlarge {esc(alt)}"><img src="{asset(name+".png")}" alt="{esc(alt)}"><span class="zoom">{icon("expand")}</span></button><figcaption>{esc(alt)}</figcaption></figure>'
+    return f'<figure><button type="button" class="shot" aria-label="Enlarge {esc(alt)}"><img src="{asset(name+".png")}" alt="{esc(alt)}"><span class="zoom">{icon("expand")}</span></button><figcaption>{esc(alt)}</figcaption></figure>'
 def body(s):
     s=re.sub(r'@@([a-z/]+)\|([^@\n]+)@@',figure,s)
     s=re.sub(r'\{\{(\w+)\}\}',lambda m:icon(m[1]),s)
