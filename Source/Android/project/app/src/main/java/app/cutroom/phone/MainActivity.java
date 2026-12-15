@@ -455,7 +455,7 @@ public final class MainActivity extends Activity {
         catch(ActivityNotFoundException e){Toast.makeText(this,"In Files, open Downloads → RipStream.",Toast.LENGTH_LONG).show();}
     }
     void about() {
-        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5")
+        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5.1")
             .setMessage("Paste a public or unlisted link, or use My uploads for private recordings you own. Google handles sign-in and sends your selected export to the phone. RipStream reads the files you choose.\n\nRun the same batch again in the same format to skip completed files. Keep free space for source and converted copies. Files in Downloads can be seen outside RipStream.\n\nDownloads contact the selected site and its media servers. RipStream uses yt-dlp, FFmpeg and youtubedl-android. The source package includes component notices.")
             .setNeutralButton("Notices",(dialog,which)->ThirdPartyNotices.show(this))
             .setPositiveButton("Done",null).show();

@@ -31,7 +31,7 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,qualifiers="w393dp-h852dp-420dpi")
 public class UiTest {
-    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":6,\"tag\":\"android-0.6\"}}";
+    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":7,\"tag\":\"android-0.6\"}}";
     static ActivityController<MainActivity> launch(Intent intent,AppUpdates.Source source) {
         ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,intent);
         ctl.get().updateSource=source;
@@ -60,7 +60,7 @@ public class UiTest {
             Intent link=shadowOf(a).getNextStartedActivity();
             assertEquals(Intent.ACTION_VIEW,link.getAction());
             assertEquals("https://reliant2099.github.io/RipStream-Site/#android",link.getDataString());
-            a.updateSource=()->NEWER.replace(":6",":5").replace("0.6","9.9");
+            a.updateSource=()->NEWER.replace(":7",":6").replace("0.6","9.9");
             a.checkUpdates.performClick();finishUpdate(a);
             assertFalse(a.update.isShown());
             a.updateSource=()->{throw new java.io.IOException();};
@@ -74,9 +74,9 @@ public class UiTest {
     @Test public void validatesUpdateFeed() throws Exception {
         assertNull(AppUpdates.parse("{\"schema\":1,\"android\":null}"));
         assertNull(AppUpdates.parse("{\"schema\":1}"));
-        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":6",":2147483647")).build);
+        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":7",":2147483647")).build);
         for(String bad:new String[]{"\"5\"","5.0","1e3","-1","0","2147483648","true","null"})
-            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":6",":"+bad)));
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":7",":"+bad)));
         for(String bad:new String[]{"android-0..1","android-0.","android-1/a","windows-1","android-1?foo","android-A"})
             assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace("android-0.6",bad)));
         for(String bad:new String[]{"0","0.12345","0.5b","0.5.0.1.2","0.５"})
@@ -91,7 +91,7 @@ public class UiTest {
         AppUpdates.Source source=()->{requests[0]++;return NEWER;};
         long hour=3600000L;
         AppUpdates.check(prefs,source,false,0);
-        assertEquals(6,AppUpdates.check(prefs,source,false,24*hour-1).build);
+        assertEquals(7,AppUpdates.check(prefs,source,false,24*hour-1).build);
         assertEquals(1,requests[0]);
         AppUpdates.check(prefs,source,false,24*hour);
         assertEquals(2,requests[0]);
@@ -138,14 +138,14 @@ public class UiTest {
             about.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();idle();
             AlertDialog list=ShadowAlertDialog.getLatestAlertDialog();
             android.widget.ListView items=list.getListView();
-            assertEquals(17,items.getCount());
+            assertEquals(15,items.getCount());
             assertEquals("Component overview",items.getItemAtPosition(0));
             assertEquals("GNU GPL 3.0",items.getItemAtPosition(1));
             StringBuilder shown=new StringBuilder();
             for(int i=0;i<items.getCount();i++)
                 shown.append(ThirdPartyNotices.read(activity.getAssets(),i));
             String[] assets=activity.getAssets().list("ripstream-notices");
-            assertEquals(24,assets.length);
+            assertEquals(22,assets.length);
             for(String file:assets) {
                 try(java.io.InputStream in=activity.getAssets().open("ripstream-notices/"+file)) {
                     assertTrue(file,shown.indexOf(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8))>=0);

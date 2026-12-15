@@ -32,7 +32,7 @@ Windows 1.6.3 uses the [online setup wizard](../Source/Packaging/Windows-setup.m
 Only the EXE from the verified public output belongs in the catalog.
 The local setup EXE has the same filename and a different hash. The
 public installer gets the media tools directly from GitHub on confirmation.
-The 1.1.1 browser extension has a separate ZIP.
+Android 0.5.1 uses the signed ARM64 APK and provides matching source archives beside the download. The 1.1.1 browser extension has a separate ZIP.
 The apps consume the preview [versions.json](versions.json).
 [stable.json](stable.json)
 is an empty, offline staging record. No app uses it. Before activating a stable

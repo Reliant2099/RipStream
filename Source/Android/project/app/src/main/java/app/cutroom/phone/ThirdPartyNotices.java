@@ -13,10 +13,8 @@ final class ThirdPartyNotices {
         {"Component overview", "Components"},
         {"GNU GPL 3.0", "GPL-3.0"},
         {"Apache 2.0", "Apache-2.0"},
-        {"FFmpeg", "FFmpeg"},
-        {"WebP and SharpYUV", "WebP"},
-        {"Python", "Python"},
-        {"QuickJS", "QuickJS"},
+        {"FFmpeg, codecs and QuickJS-NG", "NativeAV"},
+        {"Python and libraries", "NativePython"},
         {"yt-dlp", "yt-dlp"},
         {"Astring", "Astring"},
         {"Meriyah", "Meriyah"},
@@ -56,7 +54,7 @@ final class ThirdPartyNotices {
             try (InputStreamReader input = new InputStreamReader(
                     assets.open("ripstream-notices/" + entry[i] + ".txt"), StandardCharsets.UTF_8)) {
                 for (int n; (n = input.read(block)) != -1;) {
-                    if (text.length() + n > 128 * 1024) throw new IOException("Notice too large");
+                    if (text.length() + n > 768 * 1024) throw new IOException("Notice too large");
                     text.append(block, 0, n);
                 }
             }

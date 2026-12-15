@@ -1,4 +1,4 @@
-# Build a private Android test APK on Windows
+# Build RipStream Android 0.5.1 on Windows
 
 Use PowerShell and a 64-bit OpenJDK 17 installation. The project needs the
 standard Android source and resources under project\app\src\main, including the
@@ -6,18 +6,15 @@ verified yt-dlp 2026.12.12 zipapp at res\raw\ytdlp. The line below assumes
 the source project and pack are sibling folders. Set JAVA_HOME to the
 JDK installation directory or pass -JavaHome with the JDK path.
 
-Run these commands from `Source/Android` on a fresh checkout.
+Install Python 3.12. From `Source/Android` run the following command.
 
-    & .\pack\webp\Rebuild.ps1 -Install
     & .\pack\Build.ps1 -Unsigned
 
-The first command builds [five ARM64 libraries](webp/README.md) from
-source with the pinned NDK (728 MB download). The libraries remain local
-and can be reused for later APK builds. Add `-Offline` to each command
-if all pinned inputs are cached. The second command compiles Java,
-checks the generated libraries and verifies the SHA-256 fingerprints
-in dependencies.lock and downloads missing dependencies from the AOSP
-public SDK repository, Google Maven and Maven Central using Windows curl.
+This runs [the native packer](native/prepare.py) and verifies every native
+input by SHA-256. To rebuild the ARM64 components, see [media sources](native/MediaSources.md)
+and [Python sources](native/PythonSources.md). The managed classes come
+from the JARs and the classes.jar entries in three AARs. The script
+verifies these and the build tools against [dependencies.lock](dependencies.lock).
 The API 35 `android.jar` comes from a [fixed AOSP revision](https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f51e092b87b17f009f13ee98b43).
 The script checks its SHA-256 after decoding the Base64 response.
 It invokes AAPT2, javac, D8 and apksig. The app uses a separate local
@@ -53,11 +50,12 @@ The scanner returns 0 on success, 2 for incompatible load segments and
 1 for an unreadable or malformed payload. A clean scan still requires
 conversion and playback tests on 4 KB and 16 KB ARM64 devices.
 
-Both local 0.5 APKs passed inspection on 15 December 2026. All 256 ARM64
-binaries met the 16 KB alignment requirement, including the five
-[WebP replacements](webp/README.md) inside `libffmpeg.zip.so`. The
-[upstream issue](https://github.com/yausername/youtubedl-android/issues/365)
-still affects the original 0.4 package.
+All 81 ARM64 binaries in the public 0.5.1 runtime passed static 16 KB
+alignment checks. An isolated 4 KB device test ran the pinned Python,
+QuickJS-NG, yt-dlp, FFmpeg and FFprobe on synthetic data. It checked
+the four conversion modes and decoded every output. Native 16 KB
+device testing and live provider tests remain outstanding. The older
+WebP repair scripts apply only to the previous 0.5 development runtime.
 
 Before sharing an update, follow the [Android page size checks](https://developer.android.com/guide/practices/page-sizes).
 Test both a fresh installation and an update over 0.4 with the same
@@ -66,5 +64,5 @@ MP4 conversion, original file import, cancellation, retry and preservation
 of completion history. Never uninstall 0.3 to test this update.
 
 For source distribution, include Build.ps1, PackApk.java, NativePages.java,
-dependencies.lock, webp and notices under pack alongside the source project. Do not include
+dependencies.lock, native and notices under pack alongside the source project. Do not include
 generated files, cached tools, temporary directories or private keys.

@@ -1,18 +1,21 @@
-# RipStream Android 0.5 · private development build
+# RipStream Android 0.5.1 · ARM64 preview
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
 browser profile or account credentials are needed. Google handles sign-in
 for owner exports. The Windows edition is separate.
 
-Version 0.5 (build 5) keeps the app ID `app.cutroom.phone`. This repository
-offers Android source only. The unsigned APK is for verification only.
+[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
+
+Version 0.5.1 (build 6) keeps the app ID `app.cutroom.phone`. It replaces
+the native runtimes with versions that have published build recipes.
+Use the signed APK for installation. The unsigned APK is for verification only.
 The earlier 0.4 beta (build 4) started a new signing identity for fresh installs.
 It cannot upgrade the original 0.3 APK.
 New files go to Downloads/RipStream. Batch resume still recognizes
 unchanged files previously saved by this installation in Downloads/Cutroom.
 
-## Batch recovery in the development build
+## Batch recovery
 
 These changes are new in 0.5.
 
@@ -31,35 +34,49 @@ The request contains no credentials, links, export files or download history.
 When a newer Android build is listed, tap **Update to …** to
 open the Android tab on the RipStream download page. If the feed is unavailable,
 the manual check offers **View downloads**. Check the version and hash there.
-The public repository currently offers Android source only. The app never downloads or installs an APK automatically.
+The app never downloads or installs an APK automatically.
 Future updates must use the same certificate as the installed beta.
 Keep the app installed to preserve its settings and batch history.
 
 ## First build without a signing key
 
-Use 64-bit Windows, PowerShell, OpenJDK 17 and the Windows curl.exe and
-tar.exe tools. Set JAVA_HOME to the JDK directory. Open PowerShell in
-this Source/Android folder. Keep the checkout path short and use plain
-ASCII characters for the Android test runner.
+Use Windows x64, OpenJDK 17, Python 3.12 and the built-in curl and tar.
+Set JAVA_HOME to the JDK directory. Open PowerShell in `Source/Android`.
+Use a short checkout path and plain ASCII characters for the test runner.
 
     & "$env:JAVA_HOME\bin\javac.exe" -version
-    & .\pack\webp\Rebuild.ps1 -Install
     & .\pack\Build.ps1 -Unsigned
 
-The WebP step downloads the pinned WebP source, the Windows NDK r30
-archive (728 MB) and the FFmpeg package. It builds and verifies
-[five ARM64 libraries](pack/webp/README.md) in the checkout. Git ignores
-these generated files. Run this step once per checkout. Existing files
-are preserved. With a populated cache, add `-Offline` to both scripts.
+The pack script checks the 16 SHA-256 values in `pack/dependencies.lock`
+and six ARM64 inputs in [prepare.py](pack/native/prepare.py).
+It uses the AARs for managed classes only. It obtains native files
+from a separate pinned revision, normalizes their filenames and
+repackages the two runtime archives without changing the executables.
+On a populated cache add `-Offline`. Pass `-Python C:\Path\python.exe`
+if you do not use the Windows `py` launcher.
 
-The APK step downloads any missing files from the 16 entries in
-`pack/dependencies.lock` over HTTPS and checks their SHA-256 hashes.
-For later builds, use `& .\pack\Build.ps1 -Unsigned -Offline`. The output
-`pack/RipStream-unsigned.apk` is for verification only. This step skips
-key generation and signing. No separate Android SDK, Android Studio or
-Gradle installation is needed. The Gradle project under `project/`
-is for IDE use. Only the [Windows pack script](pack/README.md) prepares
-the corrected nested FFmpeg runtime and bundles all third-party notices.
+For an unsigned build, inspect `pack/RipStream-unsigned.apk`. You can
+sign your own build with your own Android certificate to install it on
+a separate test device. The Gradle project is for IDE use. Only the
+[pack script](pack/README.md) prepares the verified public runtime
+and the complete notices. Do not distribute a Gradle-generated APK.
+
+## License and corresponding source
+
+The original RipStream Android application code in this directory is
+licensed under [GNU GPL version 3](LICENSE) only. You may redistribute
+it and modified versions, including commercially, under those terms.
+There is no warranty. This grant is specific to Android. Third-party
+works retain their own licenses and attribution notices.
+
+The [0.5.1 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
+offers the exact application source in the tagged repository plus three
+source packages. Download all four to obtain the corresponding source.
+Build recipes and component hashes are documented separately for
+[the media tools and QuickJS-NG](pack/native/MediaSources.md),
+[Python and its libraries](pack/native/PythonSources.md) and
+[the Java, Kotlin and yt-dlp components](pack/native/ManagedSources.md).
+The app displays the license texts in **About RipStream \u2192 Notices**.
 
 ## Run the tests
 
@@ -78,14 +95,14 @@ under `check/`. Tests cover UI, sharing, Takeout imports, cancellation,
 failed batches, replaced documents, record recovery and update checks.
 They do not run the ARM64 media tools. Test conversion and playback on
 real devices with 4 KB and 16 KB pages. The [strict APK check](pack/README.md#native-compatibility)
-passes for the 0.5 development build. The earlier 0.4 APK has
+passes for all 81 native files in 0.5.1. The earlier 0.4 APK has
 five incompatible libraries on 16 KB devices.
 
-## Installing a private test build
+## Installing the public preview
 
-On Android 10+ ARM64, verify the checksum of the signed private APK
-`RipStream-Android-0.5-arm64.apk`. Open it in Files and choose Update over
-0.4 or Install for a new device. Keep Play Protect enabled. If Android
+On Android 10+ ARM64, verify the checksum of the signed APK
+`RipStream-Android-0.5.1-arm64.apk`. Open it in Files and choose Update over
+a matching 0.4 or 0.5 beta or Install for a new device. Keep Play Protect enabled. If Android
 reports a signature conflict, stop and keep the existing installation.
 
 The 0.4 signing certificate SHA-256 is
@@ -133,7 +150,7 @@ to the old handoff. Never share either key or its password in chat.
   byte count and content digest in app-private storage. Recovery runs
   before a new job. It never resumes a source download automatically.
 - The raw yt-dlp resource and native media packages are third-party
-  components. Open **About RipStream → Notices** in the development build
+  components. Open **About RipStream → Notices** in the installed app
   to read the bundled notices offline. See pack\notices\Components.txt
   and the license files for the source copies.
 

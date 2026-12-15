@@ -34,29 +34,34 @@ public class NativePagesTest {
         finally { Files.delete(temp); }
     }
 
-    @Test public void packagedApkHasOnlyTheRebuiltWebpSetAndPassesStrictInspection() throws Exception {
-        Path pack = Path.of("../pack");
-        Path apk = pack.resolve("RipStream-unsigned.apk");
+    @Test public void packagedApkUsesReviewedRuntimesAndPassesStrictInspection() throws Exception {
+        Path apk = Path.of("../pack/RipStream-unsigned.apk");
         NativePages result = NativePages.inspect(apk);
-        assertEquals(256, result.binaries);
+        assertEquals(81, result.binaries);
         assertTrue(result.incompatible.toString(), result.incompatible.isEmpty());
-        Map<String,String> expected = new HashMap<>();
-        for (String row : Files.readAllLines(pack.resolve("webp/libraries.lock"))) {
-            String[] fields = row.split(" ");
-            expected.put("usr/lib/" + fields[2], fields[1]);
-        }
-        assertEquals(5, expected.size());
-        try (ZipFile outer = new ZipFile(apk.toFile());
-             ZipInputStream inner = new ZipInputStream(outer.getInputStream(outer.getEntry("lib/arm64-v8a/libffmpeg.zip.so")))) {
-            assertNotNull(outer.getEntry("assets/ripstream-notices/WebP.txt"));
-            for (ZipEntry item; (item = inner.getNextEntry()) != null;) {
-                String name = item.getName();
-                if (!name.matches("usr/lib/lib(webp[a-z]*|sharpyuv)\\.so")) continue;
-                byte[] sha = java.security.MessageDigest.getInstance("SHA-256").digest(inner.readAllBytes());
-                assertEquals(name, expected.remove(name), HexFormat.of().formatHex(sha));
+        try (ZipFile outer = new ZipFile(apk.toFile())) {
+            for (String n : List.of("NativeAV", "NativePython", "GPL-3.0", "Components"))
+                assertNotNull(outer.getEntry("assets/ripstream-notices/" + n + ".txt"));
+            for (String name : List.of("ffmpeg", "python")) {
+                Set<String> seen = new HashSet<>();
+                try (ZipInputStream inner = new ZipInputStream(outer.getInputStream(
+                        outer.getEntry("lib/arm64-v8a/lib" + name + ".zip.so")))) {
+                    for (ZipEntry item; (item = inner.getNextEntry()) != null;) {
+                        String path = item.getName();
+                        assertTrue(path.startsWith("usr/") && !path.contains(".."));
+                        assertFalse(path.contains("cffi"));
+                        assertTrue(seen.add(path));
+                    }
+                }
+                if (name.equals("python")) {
+                    assertTrue(seen.contains("usr/lib/libpython3.14.so"));
+                    assertTrue(seen.contains("usr/etc/tls/cert.pem"));
+                } else {
+                    assertEquals(8, seen.size());
+                    assertTrue(seen.contains("usr/lib/libavcodec.so"));
+                }
             }
         }
-        assertTrue(expected.toString(), expected.isEmpty());
     }
 
     @Test public void checksEverySegmentInOuterAndNestedBinaries() throws Exception {

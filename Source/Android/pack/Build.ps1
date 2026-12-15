@@ -1,6 +1,7 @@
 param(
     [string]$Project = (Join-Path $PSScriptRoot '..\project'),
     [string]$JavaHome = $env:JAVA_HOME,
+    [string]$Python,
     [switch]$Unsigned,
     [switch]$SignPrivateBeta,
     [switch]$Require16K = $true,
@@ -12,7 +13,7 @@ $pack = $PSScriptRoot
 $deps = Join-Path $pack 'deps'
 $stage = Join-Path $pack ('run-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
 $main = (Resolve-Path -LiteralPath (Join-Path $Project 'app\src\main')).Path
-$out = Join-Path $pack 'RipStream.apk'
+$out = Join-Path $pack 'RipStream-Android-0.5.1-arm64.apk'
 $builtApk = Join-Path $stage 'verified.apk'
 if ($Unsigned) {
     $out = Join-Path $pack 'RipStream-unsigned.apk'
@@ -21,8 +22,6 @@ if ($Unsigned) {
 $manifest = Join-Path $main 'AndroidManifest.xml'
 $yt = Join-Path $main 'res\raw\ytdlp'
 if (!(Test-Path -LiteralPath $manifest)) { throw 'Missing app manifest' }
-. "$pack\webp\WebpFiles.ps1"
-Test-WebPLibraries -Libraries @(Get-WebPLibraries)
 if (!$JavaHome -or !(Test-Path -LiteralPath "$JavaHome\bin\javac.exe")) {
     throw 'Use -JavaHome with the path to a local 64-bit OpenJDK 17 installation.'
 }
@@ -81,10 +80,6 @@ foreach ($row in Get-Content -LiteralPath "$pack\dependencies.lock") {
         & $tar -xf $file -C $lib 'classes.jar'
         if ($LASTEXITCODE) { throw "Could not unpack $name" }
         $runtime += "$lib\classes.jar"
-        if ($artifact -ne 'common') {
-            & $tar -xf $file -C $stage 'jni/arm64-v8a/*'
-            if ($LASTEXITCODE) { throw "Could not unpack $name native libraries" }
-        }
     } elseif ($name -notin 'android.jar','r8.jar','aapt2.jar','apksig.jar') {
         $runtime += $file
     }
@@ -93,11 +88,12 @@ if ((Get-FileHash -LiteralPath $yt -Algorithm SHA256).Hash -ne '64dc23fcd1838b1c
     throw 'Check the yt-dlp raw resource against the 2026.12.12 official release.'
 }
 $resources = Join-Path $main 'res'
-$archiveLibs = "$deps\commons-compress.jar;$deps\commons-io.jar;$deps\commons-codec.jar;$deps\commons-lang3.jar"
-& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp $archiveLibs -d "$stage\signer" "$pack\webp\WebpRuntime.java"
-if ($LASTEXITCODE) { throw 'WebP helper compilation failed' }
-& "$jdk\java.exe" @jvm -cp "$stage\signer;$archiveLibs" WebpRuntime "$pack\webp" "$stage\jni\arm64-v8a\libffmpeg.zip.so"
-if ($LASTEXITCODE) { throw 'WebP replacement or verification failed' }
+# Only use managed classes from the Maven AARs. Native files use a separate
+# pinned source revision with complete build scripts for the ARM64 payload.
+$runtimeArgs = @("$pack\native\prepare.py","$stage\jni\arm64-v8a")
+if ($Offline) { $runtimeArgs += '--offline' }
+if ($Python) { & $Python -B @runtimeArgs } else { & py -3.12 -B @runtimeArgs }
+if ($LASTEXITCODE) { throw 'ARM64 runtime assembly or verification failed' }
 & $tar -xf "$deps\aapt2.jar" -C $stage 'aapt2.exe'
 if ($LASTEXITCODE) { throw 'Could not extract AAPT2' }
 $android = "$deps\android.jar"
@@ -116,8 +112,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','5') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','6') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.1') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link

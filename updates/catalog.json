@@ -17,9 +17,12 @@
       "sha256": "ae0f0f59ff5866221dcdbc2a69db863fc22192f2d80dbf40596ae3cd2bf654a4"
     },
     "android": {
-      "build": 4,
-      "version": "0.4",
-      "tag": "android-0.4"
+      "build": 6,
+      "version": "0.5.1",
+      "tag": "android-0.5.1",
+      "filename": "RipStream-Android-0.5.1-arm64.apk",
+      "bytes": 28647056,
+      "sha256": "56b5ae61a71ef0043624e10f3f371373cc2bdb10cf958ed49c9d10ab28d3f483"
     },
     "extension": {
       "tag": "browser-1.1.1",

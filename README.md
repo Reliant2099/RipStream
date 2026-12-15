@@ -8,13 +8,13 @@ Back up your uploads, drop a Reel into a slideshow, or use the audio from an int
 
 ## Downloads and source
 
-Share the [device picker](https://reliant2099.github.io/RipStream-Site/#downloads) with friends. Download the Windows, Mac, Linux and browser previews without a GitHub account. The Android tab provides a source guide.
+Share the [device picker](https://reliant2099.github.io/RipStream-Site/#downloads) with friends. Download the Windows, Android, Mac, Linux and browser previews without a GitHub account.
 
 | Platform | What you can do |
 | :--- | :--- |
 | **[macOS][macos]**<br>0.2.1&nbsp;·&nbsp;DMG | Export a local recording to M4A or MP4 on macOS 13+ with Apple silicon or Intel. This preview is ad hoc signed and lacks Apple notarization. [Mac setup](Source/macOS/README.md) |
 | **[Windows][windows]**<br>1.6.3 · EXE | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
-| **[Android source](Source/Android/README.md)**<br>0.5 | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. |
+| **[Android][android]**<br>0.5.1 · APK | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. [GPLv3 source and licenses](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) |
 | **[Extension][extension]**<br>1.1.1 · ZIP | Send a link from Brave, Chrome, Edge or Firefox 140+ to an existing installation of RipStream for Windows. |
 | **[Linux][linux]**<br>0.1.0 · DEB | Convert local files to MP3 or MP4 on Ubuntu 24.04 LTS x86-64. |
 
@@ -22,7 +22,7 @@ Before opening a download, [check its SHA-256](https://reliant2099.github.io/Rip
 
 ## Development builds
 
-An Android 0.5 build signed with the matching 0.4 key can update that beta in place. The [Linux 0.1.1 source](Source/Linux/README.md) adds direct public video links using a separate yt-dlp installation. The public Linux 0.1.0 package handles local recordings.
+The Android 0.5.1 APK updates a matching 0.4 or 0.5 installation in place. The [Linux 0.1.1 source](Source/Linux/README.md) adds direct public video links using a separate yt-dlp installation. The public Linux 0.1.0 package handles local recordings.
 
 ## Windows setup
 
@@ -55,7 +55,7 @@ Open the disk image, drag RipStream to **Applications** and eject it. This build
 <details>
 <summary><strong>Android</strong> · Save a video or audio track to your phone</summary>
 
-These steps apply to existing beta installations. The [unsigned build](Source/Android/README.md#first-build-without-a-signing-key) is for verification only. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. Version 0.5 rebuilds five native libraries for 16 KB page alignment. Runtime verification on a 16 KB device is still pending.
+Download the [signed APK][android]. Verify its checksum, open it in Files and tap **Install** or **Update**. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. All 81 native files in 0.5.1 pass static 16 KB alignment checks. Runtime verification on a 16 KB device is still pending.
 
 Share a public video link with RipStream or paste it under **One video**. Choose **Video** or **Audio**, then tap the download button. Find your file in `Downloads/RipStream`. For private uploads, choose **My uploads** and import your own export from YouTube Studio or Google Takeout.
 
@@ -114,6 +114,7 @@ For local development, see the [build and verification instructions](Source/Pack
 
 For the original portable snapshot, see the [archived instructions](HANDOFF.md) and [verification report](Verification/REPORT.md). Some paths and versions in that archive apply only to the original handoff.
 
+[android]: https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-arm64.apk
 [windows]: https://github.com/Reliant2099/RipStream/releases/download/windows-2026.12.15/RipStream-Setup-1.6.3-x64.exe
 [macos]: https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg
 [extension]: https://github.com/Reliant2099/RipStream/releases/download/browser-1.1.0/RipStream-Browser-1.1.0.zip

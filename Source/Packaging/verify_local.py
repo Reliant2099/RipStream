@@ -57,7 +57,7 @@ def main():
     if args.android:
         android = ROOT / "Source/Android"
         page_check = ["-Require16K"] if args.require_16k else []
-        run(*ps, "pack/Build.ps1", "-Unsigned", "-Offline", *page_check, cwd=android, env=ps_env)
+        run(*ps, "pack/Build.ps1", "-Python", sys.executable, "-Unsigned", "-Offline", *page_check, cwd=android, env=ps_env)
         run(*ps, "check/library.ps1", "-Offline", cwd=android, env=ps_env)
         run(*ps, "check/check.ps1", cwd=android, env=ps_env)
         if args.require_16k:

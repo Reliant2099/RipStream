@@ -26,7 +26,7 @@ Open [sample.mp4](Source/Manual/sample.mp4), export an M4A or MP4 under a new na
 | Guide | Where to start |
 | --- | --- |
 | [Windows](Source/Windows/README.md) | Prepare the [four tools](Source/Windows/Components.txt), then run `.\tests\test.ps1 -ToolsPath ..\..\Apps\Windows\tools` from `Source/Windows`. |
-| [Android](Source/Android/README.md) | Use JDK 17 on Windows x64. From `Source/Android` run `.\pack\webp\Rebuild.ps1 -Install` once, then `.\pack\Build.ps1 -Unsigned` followed by `.\check\library.ps1` and `.\check\check.ps1`. |
+| [Android](Source/Android/README.md) | Use JDK 17 and Python 3.12 on Windows x64. From `Source/Android` run `.\pack\Build.ps1 -Unsigned` followed by `.\check\library.ps1` and `.\check\check.ps1`. |
 | [Browser](Source/Browser/README.md) | Run `node Source/Browser/tests/links.cjs` from the root. Check both browser variants and the Windows parsers for link changes. |
 | [Linux](Source/Linux/README.md) | Run the GTK tests under Xvfb on Ubuntu 24.04. |
 | [Manual](Source/Manual/README.md) | From `Source/Manual` run `py -3.12 .\build.py` and `node .\qa.cjs` with Playwright installed. |
