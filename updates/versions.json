@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "windows": { "build": 2, "version": "1.6.0", "tag": "windows-2026.12.14-r2" },
+  "android": null,
+  "macos": null
+}

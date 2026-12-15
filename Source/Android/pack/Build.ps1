@@ -92,8 +92,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','3') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.3') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','4') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.4') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link

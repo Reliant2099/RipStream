@@ -26,6 +26,9 @@ public final class MainActivity extends Activity {
     EditText link;
     TextView paste, action, subtitle, help, hint, review, status;
     TextView uploads, collection, importHint, another;
+    TextView checkUpdates, update;
+    AppUpdates.Source updateSource=AppUpdates::fetch;
+    Thread updateWorker;
     TextView[] sites;
     LinearLayout importBox;
     View addressRow, sourceRow;
@@ -180,7 +183,14 @@ public final class MainActivity extends Activity {
         action=button("",16); action.setOnClickListener(v->startJob());row(action,10,56);
         status=label("",14,GRAY,false);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);row(status,12,-1);
         help=button("About RipStream",13);help.setTextColor(GRAY);surface(help,0,0,8);
-        help.setOnClickListener(v->about());row(help,7,-1);
+        LinearLayout footer=line();
+        help.setOnClickListener(v->about());
+        footer.addView(help,new LinearLayout.LayoutParams(0,-2,1));
+        checkUpdates=button("Check for updates",13);checkUpdates.setTextColor(MINT);surface(checkUpdates,0,0,8);
+        checkUpdates.setOnClickListener(v->checkForUpdates(true));
+        footer.addView(checkUpdates,new LinearLayout.LayoutParams(0,-2,1));
+        update=button("",14);update.setTextColor(MINT);surface(update,0xff203932,0xff386a5c,11);
+        update.setVisibility(View.GONE);row(update,7,-1);row(footer,7,-1);
         setContentView(screen);
         String prior=message;
         if(current!=null) {
@@ -195,6 +205,49 @@ public final class MainActivity extends Activity {
         else if(plan!=null) {batch=true;owned=plan.archive!=null;if(!owned)link.setText(plan.url);message=prior;}
         if(format>=2) audioOption=format-2; else videoOption=format;
         render();
+        checkForUpdates(false);
+    }
+
+    void checkForUpdates(boolean manual) {
+        checkUpdates.setEnabled(false);
+        checkUpdates.setText("Checking…");
+        updateWorker=new Thread(()->{
+            try {
+                long installed=getPackageManager().getPackageInfo(getPackageName(),0).getLongVersionCode();
+                AppUpdates.Release latest=AppUpdates.check(getSharedPreferences("app_updates",MODE_PRIVATE),
+                    updateSource,manual,System.currentTimeMillis());
+                runOnUiThread(()->showUpdate(manual,latest,installed));
+            } catch(Exception e){
+                runOnUiThread(()->showUpdate(manual,null,-1));
+            }
+        },"RipStream update check");
+        updateWorker.start();
+    }
+    void showUpdate(boolean manual,AppUpdates.Release latest,long installed) {
+        if(isFinishing()||isDestroyed())return;
+        checkUpdates.setEnabled(true);
+        checkUpdates.setText("Check for updates");
+        if(installed<0){
+            if(manual)new AlertDialog.Builder(this).setTitle("Couldn’t check for updates")
+                .setMessage("Try again later or view RipStream releases on GitHub.")
+                .setPositiveButton("View releases",(d,i)->openRelease(AppUpdates.RELEASES))
+                .setNegativeButton("Close",null).show();
+            return;
+        }
+        boolean newer=latest!=null && latest.build>installed;
+        update.setVisibility(newer?View.VISIBLE:View.GONE);
+        if(newer){
+            update.setText("Update to "+latest.version+" on GitHub ↗");
+            update.setOnClickListener(v->openRelease(latest.page()));
+        } else if(manual){
+            Toast.makeText(this,latest==null?"No Android build published.":"RipStream is up to date.",Toast.LENGTH_LONG).show();
+        }
+    }
+    void openRelease(String page) {
+        try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(page)));}
+        catch(ActivityNotFoundException|SecurityException e) {
+            Toast.makeText(this,"Open RipStream releases on GitHub in your browser.",Toast.LENGTH_LONG).show();
+        }
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
@@ -402,7 +455,7 @@ public final class MainActivity extends Activity {
         catch(ActivityNotFoundException e){Toast.makeText(this,"In Files, open Downloads → RipStream.",Toast.LENGTH_LONG).show();}
     }
     void about() {
-        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.3")
+        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.4")
             .setMessage("Paste a public or unlisted link, or use My uploads for private recordings you own. Google handles sign-in and sends your selected export to the phone. RipStream reads the files you choose.\n\nRun the same batch again in the same format to skip completed files. Keep free space for source and converted copies. Files in Downloads can be seen outside RipStream.\n\nDownloads contact the selected site and its media servers. RipStream uses yt-dlp, FFmpeg and youtubedl-android. The source package includes component notices.")
             .setPositiveButton("Done",null).show();
     }

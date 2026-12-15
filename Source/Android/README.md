@@ -1,13 +1,28 @@
-# RipStream Android 0.3 for a new Windows PC
+# RipStream Android 0.4 development build
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
 browser profile or account credentials are needed. Google handles sign-in
 for owner exports. The Windows edition is separate.
 
-Version 0.3 keeps the app ID `app.cutroom.phone` for in-place upgrades.
+Version 0.4 (build 4) keeps the app ID `app.cutroom.phone` for in-place upgrades.
 New files go to Downloads/RipStream. Batch resume still recognizes
 unchanged files previously saved by this installation in Downloads/Cutroom.
+
+## Checking for updates
+
+At launch the app checks a public [version file](https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json)
+in the background. A successful check is cached for 24 hours. After a
+failure the app retries on the next launch at least an hour later.
+Tap **Check for updates** beside **About RipStream** to check immediately.
+The request contains no credentials, links, export files or download history.
+
+When a newer Android build is listed, tap **Update to … on GitHub** to
+open its release page. If the feed is unavailable, the manual check offers
+**View releases**. Access to the private repository may require signing in
+on GitHub. The app never downloads or installs an APK automatically.
+Use only an APK signed with the original key and keep the old app installed.
+The check requires a published feed. This source change publishes no files.
 
 ## First build without a signing key
 
@@ -39,9 +54,10 @@ The first command downloads test dependencies from Google Maven and
 Maven Central. It checks the 40 hashes in `check/dependencies.lock`.
 Run it again with `-Offline` to check the local cache without a network
 connection. No Gradle installation is needed.
-The second command runs eight tests offline with Android 15 Robolectric.
-Look for `OK (8 tests)`. The rendered PNGs appear under `check/`. These
-tests cover UI, sharing, Takeout imports, cancellation and repeat batches.
+The second command runs eleven tests offline with Android 15 Robolectric.
+Look for `OK (11 tests)`. The rendered PNGs appear under `check/`. These
+tests cover UI, sharing, Takeout imports, cancellation, repeat batches and
+update checks using local fixtures.
 They do not execute the native ARM64 media tools. Try a short recording
 on a real phone before relying on a batch. Some bundled FFmpeg libraries
 may be incompatible with devices using 16 KB memory pages.
@@ -74,6 +90,9 @@ public debug password and is unsuitable for publishing.
 
 - MainActivity.java handles typed, pasted and shared text, format choice,
   the review checklist and the progress display.
+- AppUpdates.java reads up to 16 KiB from the fixed HTTPS feed, rejects
+  redirects and validates the Android version and release tag. The app
+  compares numeric build codes with the installed package version code.
 - DownloadService.java manages one foreground transfer at a time. Its
   notification hides links and recording titles. Jobs stay in memory.
 - OwnerArchive.java indexes user-selected YouTube Takeout ZIP parts and
@@ -92,7 +111,7 @@ public debug password and is unsuitable for publishing.
 
 ## Handoff changes
 
-The application and resources match the released source. The Windows
+The original handoff shipped Android 0.3. The Windows
 scripts use JAVA_HOME, support unsigned verification and omit
 the unused demo path. The test library lock reflects the Gradle 8.11.1
 resolution of `check/build.gradle`. Generated files, test caches and signing keys

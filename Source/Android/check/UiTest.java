@@ -31,6 +31,76 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,qualifiers="w393dp-h852dp-420dpi")
 public class UiTest {
+    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.5\",\"build\":5,\"tag\":\"android-0.5\"}}";
+    static ActivityController<MainActivity> launch(Intent intent,AppUpdates.Source source) {
+        ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,intent);
+        ctl.get().updateSource=source;
+        return ctl.setup();
+    }
+    static ActivityController<MainActivity> launch(Intent intent) {
+        return launch(intent,()->"{\"schema\":1}");
+    }
+    static void finishUpdate(MainActivity activity) throws Exception {
+        activity.updateWorker.join(5000);
+        assertFalse(activity.updateWorker.isAlive());
+        idle();
+        assertTrue(activity.checkUpdates.isEnabled());
+    }
+    @Test public void checkAndOpenUpdates() throws Exception {
+        Thread main=Thread.currentThread();
+        try(ActivityController<MainActivity> ctl=launch(new Intent(),()->{
+            assertNotSame(main,Thread.currentThread());
+            return NEWER;
+        })){
+            MainActivity a=ctl.get();finishUpdate(a);
+            assertTrue(a.checkUpdates.isShown());
+            assertTrue(a.update.isShown());
+            assertNull(shadowOf(a).getNextStartedActivity());
+            a.update.performClick();
+            Intent link=shadowOf(a).getNextStartedActivity();
+            assertEquals(Intent.ACTION_VIEW,link.getAction());
+            assertEquals("https://github.com/Reliant2099/RipStream/releases/tag/android-0.5",link.getDataString());
+            a.updateSource=()->NEWER.replace(":5",":4").replace("0.5","9.9");
+            a.checkUpdates.performClick();finishUpdate(a);
+            assertFalse(a.update.isShown());
+            a.updateSource=()->{throw new java.io.IOException();};
+            a.checkUpdates.performClick();finishUpdate(a);
+            assertNull(shadowOf(a).getNextStartedActivity());
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            idle();
+            assertEquals(AppUpdates.RELEASES,shadowOf(a).getNextStartedActivity().getDataString());
+        }
+    }
+    @Test public void validatesUpdateFeed() throws Exception {
+        assertNull(AppUpdates.parse("{\"schema\":1,\"android\":null}"));
+        assertNull(AppUpdates.parse("{\"schema\":1}"));
+        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":5",":2147483647")).build);
+        for(String bad:new String[]{"\"5\"","5.0","1e3","-1","0","2147483648","true","null"})
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":5",":"+bad)));
+        for(String bad:new String[]{"android-0..1","android-0.","android-1/a","windows-1","android-1?foo","android-A"})
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace("android-0.5",bad)));
+        for(String bad:new String[]{"0","0.12345","0.5b","0.5.0.1.2","0.５"})
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace("\"0.5\"","\""+bad+"\"")));
+        for(String bad:new String[]{NEWER.replace(":1",":2"),NEWER.replace(":1",":\"1\""),NEWER+"{}",NEWER.replace(":1",":1,\"schema\":1")})
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(bad));
+        assertThrows(java.io.IOException.class,()->AppUpdates.read(new java.io.ByteArrayInputStream(new byte[16385])));
+    }
+    @Test public void throttlesAutomaticChecks() throws Exception {
+        SharedPreferences prefs=org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("cache",0);
+        int[] requests={0};
+        AppUpdates.Source source=()->{requests[0]++;return NEWER;};
+        long hour=3600000L;
+        AppUpdates.check(prefs,source,false,0);
+        assertEquals(5,AppUpdates.check(prefs,source,false,24*hour-1).build);
+        assertEquals(1,requests[0]);
+        AppUpdates.check(prefs,source,false,24*hour);
+        assertEquals(2,requests[0]);
+        assertThrows(java.io.IOException.class,()->AppUpdates.check(prefs,()->"{}",true,24*hour));
+        assertThrows(java.io.IOException.class,()->AppUpdates.check(prefs,source,false,25*hour-1));
+        assertEquals(2,requests[0]);
+        AppUpdates.check(prefs,source,false,25*hour);
+        assertEquals(3,requests[0]);
+    }
     public static class FakeDownloads extends ContentProvider {
         File disk;
         int inserts,deletes,published;
@@ -58,7 +128,7 @@ public class UiTest {
         }
     }
     @Test public void ownerWorkflow() throws Exception {
-        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+        try(ActivityController<MainActivity> ctl=launch(new Intent())){
             MainActivity a=ctl.get();idle();
             a.uploads.performClick();idle();
             assertTrue(a.owned); assertFalse(a.link.isShown());
@@ -110,7 +180,7 @@ public class UiTest {
         }
     }
     @Test public void testPhoneStorage() throws Exception {
-        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+        try(ActivityController<MainActivity> ctl=launch(new Intent())){
             MainActivity a=ctl.get();
             FakeDownloads provider=new FakeDownloads();
             android.content.pm.ProviderInfo info = new android.content.pm.ProviderInfo();
@@ -185,7 +255,7 @@ public class UiTest {
         assertNull(DownloadService.current);
     }
     @Test public void startAndType() throws Exception {
-        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class).setup()){
+        try(ActivityController<MainActivity> ctl=launch(new Intent())){
             MainActivity a=ctl.get();
             idle();
             EditText link=(EditText)field(a,"link");
@@ -231,7 +301,7 @@ public class UiTest {
         testChoicesAndProgress(false);
     }
     private void testChoicesAndProgress(boolean small) throws Exception {
-        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,share(LIST)).setup()) {
+        try(ActivityController<MainActivity> ctl=launch(share(LIST))){
             MainActivity a=ctl.get();
             checkShare(a);
             Method parse=MediaEngine.class.getDeclaredMethod("parsePlan",String.class,String.class);
@@ -284,7 +354,7 @@ public class UiTest {
         }
     }
     @Test public void incomingPlaylist() throws Exception {
-        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,share(LIST)).setup()){
+        try(ActivityController<MainActivity> ctl=launch(share(LIST))){
             checkShare(ctl.get());
             System.out.println("PASS cold playlist share. No download started.");
         }
