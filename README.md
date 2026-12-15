@@ -82,9 +82,9 @@ sudo apt install ./RipStream-Linux-0.1.0-amd64.deb
 
 ## License
 
-The [RipStream Source-Available License](LICENSE) covers the original Windows, macOS, Linux and browser software. You can use it for free, change it privately and contribute improvements. If you share a copy, give recipients the matching source, license and notices for free under the same terms. Identify any changes. You can use RipStream in a paid production, but you cannot sell the covered software, bundle it with a paid product or distribute a closed-source derivative.
+RipStream is free software under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`). This grant covers RipStream’s original code across all platforms, including the browser extensions, build scripts and copies of that code in earlier official releases. Third-party components retain their own licenses and notices. RipStream comes without warranty.
 
-**Android has separate terms.** The [Android 0.5.1 application](https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android) uses [GPL v3 only](https://github.com/Reliant2099/RipStream/blob/android-0.5.1/Source/Android/LICENSE), which allows commercial redistribution under its terms. See the [matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1). Third-party tools and libraries keep their own licenses.
+You may use and change RipStream privately. You may also share or sell copies under GPL v3. When distributing a modified version, mark and date your changes, keep the license and notices, and license the covered work under GPL v3. When distributing binaries, provide the corresponding source as required by the license.
 
 ## Updates and rollback
 
@@ -104,7 +104,11 @@ Find **Check for updates** in the Windows title bar, at the bottom of the Mac wi
 
 ## Build from source
 
-For the code that matches the public downloads, use the [Windows 1.6.4 tag](https://github.com/Reliant2099/RipStream/tree/windows-2026.12.15-r2), [Android 0.5.1 sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) or [browser 1.1.1 tag](https://github.com/Reliant2099/RipStream/tree/browser-1.1.1). The default branch may differ from these previews.
+The default branch may differ from the code used to build a preview. Choose the matching version below.
+
+[Windows 1.6.4](https://github.com/Reliant2099/RipStream/tree/windows-2026.12.15-r2) · [macOS 0.2.1](https://github.com/Reliant2099/RipStream/tree/macos-0.2.1) · [Android 0.5.1 and its source packages](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) · [Browser extension 1.1.1](https://github.com/Reliant2099/RipStream/tree/browser-1.1.1) · [Linux 0.1.0](https://github.com/Reliant2099/RipStream/tree/linux-0.1.0)
+
+For older builds, open the matching [release](https://github.com/Reliant2099/RipStream/releases) and select its source archive. For Android, use the app, managed, media and Python source packages listed with the APK.
 
 Read [AGENTS.md](AGENTS.md) and the matching component guide. For Windows, use the versions and checksums in [Components.txt](Source/Windows/Components.txt) to prepare `Apps\Windows\tools`. Copy [sample.mp4](Source/Manual/sample.mp4) to `Apps\Windows\Sample clip.mp4`.
 

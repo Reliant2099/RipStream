@@ -4,11 +4,11 @@ Have a suggestion or a bug report? [Open an issue](https://github.com/Reliant209
 
 ## How contributions are licensed
 
-You keep ownership of your work. By submitting code, you confirm that you have the right to share it under the terms of the component you are changing.
+You keep ownership of your work. By submitting an original contribution to RipStream, you agree to license it under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`) and confirm you have the right to do so. This applies across all platforms.
 
-- **Windows, macOS, Linux and the browser extension** use the [RipStream Source-Available License](LICENSE). You can keep personal edits private. Shared versions must be free, include the matching source and notices, describe changes and carry the same terms. Selling the covered software or embedding it in a paid product is prohibited.
-- **Android** is separate. The [Android 0.5.1 app](https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android) uses [GPL v3 only](https://github.com/Reliant2099/RipStream/blob/android-0.5.1/Source/Android/LICENSE). Contributions to that app follow those terms, including the right to redistribute commercially.
-- **Third-party code** keeps its own license. Identify the source and license of any new dependency in the pull request and retain its notices. Check compatibility before copying code between components.
+You can keep changes private or redistribute them, including commercially, under GPL v3. When distributing changes, identify and date them, preserve notices and include the license. For downloads, provide the complete corresponding source for each binary, including build scripts and instructions, alongside the download at no additional charge.
+
+Third-party code keeps its own license. Identify the source and license of new dependencies in your pull request, retain their notices and check compatibility with GPL v3.
 
 ## Try it on a Mac
 
