@@ -6,19 +6,18 @@ This repository publishes only the version list to the update feed.
 The separate [public product page](https://reliant2099.github.io/RipStream-Site/)
 lists public downloads, checksums and source guides. See the
 [tester release guide](../Source/Packaging/README.md) before sharing a build.
-If the endpoint is unavailable, mobile
-and Mac users can open GitHub Releases in their browser. Windows can
-also use the pinned GitHub CLI with an existing sign-in to read
-[`updates/versions.json`](versions.json) from this project.
+If a check fails, open the [downloads page](https://reliant2099.github.io/RipStream-Site/#downloads).
+Windows builds with the optional verified GitHub CLI can also read
+[`updates/versions.json`](versions.json) from the default branch as a fallback.
 
-Only a newer build for the running platform shows **Update**. A missing
-or null platform means no installer is available. Malformed entries and
-network errors produce a retry option. No check starts a download or
-installation. The apps construct release links on
-`https://github.com/Reliant2099/RipStream/releases/tag/` themselves.
+The app only offers an update when the build number for its platform increases.
+It opens the device page or matching GitHub release when you choose to update.
+Installation is manual. If an older Windows build keeps showing **Retry update check**,
+install the [1.6.4 preview](https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r2) once.
 
-Windows and Android are currently source-only on GitHub. Older entries can
-refer to test builds whose download links are now unavailable.
+The separate Windows shortcut reads the same public feed. It downloads only
+the matching installer from the named GitHub release, including a published
+preview. It verifies the SHA-256 digest and never runs the file.
 
 ## Publishing a future version
 

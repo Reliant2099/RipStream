@@ -20,8 +20,10 @@ The request contains no credentials, links, export files or download history.
 
 When a newer Android build is listed, tap **Update to … on GitHub** to
 open its release page. If the feed is unavailable, the manual check offers
-**View releases**. The public repository currently offers Android source only.
-Older links to the APK may return 404. The app never downloads or installs an APK automatically.
+**View releases**. The [public Android 0.5.1 preview](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
+includes a signed APK and matching sources. Check its [checksum](https://reliant2099.github.io/RipStream-Site/#android),
+then open the APK and tap **Update** over a matching 0.4 or 0.5 installation.
+The app never downloads or installs an APK automatically.
 Future updates must use the same certificate as the installed beta.
 Keep the app installed to preserve its settings and batch history.
 
