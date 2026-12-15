@@ -4,12 +4,45 @@ The two Manifest V3 folders are editable, ready-to-load extensions for
 RipStream 1.6 on Windows. There is no bundler or compilation step.
 `Brave` also supports Chrome and Edge. `Firefox` has a separate manifest
 for Firefox 140 and later. The icon PNGs are required at runtime.
-`Apps\Browser` holds the supplied copies. Work in `Source\Browser`
-to avoid changing the original release.
+
+## Install or update
+
+Download `RipStream-Browser-1.1.0.zip` from the private
+[GitHub releases](https://github.com/Reliant2099/RipStream/releases).
+You can also load either folder directly from this checkout.
+
+1. Extract the ZIP to a folder you can keep. Install RipStream 1.6 or
+   later for Windows separately. Open RipStream.exe, press F1 and enable
+   browser links for your Windows account. This registers cutroom://.
+2. For Brave, Chrome or Edge, open brave://extensions, chrome://extensions
+   or edge://extensions respectively. Enable Developer mode. Choose
+   Load unpacked and select the Brave folder containing manifest.json.
+3. For Firefox 140 or newer, open about:debugging#/runtime/this-firefox,
+   choose Load Temporary Add-on and select Firefox/manifest.json.
+   Repeat after restarting Firefox. The extension is unsigned.
+4. On a supported video page or public YouTube playlist or channel, open
+   the extension. Choose the video or playlist if both appear. Click
+   Open in RipStream and confirm the browser prompt. Review the selection
+   in Windows. If the app stays closed, use Copy link and paste it there.
+   Save only media you have permission to use.
+
+Privacy
+
+Opening the popup reads the active tab's title and URL. Firefox declares
+browsing activity for this handoff. Open in RipStream sends the chosen
+URL and mode to the Windows app. Copy link writes the URL to the clipboard.
+The extension does not transfer cookies or sign-in sessions.
+
+Upgrades
+
+Extract each new version separately. Remove the old unpacked or temporary
+extension from the browser and load the new folder as above. If moving
+the Windows app, disable browser links with F1 in the old copy first.
+Enable them with F1 in the new copy. Only one copy handles links at a time.
 
 ## Check the source offline
 
-Start PowerShell in the extracted handoff root. The core tests need only
+Start PowerShell in the repository root. The core tests need only
 Node.js. They were tested with Node 24.
 
 ~~~powershell
@@ -23,13 +56,17 @@ requests and requires no npm packages, browser, sign-in or Windows
 registration. The [Windows tests](../Windows/README.md) cover how
 the desktop app handles those arguments.
 
+After the tests pass, run `py -3.12 .\package.py` from `Source\Browser`.
+It writes a versioned ZIP at the repository root using the two runtime
+folders and these installation instructions. It refuses to overwrite a ZIP.
+
 ## Edit and load the extension
 
 1. Change links.js for URL selection and normalization. Change popup.html,
    popup.css and popup.js for the visible popup. Keep these four files in
    sync between Brave and Firefox. Their manifests differ by design.
 2. Test your changes using the offline command above. For a manual check,
-   follow [the setup guide](../../Apps/Browser/Setup.txt) and select the
+   follow [the setup guide](#install-or-update) and select the
    folder under `Source\Browser` you edited. Reload the unpacked extension
    after edits. Firefox loads this unsigned extension temporarily.
 3. To connect a local desktop build, launch the intended RipStream.exe and

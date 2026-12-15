@@ -1,0 +1,62 @@
+#ripstream {
+    background: #14171c;
+    color: #f5f7fa;
+    font-size: 14px;
+}
+#ripstream label { color: inherit; }
+#ripstream .brand { font-size: 32px; font-weight: 800; }
+#ripstream .heading { font-size: 15px; font-weight: 600; }
+#ripstream .codec { font-size: 20px; font-weight: 700; }
+#ripstream .muted { color: #b7c3ce; font-size: 13px; }
+#ripstream .error { color: #ffacaa; }
+#ripstream .field {
+    background: #1e222a;
+    border: 1px solid #3b4250;
+    border-radius: 9px;
+    padding: 5px 5px 5px 14px;
+}
+#ripstream button {
+    background: #323a47;
+    color: #f5f7fa;
+    text-shadow: none;
+    box-shadow: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+#ripstream button:hover { background: #444f60; }
+#ripstream button:disabled { opacity: 0.65; }
+#ripstream .format {
+    background: #1e222a;
+    border: 1px solid #3b424e;
+    border-radius: 12px;
+    padding: 14px;
+    font-weight: 400;
+}
+#ripstream .format:hover { border-color: #7c889b; }
+#ripstream .format:checked { background: #1b302c; border-color: #79f2c2; }
+#ripstream .mp4, #ripstream .mp3 {
+    color: #79f2c2;
+    background: #24453f;
+    border-radius: 10px;
+    padding: 10px;
+}
+#ripstream .mp3 { color: #c6baff; background: #343148; }
+#ripstream .primary {
+    background: #79f2c2;
+    color: #0c2821;
+    font-size: 17px;
+    font-weight: 700;
+    min-height: 34px;
+}
+#ripstream .primary:hover { background: #a0fada; }
+#ripstream .reveal { color: #79f2c2; padding: 4px 10px; }
+#ripstream button:focus { border-color: #ffffff; }
+#ripstream progressbar trough, #ripstream progressbar progress {
+    border: none;
+    min-height: 5px;
+    border-radius: 3px;
+    background: #323b44;
+}
+#ripstream progressbar progress { background: #79f2c2; }

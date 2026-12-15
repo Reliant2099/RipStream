@@ -10,6 +10,7 @@
 /Verification/*.png
 *.zip
 *.dmg
+*.deb
 .ripstream-*.part
 *.apk
 *.aab
