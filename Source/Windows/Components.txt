@@ -1,8 +1,9 @@
 RipStream 1.6.5  |  Windows x64 components
 
 RipStream uses the Windows .NET Framework and runs the following unmodified
-tools as separate processes. The optional one-time sign-in uses an installed
-copy of Firefox. No additional browser is required for signed-out conversions.
+tools as separate processes. Optional one-time sign-in uses Firefox, Brave
+or Chrome after confirmation. Separate Firefox needs Firefox installed.
+No additional browser is required for signed-out conversions.
 
 yt-dlp.exe — release 2026.12.12, Windows x64
 https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12

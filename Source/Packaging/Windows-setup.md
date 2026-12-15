@@ -6,8 +6,17 @@ Use **Download EXE** on the [Windows tab](https://reliant2099.github.io/RipStrea
 
 1. Use Windows 10 or 11 x64 with .NET Framework 4.8 and about 1 GB free during setup. Close RipStream. Keep any older portable folder for rollback.
 2. Run Setup. Optional desktop and sample shortcuts start unchecked on a fresh installation. An upgrade remembers your choices. Review the destination and media tools. Choose **Install** to download the tools directly from their publishers on GitHub. The three downloads total about 188 MB. Cancelling at the review page leaves everything unchanged.
-3. Open **RipStream** from Start. Choose **Local file** and try the five-second sample in the installation's Samples folder. Use **F1** to connect an existing browser extension. **Watch now** opens your browser on a fresh installation.
-4. To repair, close the app and rerun the installer. It can reuse a complete matching tool set offline. Setup replaces all four programs with the verified versions if any are missing or changed. Keep customized copies separately before repair. Use Windows Settings to uninstall. Keep saved media, `%LOCALAPPDATA%\Cutroom` and each output folder's `.cutroom-batch-v1.tsv` if you want to resume work later.
+3. Open **RipStream** from Start. The **RipStream user manual** shortcut opens the offline guide. To connect a [browser extension](../Browser/README.md#install-or-update), press **F1** in the app and choose **Enable browser links**. If you used a portable copy, choose **Switch browser links…** and check both paths before confirming.
+
+## Try a five-second conversion
+
+1. Choose **From file** and click **Browse…**. Paste `%LOCALAPPDATA%\Programs\RipStream\Samples\Sample clip.mp4` into the file picker and click **Open**. If you selected the sample shortcut during setup, **RipStream samples** in Start opens the same folder.
+2. Choose **MP3**, check **Save to** and click **Convert to MP3**. Choose **Show file** and play the five-second tone in File Explorer.
+3. To try a video link, choose **From link** and paste an address you have permission to save. Choose **MP4** and click **Download MP4**. For YouTube, **Watch now** opens the video in your browser.
+
+## Repair or uninstall
+
+To repair, close the app and rerun the installer. It can reuse a complete matching tool set offline. Setup replaces all four programs with the verified versions if any are missing or changed. Keep customized copies separately before repair. Use Windows Settings to uninstall. Keep saved media, `%LOCALAPPDATA%\Cutroom` and each output folder's `.cutroom-batch-v1.tsv` if you want to resume work later.
 
 GitHub and its file servers receive ordinary download requests. Setup verifies the two ZIPs and the standalone downloader before installation, then checks each program's SHA-256. If verification fails, stop and check the release page for an updated installer. Do not use an unverified file.
 

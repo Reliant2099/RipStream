@@ -1,5 +1,7 @@
 # RipStream for Jellyfin
 
+> **Separate server project.** These instructions apply only to the Docker worker in this source tree. For on-demand backups on Windows and Android, see the [current manual](https://reliant2099.github.io/RipStream-Site/manual.html#batch) and [download page](https://reliant2099.github.io/RipStream-Site/#downloads).
+
 RipStream checks the YouTube channels you choose and saves completed videos in a folder Jellyfin can read. It runs as a single Docker Compose service. There is no plugin to install, public port to expose or Jellyfin account to connect for ordinary subscriptions.
 
 The default check runs every 30 minutes. The first check records existing videos and downloads **only future uploads** unless you select recent uploads in the editor. Watch Once cleanup starts off. Use this for recordings you own or have permission to save.

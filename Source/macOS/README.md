@@ -1,37 +1,54 @@
 # RipStream for Mac · early test build
 
-The native Mac app converts a local recording to M4A audio or MP4 video with
-Apple's AVFoundation. Use **Choose File**, pick a format and choose **Export**.
-Save to a new name. **Show in Finder** reveals the result. Canceling an export
-removes the temporary file. The app menu links to GitHub releases.
-
-Version 0.2.1 (build 3) targets macOS 13 and later on Intel and Apple silicon.
-It has no web media retrieval, MP3 encoding, playlist features or browser
-extension integration. Supported input formats depend on macOS.
+Convert a local recording to M4A audio or MP4 video on **macOS 13 or
+newer** with Apple silicon or Intel. The **0.2.1 preview (build 3)** uses
+Apple’s AVFoundation. Web links, MP3 export, playlists and the browser
+extension are unavailable on Mac.
 
 ## Install the public Mac preview
 
 1. Download the [universal DMG for macOS 13 or newer](https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg).
-   The [0.2.1 release notes](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1) list the checksum and tested hardware.
-2. Verify the SHA-256 against the release notes. Open the disk image, drag
-   RipStream to Applications, then eject the image. To keep the previous test
-   copy, move it to a separate folder before installing.
-3. Launch RipStream from Applications. This personal build uses an ad hoc
+   Find the checksum in the [0.2.1 release notes](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1).
+2. In Terminal, run `shasum -a 256 RipStream-macOS-0.2.1-universal.dmg`
+   in the download folder. If the SHA-256 matches the release notes, open
+   the disk image, drag RipStream to Applications, then eject the image.
+   To keep the previous test copy, move it to a separate folder before installing.
+3. Launch RipStream from Applications. This preview uses an ad hoc
    signature with no Apple Developer ID or notarization. macOS may block it.
    See [Apple's guidance on opening apps safely](https://support.apple.com/en-us/102445).
    Do not proceed if its origin or integrity is uncertain.
 
+## Export a recording
+
+1. Click **Choose File…** or press **⌘O**. Select a local recording
+   you have permission to convert. Try the [sample clip](../Manual/sample.mp4)
+   to check both formats.
+2. Under **Export as**, choose **M4A audio** for an audio track or
+   **MP4 video** for a video track. Click **Export…** and save to a
+   new filename. RipStream keeps the original and rejects existing names.
+3. After **Export complete**, click **Show in Finder** to locate the copy.
+   During an export, **Cancel** removes the temporary file.
+
+If a track is missing, choose a recording that contains the requested
+audio or video. If AVFoundation cannot convert the file, try a self-contained
+local recording in a format supported by your Mac. Keep the suggested
+`.m4a` or `.mp4` extension when renaming the output.
+
 ## Updates
 
-At launch the app checks the public RipStream-Updates version file on GitHub
-without signing in. It remembers each attempt for 24 hours, even if offline.
-Use **Check for updates** to retry anytime. **Update** opens the newer Mac
-release in your browser. If the check fails, **View releases** opens the list.
-Download and install the app manually. The check sends no media or filenames.
+At launch, RipStream checks the public version file on GitHub without
+sending media or filenames. It remembers each attempt for 24 hours,
+including failed checks. Choose **Check for updates** at the bottom
+of the window to retry immediately.
+
+**Update** opens the newer Mac release in your browser. If the check fails,
+choose **View releases** or use **View releases on GitHub…** in the app
+menu. Verify the checksum before installing any update manually.
 
 ## Run on a Mac
 
-Open Terminal in this folder on a Mac with Xcode 15 or newer selected.
+Use this checkout or the [0.2.1 source](https://github.com/Reliant2099/RipStream/tree/macos-0.2.1/Source/macOS).
+Open Terminal in `Source/macOS` on a Mac with Xcode 15 or newer selected.
 
 ```sh
 swift test
@@ -54,8 +71,9 @@ folder. The hosted Mac also starts the installed copy as a smoke test.
 The [Mac test build](https://github.com/Reliant2099/RipStream/actions/workflows/macos.yml)
 can also be started manually from GitHub Actions or by pushing a dedicated
 `mac-test-*` tag. Ordinary commits and Windows release tags do not trigger it.
-Check the account's included compute usage first. The workflow has read-only access to code, uses no
-developer credentials, and retains a test artifact for three days.
+Check the account’s included compute usage first. The workflow has
+read-only access to code, uses no developer credentials and retains
+a test artifact for three days.
 It does not publish a release. Apple Developer ID signing, notarization and
 physical testing are still needed before wider distribution. Gatekeeper may
 block a downloaded test app. The hosted launch check does not simulate

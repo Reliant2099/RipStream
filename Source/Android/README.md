@@ -1,14 +1,93 @@
-# RipStream Android 0.4
+# RipStream for Android
 
-A standalone Java application for Android 10 and newer on ARM64.
-Open the project folder for the app source. No PC service, API key,
-browser profile or account credentials are needed. Google handles sign-in
-for owner exports. The Windows edition is separate.
+Use the **signed 0.5.2 APK (build 7)** on your phone.
+This branch contains the [archived 0.4 source](#archived-android-04-source).
+For the newer code, open the [current Android source](https://github.com/Reliant2099/RipStream/tree/codex/ripstream-source-preview/Source/Android).
 
-Version 0.4 (build 4) keeps the app ID `app.cutroom.phone` and starts a
-new signing identity for fresh installs. It cannot upgrade the original 0.3 APK.
-New files go to Downloads/RipStream. Batch resume still recognizes
-unchanged files previously saved by this installation in Downloads/Cutroom.
+Save a public video or audio track on **Android 10 or newer, ARM64**.
+RipStream runs on your phone and downloads links while signed out.
+For private YouTube uploads, [import files you exported](#import-your-own-youtube-uploads).
+
+[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
+
+## Installing the public preview
+
+1. Compare the SHA-256 of `RipStream-Android-0.5.2-arm64.apk` with the
+   [published checksum](https://reliant2099.github.io/RipStream-Site/#checksums).
+   Stop if they differ. Keep Play Protect enabled.
+2. Open the signed APK in Files. Tap **Install** for a new installation or
+   **Update** over a matching 0.4 or 0.5 build to keep your batch history.
+3. If Android reports a signature conflict, keep the existing app installed.
+   Version 0.3 used a different signing key and cannot update in place.
+   The unsigned APK from a local build is for verification only.
+
+## Sharing a video on Android
+
+1. Open a public video you have permission to save. Tap **Share** and
+   choose **RipStream** if Android offers it. If no link comes through,
+   choose **Copy link** on the video and tap **Paste** in RipStream.
+2. Check the link under **One video**. Choose **Video** or **Audio**.
+   Keep **Best available** to copy the selected streams without re-encoding, or choose
+   **MP4 for editing** or **MP3 · 320 kbps** for a specific format.
+3. Tap **Download video** or **Download audio track**. Sharing alone never
+   starts a download. Tap **Open downloads** to find the result in `Downloads/RipStream`.
+
+After a successful single download, 0.5.2 clears the link, brings back **Paste**
+and keeps the result visible. A stopped or failed download keeps the link for retry.
+Wait for the current transfer to finish before sharing another video.
+
+### When RipStream asks for a direct video link
+
+Stay in **One video** for Reels. Older versions may say “Paste a direct
+video link or choose channel and playlist mode.” **Channel or playlist**
+is for YouTube collections.
+
+In 0.5.2, a tip under the field explains recognized share, chat and feed
+links. **Download** stays disabled until you replace the flagged link.
+Tap **Paste** beside the link. If **Paste** is hidden, clear the field first.
+
+| What you see | Where to get the video link |
+| --- | --- |
+| **Facebook** · `facebook.com/share/r/…` | Facebook’s **Share → Copy link** in Brave can give you a short link. Open the Reel on its own page in Brave. Once it loads, copy the URL from **Brave’s address bar** or use **Brave’s Share menu**. Look for `facebook.com/reel/` followed by digits. |
+| **Instagram** · `instagram.com/direct/t/…` | This address opens a conversation. Open the Reel in the chat, then use the Reel’s **Share** or **⋯** menu and choose **Copy link**. In Brave, look for **Share to → Copy link**. A Reel address looks like `instagram.com/reel/…`. Keep chat links private. |
+| **Instagram** · `instagram.com/reels/` with no code | This opens the feed. Choose one Reel and copy its link from the Reel’s menu. |
+| **Other short links** · `fb.watch/…`, `instagram.com/share/…`, `vm.tiktok.com/…`, `vt.tiktok.com/…` or `tiktok.com/t/…` | Open the link in a browser. If it takes you to an individual public video, copy the full address after the page loads. |
+
+If the link is accepted but the download fails, check whether the video
+plays while signed out and whether there’s room for both the temporary
+and finished files. A site can still restrict downloads.
+
+## Save a public YouTube collection
+
+1. Choose **Channel or playlist**, paste a public YouTube channel or
+   playlist link and tap **Preview recordings**.
+2. Tap **Review titles** to change the selection, then **Apply**.
+3. Choose a format and check the number of items on the download button
+   before tapping it.
+
+This mode supports public YouTube collections only. The preview skips
+duplicate IDs, private videos and live or upcoming streams. For lists
+over 10,000 entries, use smaller playlists.
+
+## Import your own YouTube uploads
+
+1. Tap **Sign in · My uploads**. Use **YouTube Studio** to save a recording
+   or **Google Takeout** to export videos, video metadata and playlists as
+   ZIP files. Google handles sign-in.
+2. In RipStream, tap **Choose ZIPs or videos** and select the recording
+   or all ZIP parts together. Check **Review titles** and tap **Apply**.
+3. Choose **Video → Original file** for an unchanged copy, or choose a
+   conversion format, then tap the save button. **Back to links** returns
+   to public downloads.
+
+A playlist CSV contains references. Include the actual recordings and
+metadata in the export. A private video URL alone cannot grant access.
+
+## Batch recovery
+
+- After a successful batch the link and selection stay in place. If a batch finishes with errors, review the failed titles that remain selected and retry. A stopped job or a connection failure can leave the original selection in place. Retry in the same format to skip unchanged files previously saved by this installation in `Downloads/RipStream` or the older `Downloads/Cutroom` folder.
+- After an interruption, choose the files or link again. Before the next job, RipStream checks the last save, removes its own incomplete copy or verifies the published bytes and repairs batch history. It keeps no permanent permission to the source documents.
+- For individually selected files, RipStream reads each selected recording into temporary storage and checks its SHA-256 digest. This detects replacements even if the filename and length stay the same. Allow space for this check. For older 0.4 entries, original copies can be verified byte for byte. A converted recording from that version may be saved once more because its source digest is unknown.
 
 ## Checking for updates
 
@@ -18,16 +97,33 @@ failure the app retries on the next launch at least an hour later.
 Tap **Check for updates** beside **About RipStream** to check immediately.
 The request contains no credentials, links, export files or download history.
 
-When a newer Android build is listed, tap **Update to … on GitHub** to
-open its release page. If the feed is unavailable, the manual check offers
-**View releases**. The [public Android 0.5.1 preview](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
-includes a signed APK and matching sources. Check its [checksum](https://reliant2099.github.io/RipStream-Site/#android),
-then open the APK and tap **Update** over a matching 0.4 or 0.5 installation.
+When a newer Android build is listed, tap **Update to …** to
+open the Android tab on the RipStream download page. If the feed is unavailable,
+the manual check offers **View downloads**. Check the version and hash there.
 The app never downloads or installs an APK automatically.
-Future updates must use the same certificate as the installed beta.
-Keep the app installed to preserve its settings and batch history.
 
-## First build without a signing key
+The archived 0.4 app shows **Update to … on GitHub** and **View releases**
+for these actions.
+
+## License and corresponding source
+
+For the signed 0.5.2 APK, use the [0.5.2 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2).
+Download the tagged application source and the managed, media and Python
+source packages. Find the component notices in **About RipStream → Notices**.
+See the [project license](../../README.md#license) for RipStream’s code.
+
+<a id="ripstream-android-04"></a>
+
+## Archived Android 0.4 source
+
+Everything below applies to the files in this directory, which build
+**0.4 (build 4)** with app ID `app.cutroom.phone`. For the newer build,
+use the [current Android source and build guide](https://github.com/Reliant2099/RipStream/tree/codex/ripstream-source-preview/Source/Android).
+The 0.4 package includes FFmpeg libraries with 4 KB alignment that can
+fail on a 16 KB device. All 81 native files in 0.5.2 passed static 16 KB
+checks. Testing on a 16 KB device remains open.
+
+### First build without a signing key
 
 Use 64-bit Windows, PowerShell, OpenJDK 17 and the Windows curl.exe and
 tar.exe tools. Set JAVA_HOME to the JDK directory. Open PowerShell in
@@ -44,9 +140,9 @@ After that, use `& .\pack\Build.ps1 -Unsigned -Offline`. The output
 key generation and signing. No Android SDK, Android Studio or Gradle
 installation is needed for this build. The Gradle project under
 `project/` is included for IDE use. The Windows pack script is the
-reference build. See `pack/README.md` for troubleshooting.
+reference build. See the [0.4 packaging guide](pack/README.md) for troubleshooting.
 
-## Run the tests
+### Run the tests
 
 Run the unsigned build first, then run the following in this folder.
 
@@ -62,15 +158,16 @@ Look for `OK (11 tests)`. The rendered PNGs appear under `check/`. These
 tests cover UI, sharing, Takeout imports, cancellation, repeat batches and
 update checks using local fixtures.
 They do not execute the native ARM64 media tools. Try a short recording
-on a real phone before relying on a batch. Some bundled FFmpeg libraries
-may be incompatible with devices using 16 KB memory pages.
+on a real phone before relying on a batch.
 
-## Installing a private test build
+### Installing a private test build
 
-If you already have the signed 0.4 beta on a fresh Android 10+ ARM64
-device, verify its origin and checksum, then open it in Files and choose
-Install. Keep Play Protect enabled. If Android
-reports a signature conflict, stop and keep the existing installation.
+Use a separate test device for an archived signed build. Check its
+origin and checksum, open it in Files and choose **Install**. Keep Play
+Protect enabled. If Android reports a signature conflict, keep the existing
+app installed. For normal use, [install the public preview](#installing-the-public-preview).
+
+### Signing release candidates
 
 The 0.4 signing certificate SHA-256 is
 `e0d96d026a9ad24ff987b30f477d4dc98ec6d0ec71d3eb301ce8ba966d5e116d`.
@@ -81,9 +178,8 @@ account intact. Before migrating or resetting the PC, arrange an encrypted,
 recoverable offline key backup. A copy of the protected password alone
 cannot be decrypted under an unrelated account.
 
-For the next private beta, increase versionCode in both AndroidManifest.xml
-and the Gradle file and update versionName and About. After unsigned checks
-and tests, use the same Windows user to run
+For an authorized private test of the archived 0.4 source, run the unsigned
+checks first. From the original Windows account, run
 
     & .\pack\Build.ps1 -SignPrivateBeta -Offline
 
@@ -92,7 +188,7 @@ component notices before copying `pack/RipStream.apk`. It never generates
 a replacement key. The 0.3 signing identity is separate and only relevant
 to the old handoff. Never share either key or its password in chat.
 
-## Source
+### Source
 
 - MainActivity.java handles typed, pasted and shared text, format choice,
   the review checklist and the progress display.
@@ -113,9 +209,9 @@ to the old handoff. Never share either key or its password in chat.
   during the copy and removes canceled rows. A local preference maps
   completed batch IDs and formats to the file URI, name, size and date.
 - The raw yt-dlp resource and native media packages are third-party
-  components. See pack\notices\Components.txt and the license files.
+  components. See [Components.txt](pack/notices/Components.txt) and the license files.
 
-## Handoff changes
+### Handoff changes
 
 The original handoff shipped Android 0.3. The Windows
 scripts use JAVA_HOME, support unsigned verification and omit
@@ -123,4 +219,3 @@ the unused demo path. The test library lock reflects the Gradle 8.11.1
 resolution of `check/build.gradle`. Generated files, test caches and signing keys
 are excluded from the handoff. The licensed raw yt-dlp zipapp remains
 in `project/app/src/main/res/raw/ytdlp` because the app requires it.
-

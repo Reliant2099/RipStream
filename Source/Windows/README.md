@@ -17,26 +17,26 @@ Setup installs for your account and downloads up to 188 MB of verified tools
 from their publishers on GitHub. In Start, open **RipStream** to use the app
 or **RipStream user manual** to read the offline guide.
 
-The title bar checks GitHub for Windows updates when RipStream starts.
-The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v2.json`.
-After a failed check it retries on the next launch after an hour. Choose
-**Check for updates** or **Retry update check** to check immediately.
-**View update** opens the Windows tab of the [download page](https://reliant2099.github.io/RipStream-Site/#windows).
-Version 1.6.5 is build 7. It clears completed download links and keeps
-failed or canceled links available for retry.
+Version 1.6.5 (build 7) clears the link after a successful download.
+If you cancel or a download fails, the link stays available for retry.
 
-If an older build shows **Retry update check**, download the current installer from the Windows tab. Close RipStream before installing. A manual check bypasses the cache.
+RipStream checks GitHub for Windows updates at launch. It caches the
+version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v2.json`. After a
+failed check it retries on the next launch after an hour. Choose **Check
+for updates** or **Retry update check** in the title bar to bypass the cache.
+**View update** opens the Windows tab of the [download page](https://reliant2099.github.io/RipStream-Site/#windows).
+If the check keeps failing, go directly to that tab. Close RipStream
+before running the verified installer.
 
 To verify a completed build against the live public feed, run
 `.\tests\verify_update.ps1 -AppPath PATH_TO_VERIFIED_EXE` with the
 matching inventory beside the EXE. This optional check needs internet
 access and does not need GitHub sign-in.
 
-The previous r3 kit includes the portable GitHub CLI 2.107.0 in `Optional`,
-with its license. If the shared index cannot be reached, the Windows
-app verifies the CLI binary's SHA-256 and runs a fixed read-only GitHub API
-request using the computer's existing GitHub CLI sign-in. It never starts
-a sign-in flow. Omitting `Optional/gh.exe` disables this fallback.
+Older portable kits may include GitHub CLI 2.107.0 in `Optional`.
+If the public feed is unavailable, RipStream checks that copy’s SHA-256
+before making a read-only request with an existing GitHub CLI sign-in.
+The public installer omits `Optional/gh.exe`, so this fallback is disabled.
 
 From the checkout root, double-click **Check for Windows updates.cmd**.
 It downloads the Windows installer listed in the public feed and verifies the size and SHA-256 against the matching GitHub release. It leaves existing files alone and never launches the installer. To check without downloading, run `./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
@@ -86,15 +86,14 @@ For a test-only pass without copying tools, use the following command from
 ## Offline test coverage
 
 - The core suites create synthetic recordings under `obj\tests` and exercise
-  naming, link validation,
-  queue selection, cancellation, repeat downloads, session boundaries,
+  naming, link validation, queue selection, cancellation, repeat downloads, session boundaries,
   container copying and FFmpeg encoding. The sign-in tests use synthetic
   data. They never launch Firefox or use saved browser profiles. RegistrationTests
   uses an in-memory registry to exercise fresh registration, a moved or missing
   app, rollback, cancellation, write failures and unrelated handlers.
 - The optional UI suite runs against the newly built executable. It opens
   invisible WPF windows with isolated fixtures under `obj\ui`. QueueView
-  checks the dark rows, scrolling and disabled selection during transfers.
+  checks link clearing, scrolling and disabled selection during transfers.
   HandoffView checks valid and malformed browser arguments, hidden Paste
   buttons and the absence of automatic downloads. Both tests use the
   Windows desktop session and leave browser registration unchanged.
@@ -115,20 +114,33 @@ copy before testing live browser links.
 
 ## Online video
 
-RipStream accepts one video post from YouTube, Facebook, Instagram, TikTok,
-X or Vimeo. Detection runs locally as you type. After you click Download,
-the app resolves short links on the same service and calls the appropriate
-yt-dlp extractor. Each job requests the first video entry. Normal conversions
-run signed out. Sites can restrict access or change their link formats.
-A recognized link does not guarantee an available file.
+1. Open a video on YouTube, Facebook, Instagram, TikTok, X or Vimeo.
+   Copy its link. For a post with several videos, RipStream requests the first.
+2. Choose **From link** and click **Paste**. To replace an existing link,
+   press **Ctrl+L**, then **Ctrl+V**. The site name means RipStream recognizes
+   the address. It checks access when you start.
+3. For video, choose **MP4** and a resolution. For audio only, choose
+   **MP3** and a bitrate. To keep part of the recording, turn on **Trim clip**
+   and enter **Start** and **End** times. RipStream downloads the full video
+   before trimming.
+4. Check **Save to**, then choose **Download MP4** or **Download MP3**.
+   Once the file is saved, the link clears for your next paste. Choose
+   **Show file** to select the result in File Explorer.
+
+**If a link fails**, open the individual video in your browser and copy
+its full address. A feed, profile or chat link may leave out the video ID.
+For Instagram, try the Reel’s **Copy link** command. RipStream resolves
+supported short links on the same service and downloads signed out by
+default. If you can access the video only with your account, see
+[One-time sign-in](#one-time-sign-in). Sites may still restrict downloads.
 
 ## Browser links
 
-F1 offers per-user registration of the cutroom URI scheme. The browser
-extension supplies one URL and the requested mode. The desktop app validates
-the mode and rebuilds the HTTPS URL using its supported single-video and
-collection parsers. Incoming links can populate a field or open the batch
-page. They cannot start downloads, choose files or grant account access.
+The [browser extension](../Browser/README.md#install-or-update) can send
+one video or a collection from Brave, Chrome, Edge or Firefox to the
+Windows app. It sends a link and a mode through `cutroom://`. RipStream
+checks both and opens the matching page for review. You choose when to
+sign in, preview or download.
 
 For a fresh installation, press **F1** and choose **Enable browser links**.
 After an upgrade or move, close the previous copy and press **F1** in the
@@ -137,17 +149,18 @@ and confirm. This works even if the old folder is gone. To roll back to
 a version without the switch button, disable browser links in the current
 copy first, then enable them in the older version.
 
-RipStream leaves other applications’ registrations and unrecognized
-settings alone. If browser links are unavailable, use **Copy link** in
-the extension and paste the link into RipStream.
+If RipStream is busy or you already have a link in the field, look for
+**Open browser link →** in the title bar. Finish the current job, then
+click it to open the incoming link. If browser links are unavailable, use
+**Copy link** in the extension and paste it into RipStream.
 
 ## Watch now
 
-Paste a YouTube video URL and click **Watch now**. When installed,
-the optional player opens YouTube's own watch page
-in a private WebView2 window. **Open on YouTube** is available for restricted
-videos, sign-in or playback errors. A registered Windows package can use the
-official embed with its registered name. Playback never queues a conversion.
+Paste a YouTube video URL and click **Watch now**. The public preview
+opens YouTube in your default browser. Playback never starts a download.
+Development builds with the optional player open YouTube in a private
+WebView2 window. Choose **Open on YouTube** if playback is restricted,
+you need to sign in or the player shows an error.
 
 The core build opens the default browser if the optional player is missing
 or incomplete. The offline UI suite checks this fallback with a simulated
@@ -160,43 +173,58 @@ an isolated blank page without playing a video.
 
 ## Convert a local file
 
-1. Choose **From file** and use **Browse…** or drop a recording you have
-   permission to convert.
+1. Choose **From file** and **Browse…**, press **Ctrl+O**, or drop one
+   recording onto RipStream. For a practice run, use `Samples\Sample clip.mp4`
+   in the installation folder or the [sample clip](../Manual/sample.mp4).
 2. Choose **MP4** for video or **MP3** for audio and select the quality.
-   Turn on **Trim clip** if you want only part of the recording.
+   To keep three seconds of the sample, turn on **Trim clip**, set **Start**
+   to `0:01` and **End** to `0:04`. Leave **End** blank to keep the rest.
 3. Under **Save to**, use **Choose folder…** to pick the output folder. RipStream
    remembers this folder for future single-file conversions.
 4. Click **Convert to MP4** or **Convert to MP3**. Once conversion finishes,
-   choose **Show file** to find the copy. The original stays in place.
+   choose **Show file** to find the copy. The original stays in place and
+   its path stays in the field so you can make another version.
 
 ## Channels and playlists
 
-**Preview** and downloads from a public preview run signed out.
-For a private collection you have permission to save, choose
-**Sign in & preview**. This option is in the Windows development build.
-It also appears on the main page for a collection-only link.
-YouTube channel links
-are normalized to the channel root to request uploads, Shorts and finished
-streams. A watch link with a playlist ID can be used in either mode. The
-main converter handles one video and the batch page uses the playlist.
-Both pages use the same desktop window. The queue remains scrollable during
-transfers. Only selection controls are locked in the list.
-You can paste a YouTube Studio video or playlist editor link, a regular
-playlist link, Watch Later or Liked videos. For a YouTube channel, a signed-in
-preview also checks its uploads playlist if the channel ID is available.
-Vimeo channels and showcases and TikTok profiles and collections depend
-on what the service returns. Some titles may still be missing. Deleted,
-unavailable, live, upcoming, premium and subscriber-only entries remain
-skipped. A private entry may show its ID until the service checks access.
+1. Open **Channels & playlists** and paste a YouTube channel or playlist,
+   a Vimeo channel or showcase, or a TikTok profile or collection. If a
+   YouTube watch link includes a playlist, **From link** saves one video
+   and **Channels & playlists** opens the list.
+2. Choose **Preview** for a public list. For **Watch Later**, **Liked videos**
+   or a private playlist you can access, choose **Sign in & preview** and
+   follow the [account confirmation steps](#one-time-sign-in).
+3. Available titles start checked. Clear the boxes beside any you want to
+   skip. Use the checkbox above the list to select all or clear the selection.
+   Choose **Video** or **Audio only**, then pick a format from the table below.
+4. Check **Save to**. RipStream adds a subfolder named for the collection
+   under the folder you choose. Check the count on the download button
+   (for example, **Download 3 videos**), then click it. Choose **Open folder ↗**
+   to find the files. Each title gets a separate file.
 
-The queue deduplicates by service ID and processes one recording at a time.
-Best available selects uncapped streams and uses FFmpeg stream copy. Video
-goes into MP4 or MKV. Audio uses M4A, Opus, MP3 or MKA depending on codec.
-MP4 for editing and MP3 instead run the encoder. Files are verified before
-publication. A hidden .cutroom-batch-v1.tsv beside the downloads records
-the service, format, ID, filename, byte count and last write time for each
-completed file. Rerunning in the same folder skips unchanged files. The
-app does not resume within an unfinished file.
+| Save as | Best available | Converted format |
+| --- | --- | --- |
+| **Video** | Copy video and the first available audio track into MP4 or MKV without re-encoding. | **MP4 for editing** encodes H.264 at the original resolution with AAC audio when available. |
+| **Audio only** | Keep the original audio in M4A, Opus, MP3 or MKA, depending on the codec. | **MP3** encodes stereo audio at 320 kbps. |
+
+**Missing titles.** A YouTube channel preview looks for uploads, Shorts
+and finished streams. A signed-in preview also checks the uploads playlist
+when the channel ID is available. YouTube Studio playlist editor links work
+too. RipStream skips duplicate IDs, deleted or unavailable videos, live and
+upcoming streams, and premium or subscriber-only entries. A service can
+return a partial list. Use **Refresh** to try a public preview again.
+
+**Stop or retry.** The queue processes one recording at a time. You can
+scroll while it runs. **Stop download** keeps completed files. Hover over
+**Failed** for details. A stopped or failed run keeps the link. Sign in
+again for a private list. Retry with the same folder and format to skip
+unchanged files. An unfinished recording starts over. Once all selected
+items are saved or already on disk, the link clears and the results stay
+visible for review.
+
+Keep the hidden `.cutroom-batch-v1.tsv` beside the downloads. It records
+each completed file’s service, format, ID, name, byte count and last write
+time so RipStream can recognize it on a later run.
 
 ## One-time sign-in
 

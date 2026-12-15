@@ -158,8 +158,8 @@ def render_site(template, records, out):
     out.mkdir()
     for name in STATIC:
         shutil.copyfile(template / name, out / name)
-    # Older site templates predate the wave background and social preview.
-    for name in ("wave.webp", "ripstream.png"):
+    # Older templates predate the wave, social preview and offline manuals.
+    for name in ("wave.webp", "ripstream.png", "manual.html", "RipStream-User-Manual.pdf"):
         if name in html:
             shutil.copyfile(template / name, out / name)
     (out / "index.html").write_text(html, encoding="utf-8")

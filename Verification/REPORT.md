@@ -1,4 +1,6 @@
-# RipStream handoff checks
+# Original RipStream handoff checks
+
+> **Historical record.** See [current verification steps](../Source/Packaging/README.md), the [user manual](https://reliant2099.github.io/RipStream-Site/manual.html) and [official downloads](https://reliant2099.github.io/RipStream-Site/#downloads) for the current previews.
 
 Snapshot from 14 December 2026 on Windows x64. The bundled applications are test builds. Use the five-second sample for an offline smoke test before trying private content or a large batch.
 
@@ -13,7 +15,7 @@ Snapshot from 14 December 2026 on Windows x64. The bundled applications are test
 
 ## Manual test details
 
-The browser integration was unavailable in this session, so the checks used Playwright with isolated headless Chrome. Open the [desktop capture](Desktop.png), [phone layout](Phone.png) or [queue chapter](Queue.png). These are manual screenshots. No physical phone was used.
+The checks used Playwright with isolated headless Chrome. The original archive contains the manual screenshots `Desktop.png`, `Phone.png` and `Queue.png`. No physical phone was used.
 
 - Checked 1440 × 940, 1024 × 768, 820 × 1024, 390 × 844 and 320 × 720. Confirmed the title, one active chapter at a time, working internal links, image decoding and no horizontal overflow.
 - Opened the sample lesson, enlarged a screenshot, closed it with Escape, selected a search result by keyboard, tested no results and opened the matching troubleshooting answer. Switched to the light theme and back.

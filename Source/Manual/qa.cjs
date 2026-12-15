@@ -14,7 +14,7 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.goto(pathToFileURL(target).href);
  assert.equal(await p.title(),'RipStream user manual');assert.equal(p.url(),pathToFileURL(target).href);assert.equal(await p.locator('article:visible h1').textContent(),'RipStream user manual');
- const chapters=['start','setup','first','formats','convert','batch','signin','browser','android','uploads','linux','controls','help'];
+ const chapters=['start','setup','first','links','formats','convert','batch','signin','browser','android','uploads','linux','controls','help'];
  assert.deepEqual(await p.locator('main > article').evaluateAll(els=>els.map(e=>e.id)),chapters);
  assert.equal(await p.locator('body > dialog#viewer').count(),1);
  const downloads='https://reliant2099.github.io/RipStream-Site/#';
@@ -33,6 +33,8 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert.match(await p.locator('#batch').textContent(),/all selected videos finish, the link clears and the results stay visible/);
  assert.match(await p.locator('#convert').textContent(),/successful single download.*clears the link.*Paste.*Show file.*fails or you cancel.*retry/);
  assert.match(await p.locator('#batch').textContent(),/Paste a channel or playlist link.*Preview[\s\S]*Audio only[\s\S]*YouTube channel/);
+ assert.match(await p.locator('#links').textContent(),/Brave’s address bar[\s\S]*opens a chat[\s\S]*Copy link/);
+ assert.match(await p.locator('#linux').textContent(),/RipStream-Linux-0\.1\.0-amd64\.deb[\s\S]*0\.1\.1 development build/);
  if(width===1440||width===390)await p.screenshot({path:path.join(output,'home'+width+'.png')});
  const items=await p.locator('nav a').evaluateAll(els=>els.map(e=>e.hash));
  assert.deepEqual(items,chapters.map(id=>'#'+id));
@@ -57,13 +59,18 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  await p.locator('#query').fill('zzzzz');assert.match(await p.locator('#results').innerText(),/No match/);await p.keyboard.press('Escape');
  await p.locator('#query').fill('paste disappeared');await p.locator('#hit-help').waitFor();await p.keyboard.press('Enter');await p.locator('#help.shown details[open]').first().waitFor();
  const reels=p.locator('#help details').filter({hasText:'Facebook or Instagram Reel'});
- for(const query of ['facebook.com/share/r/', 'instagram.com/direct/t/', 'Paste a direct video link']){
+ for(const query of ['facebook.com/share/r/', 'instagram.com/direct/t/']){
    await p.locator('#query').fill(query);
-   assert.equal(await p.locator('#results a').first().getAttribute('href'),'#help');
+   assert.equal(await p.locator('#results a').first().getAttribute('href'),'#links');
    await p.keyboard.press('Enter');
-   assert.match(await reels.innerText(),/Brave’s address bar[\s\S]*opens a chat[\s\S]*Copy link/);
-   await reels.locator('summary').click();
+   await p.locator('#links.shown').waitFor();
  }
+ await p.locator('#query').fill('Paste a direct video link');
+ assert.equal(await p.locator('#results a').first().getAttribute('href'),'#help');
+ await p.keyboard.press('Enter');
+ await p.locator('#help.shown').waitFor();
+ assert.match(await reels.innerText(),/Brave’s address bar[\s\S]*opens a chat[\s\S]*Copy link/);
+ await reels.locator('summary').click();
  await p.locator('#theme').click();assert.equal(await p.locator('html').getAttribute('data-theme'),'day');await p.locator('#theme').click();
  for(const item of items) {
    await go(item);

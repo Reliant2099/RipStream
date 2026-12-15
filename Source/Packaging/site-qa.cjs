@@ -16,7 +16,7 @@ fs.mkdirSync(evidence, {recursive:true});
   const browser = await chromium.launch({headless:true, executablePath:process.env.RIPSTREAM_TEST_BROWSER,
     args:['--disable-background-networking','--disable-sync','--no-first-run']});
   try {
-    for (const width of [1440,390,320]) {
+    for (const width of [1440,820,390,320]) {
       const page = await browser.newPage({viewport:{width,height:900},offline:true});
       const errors=[];
       page.on('console',m=>{if (['error','warning'].includes(m.type())) errors.push(m.text())});
@@ -26,6 +26,18 @@ fs.mkdirSync(evidence, {recursive:true});
       assert.match(await page.title(), /RipStream/);
       assert.doesNotMatch(await page.content(), /RipStream-Testers/i);
       assert.equal(await page.getByRole('tab').count(),5);
+      await page.locator('.showcase img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+      assert.match(await page.locator('.hero').innerText(),/Back up videos from YouTube.*Vimeo[\s\S]*No ads, adware or pop-up offers/);
+      await page.screenshot({path:path.join(evidence,'hero-'+width+'.png')});
+      await page.locator('#screens').click();
+      for (let i=0;i<4;i++) {
+        await page.locator('#slide').evaluate(image=>image.decode());
+        await page.keyboard.press('ArrowRight');
+      }
+      await page.keyboard.press('Escape');
+      await page.locator('.promise').click();
+      await page.locator('#safety[open]').waitFor();
+      assert.match(await page.locator('#safety').innerText(),/malware protection/);
       await page.locator('#get').click();
       await page.locator('#tab-windows').focus();
       await page.keyboard.press('ArrowRight');
@@ -62,8 +74,31 @@ fs.mkdirSync(evidence, {recursive:true});
         }
         if (!sourceOnly) await page.locator('.verify summary').click();
       }
+      await page.goto(site+'#faq');
+      await page.locator('#faq').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+      await page.screenshot({path:path.join(evidence,'faq-'+width+'.png')});
+      const answers=await page.locator('#faq details').evaluateAll(nodes=>nodes.map(n=>n.id));
+      assert.equal(new Set(answers).size,answers.length);
+      for (const id of answers) {
+        assert.ok(id);
+        await page.goto(site+'#'+id);
+        const answer=page.locator('#'+id);
+        await answer.locator('p').first().waitFor({timeout:4000});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), id);
+        await answer.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await answer.getAttribute('open'),null);
+      }
+      await page.goto(site+'#reels');
+      assert.match(await page.locator('#reels[open]').innerText(),/facebook\.com\/share\/r\/[\s\S]*instagram\.com\/direct\/t\//);
+      const chapters=await page.locator('a[href^="manual.html#"]').evaluateAll(a=>a.map(l=>l.hash));
+      const pdf=await page.locator('a[href$=".pdf"]').getAttribute('href');
+      assert.equal(fs.readFileSync(path.resolve(process.argv[2],pdf)).subarray(0,5).toString(),'%PDF-');
+      await page.locator('#reels a[href="manual.html#links"]').click();
+      await page.locator('#links.shown').waitFor();
+      for(const hash of chapters) assert.equal(await page.locator('main article'+hash).count(),1,hash);
       assert.deepEqual(errors, []);
-      console.log('PASS',width,'five deep links, versions, hashes, access URLs, keyboard and layout');
+      console.log('PASS',width,'five downloads, versions, hashes, gallery, FAQ links, keyboard, layout and manuals');
       await page.close();
     }
   } finally { await browser.close() }

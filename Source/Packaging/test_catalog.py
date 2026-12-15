@@ -42,6 +42,20 @@ class CatalogTests(unittest.TestCase):
         (folder / "site.js").write_text("const builds = " + json.dumps(cards) +
                                        '; const url = build.guide || release + build.tag + "/" + build.filename;')
 
+    def test_site_includes_the_linked_manual_and_pdf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            self.template(folder)
+            files = {"manual.html": b"<article>Guide</article>", "RipStream-User-Manual.pdf": b"%PDF-"}
+            html = "".join(f'<a href="{name}">Guide</a>' for name in files)
+            (folder / "index.html").write_text(html, encoding="utf-8")
+            for name, content in files.items():
+                (folder / name).write_bytes(content)
+            out = folder / "preview"
+            catalog.render_site(folder, self.data["preview"], out)
+            for name, content in files.items():
+                self.assertEqual((out / name).read_bytes(), content)
+
     def test_public_output_and_partial_rollout(self):
         records = self.data["preview"]
         for key in ("windows", "android"):
