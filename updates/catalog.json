@@ -1,0 +1,43 @@
+{
+  "preview": {
+    "windows": {
+      "tag": "windows-2026.12.15-r3",
+      "version": "1.6.5",
+      "filename": "RipStream-Setup-1.6.5-x64.exe",
+      "bytes": 5638696,
+      "sha256": "340032c95863fdddefe90cf1e2c516e7849db9dcc0ef8ba6a2ca0884c451325a",
+      "build": 7
+    },
+    "macos": {
+      "build": 3,
+      "version": "0.2.1",
+      "tag": "macos-0.2.1",
+      "filename": "RipStream-macOS-0.2.1-universal.dmg",
+      "bytes": 585290,
+      "sha256": "ae0f0f59ff5866221dcdbc2a69db863fc22192f2d80dbf40596ae3cd2bf654a4"
+    },
+    "android": {
+      "build": 7,
+      "version": "0.5.2",
+      "tag": "android-0.5.2",
+      "filename": "RipStream-Android-0.5.2-arm64.apk",
+      "bytes": 28647056,
+      "sha256": "de4fe75b838cbfc9a766fc5c3acce70c914a5aebae127a4c56e022ce3fe9c111"
+    },
+    "extension": {
+      "tag": "browser-1.1.1",
+      "version": "1.1.1",
+      "filename": "RipStream-Browser-1.1.1.zip",
+      "bytes": 49748,
+      "sha256": "94246b36529af33d9cb47db9c52950011888b8bc4e08f508870f27c04301fffe"
+    },
+    "linux": {
+      "tag": "linux-0.1.0",
+      "version": "0.1.0",
+      "filename": "RipStream-Linux-0.1.0-amd64.deb",
+      "bytes": 16484,
+      "sha256": "c37b48e8acee88f2150d531c61de5629d3277b3922a48ecdc1feb8265975d2b7"
+    }
+  },
+  "stable": {}
+}

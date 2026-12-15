@@ -13,11 +13,13 @@ Windows builds with the optional verified GitHub CLI can also read
 The app only offers an update when the build number for its platform increases.
 It opens the device page or matching GitHub release when you choose to update.
 Installation is manual. If an older Windows build keeps showing **Retry update check**,
-install the [1.6.4 preview](https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r2) once.
+install the [1.6.5 preview](https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r3) once.
 
 The separate Windows shortcut reads the same public feed. It downloads only
 the matching installer from the named GitHub release, including a published
 preview. It verifies the SHA-256 digest and never runs the file.
+
+The [release catalog](catalog.json) lists public packages, sizes and checksums. Run `py -3.12 -B Source/Packaging/catalog.py` to compare the catalog with the recorded feeds. The [Windows setup guide](../Source/Packaging/Windows-setup.md) covers public installer checks.
 
 ## Publishing a future version
 
