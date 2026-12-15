@@ -61,7 +61,7 @@ static class WindowsHandoff
         try {
             Check(args.Length == 2, "expected two captured URIs");
             var app = Assembly.LoadFrom(Path.GetFullPath("RipStream.exe"));
-            Check(app.GetName().Version.ToString() == "1.6.4.0", "assembly version");
+            Check(app.GetName().Version.ToString() == "1.6.5.0", "assembly version");
             Directory.CreateDirectory("tools");
             Directory.CreateDirectory("output");
             File.WriteAllLines("prefs.txt", new[] { Path.GetFullPath("output"), "1", "2", "3" });

@@ -28,7 +28,7 @@ For a Windows or Android tab without a public package, omit all three
 fields and use the source guide. Keep the last feed version until a
 verified download is available. A partial record fails verification.
 
-Windows 1.6.4 uses the [online setup wizard](../Source/Packaging/Windows-setup.md).
+Windows 1.6.5 uses the [online setup wizard](../Source/Packaging/Windows-setup.md).
 Only the EXE from the verified public output belongs in the catalog.
 The local setup EXE has the same filename and a different hash. The
 public installer gets the media tools directly from GitHub on confirmation.

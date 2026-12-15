@@ -14,7 +14,7 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.goto(pathToFileURL(target).href);
  assert.equal(await p.title(),'RipStream user manual');assert.equal(p.url(),pathToFileURL(target).href);assert.equal(await p.locator('article:visible h1').textContent(),'RipStream user manual');
- const chapters=['start','setup','first','formats','convert','batch','review','signin','browser','android','uploads','linux','controls','help'];
+ const chapters=['start','setup','first','formats','convert','batch','signin','browser','android','uploads','linux','controls','help'];
  assert.deepEqual(await p.locator('main > article').evaluateAll(els=>els.map(e=>e.id)),chapters);
  assert.equal(await p.locator('body > dialog#viewer').count(),1);
  const downloads='https://reliant2099.github.io/RipStream-Site/#';
@@ -22,13 +22,17 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert.equal(await p.locator('#setup a[href$="#windows"]').textContent(),'Download EXE');
  assert.equal(await p.locator('#browser a[href$="#extension"]').getAttribute('href'),downloads+'extension');
  const setup=await p.locator('#setup').textContent();
- assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.4-x64\.exe/);
+ assert.equal(await p.locator('#start a[href="#setup"] .tag').textContent(),'1.6.5');
+ assert.equal(await p.locator('#setup a[href$="/windows-2026.12.15-r3"]').textContent(),'1.6.5 (build 7)');
+ assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.5-x64\.exe/);
  assert.match(setup,/Install to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp.*GitHub.*SHA-256/);
- assert.match(await p.locator('#review').textContent(),/Watch now opens YouTube in your default browser/);
+ assert.match(await p.locator('#convert').textContent(),/Watch now opens YouTube in your default browser/);
  assert.match(await p.locator('#android').textContent(),/signed 0\.5\.2 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
  assert.doesNotMatch(await p.locator('main').textContent(),/invited GitHub account|available as source only|locally built installer/i);
  assert.match(await p.locator('#convert').textContent(),/Choose folder….*Save to/);
- assert.match(await p.locator('#review').textContent(),/Review MP3s.*Choose folder…/);
+ assert.match(await p.locator('#batch').textContent(),/all selected videos finish, the link clears and the results stay visible/);
+ assert.match(await p.locator('#convert').textContent(),/successful single download.*clears the link.*Paste.*Show file.*fails or you cancel.*retry/);
+ assert.match(await p.locator('#batch').textContent(),/Paste a channel or playlist link.*Preview[\s\S]*Audio only[\s\S]*YouTube channel/);
  if(width===1440||width===390)await p.screenshot({path:path.join(output,'home'+width+'.png')});
  const items=await p.locator('nav a').evaluateAll(els=>els.map(e=>e.hash));
  assert.deepEqual(items,chapters.map(id=>'#'+id));
@@ -77,7 +81,7 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
    const pages=pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[];
    assert.equal(pages.length,items.length,'Expected one A4 page per manual chapter');
  }
- console.log('PASS',width,height,'all 14 chapters, search, menu, images, zoom, theme, no external requests or console errors');await ctx.close();
+ console.log('PASS',width,height,'all',chapters.length,'chapters, search, menu, images, zoom, theme, no external requests or console errors');await ctx.close();
  }
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -33,9 +33,9 @@ New-Item -ItemType Directory -Path $work | Out-Null
 $framework=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $wpf=Join-Path $framework WPF
 $h="$work\InstalledSample.exe"
-& "$framework\csc.exe" /nologo /codepage:65001 /platform:x64 /r:System.Xaml.dll "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" "/r:$wpf\WindowsBase.dll" "/out:$h" Source\Windows\tests\PlaylistReviewView.cs Source\Windows\tests\Guard.cs
+& "$framework\csc.exe" /nologo /codepage:65001 /platform:x64 /r:System.Xaml.dll "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" "/r:$wpf\WindowsBase.dll" "/out:$h" Source\Windows\tests\ConversionView.cs Source\Windows\tests\Guard.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
-& $h "$dest\RipStream.exe" "$work\results" (Resolve-Path Source\Windows\tests\fixtures\playlist-review.tsv).Path "$dest\Samples\Sample clip.mp4" --installed-sample
+& $h "$dest\RipStream.exe" "$work\results" "$dest\Samples\Sample clip.mp4"
 if ($LASTEXITCODE){throw 'Installed conversion did not pass'}
 $media=@(Get-ChildItem "$work\results" -Recurse -File | Where-Object { $_.Extension -in '.mp3','.mp4' })
 if ($media.Count -ne 2){throw 'Unexpected outputs'}

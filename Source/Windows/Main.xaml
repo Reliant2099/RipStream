@@ -278,7 +278,7 @@
       <Border BorderBrush="#333A45" BorderThickness="0,0,0,1">
        <Grid Margin="0,0,0,-1">
        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-        <RadioButton Name="LinkMode" GroupName="Input" IsChecked="True" Style="{StaticResource Tab}" AutomationProperties.Name="From link" ToolTip="Videos from YouTube, Facebook, Instagram, TikTok, X or Vimeo. Music playlists from Spotify or Apple Music.">
+        <RadioButton Name="LinkMode" GroupName="Input" IsChecked="True" Style="{StaticResource Tab}" AutomationProperties.Name="From link" ToolTip="Videos from YouTube, Facebook, Instagram, TikTok, X or Vimeo.">
          <StackPanel Orientation="Horizontal">
           <Path Style="{StaticResource Stroke}" Width="19" Height="19" Margin="0,1,9,0" Stroke="{StaticResource Mint}" Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M2,12 H22 M12,2 C6,7 6,17 12,22 C18,17 18,7 12,2"/>
           <TextBlock Text="From link"/>
@@ -320,13 +320,11 @@
          <TextBlock Name="SiteName" Foreground="{StaticResource Mint}" FontSize="13" FontWeight="SemiBold"/>
         </Border>
         <Path Name="SourceIcon" Style="{StaticResource Stroke}" Margin="0,0,12,0" Stroke="#A8B3C0" Data="M9,15 L15,9 M10,7 L13,4 C18,-1 25,6 20,11 L17,14 M14,17 L11,20 C6,25 -1,18 4,13 L7,10"/>
-        <TextBox Name="Source" Tag="Paste a video or playlist link" MaxLength="8192" AutomationProperties.Name="Video or music playlist link"/>
+        <TextBox Name="Source" Tag="Paste a video or playlist link" MaxLength="8192" AutomationProperties.Name="Video or playlist link"/>
        </DockPanel>
       </Border>
       <DockPanel Margin="0,20,0,10">
-       <Button Name="PlaylistReview" DockPanel.Dock="Right" Style="{StaticResource Link}"
-               Content="Review playlist…" ToolTip="Match songs from Spotify, Apple Music or a track list."/>
-       <Button Name="WatchVideo" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="0,0,16,0"
+       <Button Name="WatchVideo" DockPanel.Dock="Right" Style="{StaticResource Link}"
                Visibility="Collapsed" Content="Watch now" ToolTip="Play this video on YouTube without converting it"/>
        <TextBlock Text="Format" Style="{StaticResource Label}" VerticalAlignment="Center"/>
       </DockPanel>

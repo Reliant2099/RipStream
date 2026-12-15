@@ -4,9 +4,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -15,97 +12,9 @@ namespace Cutroom
 {
     internal enum BatchFormat { Video, MP4, Audio, MP3 }
 
-    internal sealed class ReviewExport
-    {
-        public string Id { get; set; }
-        public string Title { get; set; }
-        public string LocalPath { get; set; }
-        public string TrackTitle { get; set; }
-        public string Artist { get; set; }
-        public int Number { get; set; }
-        // Force the demuxer from the chosen extension. A renamed playlist cannot
-        // make the probe or encoder open other files as part of a local export.
-        static readonly Dictionary<string,string> Formats = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-            {".wav","wav"}, {".mp3","mp3"}, {".flac","flac"}, {".aac","aac"}, {".m4a","mov"},
-            {".mp4","mov"}, {".m4v","mov"}, {".mov","mov"}, {".3gp","mov"}, {".mkv","matroska"},
-            {".webm","matroska"}, {".mka","matroska"}, {".ogg","ogg"}, {".opus","ogg"},
-            {".aif","aiff"}, {".aiff","aiff"}, {".avi","avi"}, {".mts","mpegts"}, {".m2ts","mpegts"},
-            {".ts","mpegts"}, {".wmv","asf"}, {".wma","asf"}, {".flv","flv"}, {".mpg","mpeg"}, {".mpeg","mpeg"}
-        };
-        public static string FileFilter { get { return "Local video and audio|" + String.Join(";", Formats.Keys.Select(ext => "*" + ext)); } }
-        internal static string Demuxer(string path) { return Formats[Path.GetExtension(path)]; }
-
-        // WIN32_FIND_DATAW exposes the tag that distinguishes a junction or
-        // symlink from an ordinary hydrated folder managed by OneDrive.
-        [StructLayout(LayoutKind.Explicit, Size=592)]
-        struct FindData {
-            [FieldOffset(0)] public FileAttributes Attributes;
-            [FieldOffset(36)] public uint ReparseTag;
-        }
-        [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
-        static extern IntPtr FindFirstFile(string pattern,out FindData data);
-        [DllImport("kernel32.dll")]
-        static extern bool FindClose(IntPtr handle);
-
-        static string LocalPathName(string path)
-        {
-            if (String.IsNullOrWhiteSpace(path) || !Regex.IsMatch(path,@"\A[A-Za-z]:[\\/]") ||
-                path.IndexOf(':',2)>=0 || path.IndexOfAny(new[]{'*','?'})>=0)
-                throw new InvalidOperationException("Choose a path on a local drive.");
-            string full=Path.GetFullPath(path);
-            string prefix=Path.GetPathRoot(full);
-            var type = new DriveInfo(prefix).DriveType;
-            if (type!=DriveType.Fixed && type!=DriveType.Removable && type!=DriveType.CDRom && type!=DriveType.Ram)
-                throw new InvalidOperationException("Choose a path on a local drive.");
-            foreach (var part in full.Substring(prefix.Length).Split(new[]{'\\','/'},StringSplitOptions.RemoveEmptyEntries))
-            {
-                prefix=Path.Combine(prefix,part);
-                FindData data;
-                var handle=FindFirstFile(prefix,out data);
-                if (handle==new IntPtr(-1))
-                {
-                    int error=Marshal.GetLastWin32Error();
-                    if (error==2 || error==3) break; // An output folder may be new.
-                    throw new InvalidOperationException("Cannot access the selected path.");
-                }
-                FindClose(handle);
-                if ((data.Attributes & FileAttributes.ReparsePoint)!=0 && (data.ReparseTag & 0x20000000)!=0)
-                    throw new InvalidOperationException("Choose a local path without a symbolic link or junction.");
-                if ((data.Attributes & FileAttributes.Directory)==0 &&
-                    ((int)data.Attributes & (0x40000 | 0x400000 | (int)FileAttributes.Offline))!=0)
-                    throw new InvalidOperationException("Choose a media file that is already available offline.");
-            }
-            return full;
-        }
-        internal static string CheckFolder(string path) { return LocalPathName(path); }
-        public static string CheckFile(string path)
-        {
-            var full=LocalPathName(path);
-            if (!Formats.ContainsKey(Path.GetExtension(full)) || !File.Exists(full))
-                throw new InvalidOperationException("Choose an available local audio or video file.");
-            return full;
-        }
-        // Keep the chosen version stable between the journal lookup and publication.
-        internal static FileStream OpenInput(string path)
-        {
-            try { return File.Open(CheckFile(path),FileMode.Open,FileAccess.Read,FileShare.Read); }
-            catch(IOException) { throw new InvalidOperationException("Cannot read the selected file. Check that it is still available and try again."); }
-            catch(UnauthorizedAccessException) { throw new InvalidOperationException("Cannot read the selected file. Choose a file you can open."); }
-        }
-        internal static string JournalKey(BatchItem row,FileStream input)
-        {
-            var file = new FileInfo(input.Name);
-            var identity = String.Join("\0",row.Id,row.Title,row.TrackTitle,row.Artist,
-                row.Number.ToString(CultureInfo.InvariantCulture),file.FullName.ToUpperInvariant(),
-                file.Length.ToString(CultureInfo.InvariantCulture),file.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture));
-            using (var hash = SHA256.Create())
-                return "ReviewMP3:" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(identity))).Replace("-","");
-        }
-    }
-
     internal sealed class BatchItem : INotifyPropertyChanged
     {
-        public string Url, Id, LocalPath, TrackTitle, Artist;
+        public string Url, Id;
         public string Title { get; set; }
         public string Length { get; set; }
         public int Number { get; set; }
@@ -127,7 +36,7 @@ namespace Cutroom
             details = detail;
             Changed("Status"); Changed("Details");
         }
-        public void Reset() { Set(Eligible ? "Ready" : "Skipped", Reason ?? LocalPath ?? Title); }
+        public void Reset() { Set(Eligible ? "Ready" : "Skipped", Reason ?? Title); }
         public event PropertyChangedEventHandler PropertyChanged;
         void Changed(string property)
         {
@@ -147,28 +56,6 @@ namespace Cutroom
         public bool Partial;
         public string Title { get; private set; }
 
-        public bool Local { get { return Link==null; } }
-        private BatchIndex() { Title="Reviewed tracks"; }
-        public static BatchIndex FromLocal(ReviewExport[] exports)
-        {
-            if (exports==null || exports.Length==0) throw new InvalidOperationException("Choose a file for an accepted track first.");
-            var index = new BatchIndex();
-            foreach (var export in exports)
-            {
-                if (export==null || String.IsNullOrWhiteSpace(export.Id) || String.IsNullOrWhiteSpace(export.Title))
-                    throw new InvalidOperationException("The review entry is missing its identifier or title.");
-                var item = new BatchItem { Id=export.Id, Number=export.Number, Title=export.Title, TrackTitle=export.TrackTitle, Artist=export.Artist };
-                try {
-                    item.LocalPath=ReviewExport.CheckFile(export.LocalPath);
-                    item.Eligible=true;
-                    item.Selected=true;
-                }
-                catch(InvalidOperationException ex) { item.Reason=ex.Message; }
-                item.Reset();
-                index.Items.Add(item);
-            }
-            return index;
-        }
         string channelId;
         public string UploadsUrl { get { return String.IsNullOrEmpty(channelId) ? null : "https://www.youtube.com/playlist?list=UU"+channelId.Substring(2); } }
         bool CheckUploads { get { return Login!=null && Link.Site=="YouTube" && Link.Kind=="Channel"; } }
@@ -356,62 +243,7 @@ namespace Cutroom
     {
         public int Saved, Existing, Failed;
         public bool Stopped;
-        public string Message, Playlist;
-    }
-
-    internal static class ReviewPlaylist
-    {
-        // The journal owns the final filenames, including any collision suffixes.
-        // Prefix every filename with ./ so a leading # cannot turn into a directive.
-        public static string Publish(string folder, BatchStore store, List<string> keys, CancellationToken stop)
-        {
-            var content = new StringBuilder("#EXTM3U\r\n");
-            foreach (string key in keys)
-            {
-                stop.ThrowIfCancellationRequested();
-                string path = store.Find(key);
-                if (path == null || !String.Equals(Path.GetExtension(path), ".mp3", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("An exported track changed. Run the selection again.");
-                content.Append("./").Append(Path.GetFileName(path)).Append("\r\n");
-            }
-            byte[] bytes = new UTF8Encoding(false, true).GetBytes(content.ToString());
-            string temp = Path.Combine(folder, ".playlist-" + Guid.NewGuid().ToString("N") + ".tmp");
-            var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            try
-            {
-                using (output)
-                {
-                    output.Write(bytes, 0, bytes.Length);
-                    output.Flush(true);
-                }
-                for (int number = 1; ; number++)
-                {
-                    stop.ThrowIfCancellationRequested();
-                    string suffix = number == 1 ? "" : " (" + number.ToString(CultureInfo.InvariantCulture) + ")";
-                    string name = "Reviewed tracks" + suffix + ".m3u8";
-                    string target = Path.Combine(folder, name);
-                    if (Directory.Exists(target)) continue;
-                    if (File.Exists(target))
-                    {
-                        var existing = new FileInfo(target);
-                        if ((existing.Attributes & FileAttributes.ReparsePoint) == 0 && existing.Length == bytes.Length &&
-                            File.ReadAllBytes(target).SequenceEqual(bytes)) return name;
-                        continue;
-                    }
-                    try
-                    {
-                        File.Move(temp, target);
-                        return name;
-                    }
-                    catch (IOException ex)
-                    {
-                        int code = ex.HResult & 0xffff;
-                        if (code != 80 && code != 183) throw;
-                    }
-                }
-            }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
-        }
+        public string Message;
     }
 
     internal static class BatchRun
@@ -427,17 +259,14 @@ namespace Cutroom
             bool original = mode == BatchFormat.Video || mode == BatchFormat.Audio;
             if (items.Length==0) throw new InvalidOperationException("Choose at least one recording.");
             if (index.Login!=null) index.Login.SelectItems(index,items);
-            if (index.Local && mode!=BatchFormat.MP3) throw new InvalidOperationException("Review exports use MP3.");
-            if (index.Local) ReviewExport.CheckFolder(dest);
             if (dest.Length>175) throw new PathTooLongException();
             var folderInfo = new DirectoryInfo(dest);
             if (folderInfo.Exists && (folderInfo.Attributes & FileAttributes.ReparsePoint)!=0)
                 throw new IOException("Choose a destination without a linked collection folder.");
             if (testFetch==null)
-                foreach(string name in index.Local ? new[]{"ffmpeg.exe","ffprobe.exe"} : new[]{"yt-dlp.exe","ffmpeg.exe","ffprobe.exe","deno.exe"})
+                foreach(string name in new[]{"yt-dlp.exe","ffmpeg.exe","ffprobe.exe","deno.exe"})
                     if (!File.Exists(Path.Combine(tools,name))) throw new InvalidOperationException("Missing " + name + ". Keep the tools folder beside RipStream.exe.");
             bool wait=false;
-            var playlistKeys = index.Local ? new List<string>() : null;
             using (var store = new BatchStore(dest))
             {
                 for (int k=0;k<items.Length;k++)
@@ -446,31 +275,26 @@ namespace Cutroom
                     int position=k+1;
                     if (stop.IsCancellationRequested) {summary.Stopped=true;break;}
                     if (!current.Eligible) continue;
-                    FileStream localInput=null;
                     try
                     {
-                        if (index.Local) localInput=ReviewExport.OpenInput(current.LocalPath);
-                        string key = index.Local ? ReviewExport.JournalKey(current,localInput) : index.Link.Site+mode.ToString()+":"+current.Id;
+                        string key = index.Link.Site+mode.ToString()+":"+current.Id;
                         string prior = store.Find(key);
                         if (prior!=null)
                         {
                             summary.Existing++;
-                            if (index.Local) playlistKeys.Add(key);
                             report(current,position,"Already saved",prior,100);
                             continue;
                         }
-                        if (!index.Local && wait && testFetch==null && stop.WaitHandle.WaitOne(index.Login==null?1800:5500)) stop.ThrowIfCancellationRequested();
+                        if (wait && testFetch==null && stop.WaitHandle.WaitOne(index.Login==null?1800:5500)) stop.ThrowIfCancellationRequested();
                         wait=true;
-                        var request = new Request { Source=index.Local ? current.LocalPath : current.Url, Folder=dest,
-                            ReviewedLocal=index.Local, Online=!index.Local, Login=index.Login, Mp3=audio, Quality=audio?320:0,
-                            TrackTitle=current.TrackTitle, Artist=current.Artist, TrackNumber=current.Number };
+                        var request = new Request { Source=current.Url, Folder=dest, Online=true,
+                            Login=index.Login, Mp3=audio, Quality=audio?320:0 };
                         Action<string,double> notify = (msg,n) => report(current,position,"Working",msg,n);
                         notify("Preparing…",-1);
                         var path = testFetch!=null
                             ? testFetch(current,store,key,request,original,notify)
                             : new Conversion(request,stop,notify,tools).Run(store,key,original,current.Title);
                         summary.Saved++;
-                        if (index.Local) playlistKeys.Add(key);
                         report(current,position,"Saved",path,100);
                     }
                     catch (OperationCanceledException)
@@ -490,14 +314,6 @@ namespace Cutroom
                         report(current,position,"Stopped",ex.Message,-1);
                         summary.Stopped=true;break;
                     }
-                    finally { if(localInput!=null) localInput.Dispose(); }
-                }
-                if (index.Local && !summary.Stopped && playlistKeys.Count > 0)
-                {
-                    try { summary.Playlist = ReviewPlaylist.Publish(dest, store, playlistKeys, stop); }
-                    catch (OperationCanceledException) { summary.Stopped = true; }
-                    catch (IOException) { summary.Message = "Couldn’t save the playlist. Check the folder and retry."; }
-                    catch (UnauthorizedAccessException) { summary.Message = "Couldn’t save the playlist. Check folder permissions and retry."; }
                 }
             }
             return summary;

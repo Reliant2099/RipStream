@@ -1,4 +1,0 @@
-Name	Artist	Album	Time	Track Number
-Harbor Lights	North Lantern	Seaside	200	1
-Night Ferry	Signal House	Channel	3:15	4
-Harbor Lights (Live)	Signal House	Channel	221	8

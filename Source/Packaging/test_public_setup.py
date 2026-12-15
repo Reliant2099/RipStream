@@ -1,10 +1,8 @@
 """Build a synthetic inventory to check the public/private setup boundary offline."""
-from hashlib import sha256
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
 
 import setup as wizard
 import windows_kit as kit
@@ -15,31 +13,32 @@ class PublicSetupTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.tools = self.root / "tools"
         self.tools.mkdir()
         self.source = self.root / "Source"
         self.source.mkdir()
-        patches = patch.multiple(kit, TOOLS=self.tools, SOURCE=self.source)
+        patches = patch.multiple(kit, ROOT=self.root, TOOLS=self.tools, SOURCE=self.source)
         patches.start()
         self.addCleanup(patches.stop)
-        files = {"RipStream.exe", "RipStream User Manual.html", "RipStream User Manual.pdf",
-                 "START HERE.txt", "Privacy.md", "Samples/Sample clip.mp4", *kit.PLAYER,
-                 *("Samples/" + name for name in kit.SAMPLES)}
-        for name in (*kit.PROGRAMS, *kit.NOTICES, "Components.txt"):
+        for name in (*kit.PROGRAMS, *kit.NOTICES):
             (self.tools / name).write_bytes(name.encode())
-            files.add("tools/" + name)
         (self.source / "Components.txt").write_text(
+            "RipStream 1.6.3 test\n" +
             "".join(f"{name}  {kit.digest(self.tools / name)}\n" for name in kit.PROGRAMS))
+        for name in ("RipStream User Manual.html", "proof.pdf", "PRIVACY.md",
+                     "Packaging/windows-start.txt", "Source/Manual/sample.mp4",
+                     "bin/RipStream.exe", *("bin/" + f for f in kit.PLAYER)):
+            file = self.root / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(name.encode())
+        kit.build(self.root, "1.6.3", player=True, pdf=True)
         bundle = self.root / "RipStream-Windows-x64-1.6.3-local.zip"
-        with ZipFile(bundle, "x") as archive:
-            rows = []
-            for name in files:
-                value = Path(name).name.encode()
-                archive.writestr("RipStream/" + name, value)
-                rows.append(f"{sha256(value).hexdigest()}  {name}\n")
-            archive.writestr("RipStream/CONTENTS.sha256", "".join(rows))
         (self.root / "SHA256SUMS.txt").write_text(f"{kit.digest(bundle)}  {bundle.name}\n")
+
+    def test_only_sample_is_the_conversion_clip(self):
+        samples = self.root / "installed/RipStream/Samples"
+        self.assertEqual([samples / "Sample clip.mp4"], list(samples.iterdir()))
 
     def test_public_payload_excludes_tools_and_player_but_pins_installed_files(self):
         out = self.root / "payload"

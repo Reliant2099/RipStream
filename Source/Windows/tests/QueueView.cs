@@ -17,6 +17,7 @@ class QueueView {
     static Assembly app;
     static string work;
     static int passed;
+    const string channel = "https://www.youtube.com/@RipStreamExample";
     const BindingFlags members = BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
 
     static object Call(object x,string method,params object[] args) {
@@ -43,6 +44,50 @@ class QueueView {
         }
         return null;
     }
+    static void CheckPlaylistLinks() {
+        var source=MainField<TextBox>("Source");
+        var invalid=(string)app.GetType("Cutroom.SocialLink").GetField("Invalid").GetRawConstantValue();
+        Check(view.FindName("PlaylistReview")==null && MainField<Button>("Collections").IsVisible,
+            "main window offers video collections only");
+        source.Text="https://www.youtube.com/playlist?list=PL0123456789abcdef";
+        Check(MainField<TextBlock>("GoText").Text=="Open playlist","video playlist opens the preview page");
+        foreach (string url in new[]{"https://open.spotify.com/playlist/1234567890abcdEFGHijkl?si=test",
+            "https://music.apple.com/us/playlist/test/pl.u-Fake987"}) {
+            source.Text=url;
+            Check(!MainField<Border>("SitePill").IsVisible && !MainField<Button>("WatchVideo").IsVisible,
+                "unsupported playlist clears the previous site");
+            Guard.Click(view,"Go");
+            Idle();
+            Check(Guard.OneWindow && Guard.Panel()==null && source.Text==url && MainField<TextBlock>("Status").Text==invalid &&
+                desk.GetType().GetField("cancel",members).GetValue(desk)==null,
+                "unsupported playlist stays editable without starting a job");
+        }
+        source.Text="https://www.youtube.com/watch?v=clip0000001";
+        Check(MainField<Button>("WatchVideo").IsVisible && Guard.OneWindow,"YouTube watch action waits for a click");
+    }
+    static void CheckSavedLink() {
+        var source=MainField<TextBox>("Source");
+        string video=source.Text;
+        MainField<RadioButton>("FileMode").IsChecked=true;
+        string local=source.Text=Path.Combine(work,"local.mp4");
+        MainField<RadioButton>("LinkMode").IsChecked=true;
+        string path=Path.Combine(work,"saved.mp4");
+        // Supply a successful result without contacting any video service.
+        Call(desk,"ShowSaved",path,video);
+        Idle();
+        var status=MainField<TextBlock>("Status");
+        Check(source.Text=="" && MainField<Button>("Paste").IsVisible &&
+            !MainField<Border>("SitePill").IsVisible && !MainField<Button>("WatchVideo").IsVisible,
+            "a completed video clears its link and restores Paste");
+        Check(status.Text.Contains("saved.mp4") && (string)status.ToolTip==path &&
+            MainField<TextBlock>("RevealText").Text=="Show file","saved filename and Show file remain available");
+        MainField<RadioButton>("FileMode").IsChecked=true;
+        Check(source.Text==local,"download leaves the local file path alone");
+        MainField<RadioButton>("LinkMode").IsChecked=true;
+        Check(source.Text=="","switching input modes keeps the downloaded link cleared");
+        source.Text=video;
+        Check(MainField<TextBlock>("RevealText").Text=="Open folder","new input dismisses the previous result");
+    }
     static void OpenBatch() {
         Guard.Click(view,"Collections");
         Idle();
@@ -59,7 +104,7 @@ class QueueView {
             Find<Button>("Scan").IsEnabled && Find<Button>("Scan").Content.ToString()=="Preview","separate public and account previews");
         Check(!Find<TextBlock>("BatchStatus").IsVisible && Find<RadioButton>("Keep").ToolTip.ToString().Contains("MKV") &&
             Find<RadioButton>("Compatible").ToolTip.ToString().Contains("H.264"),"empty queue keeps format details in tooltips");
-        Find<TextBox>("BatchSource").Text="https://www.youtube.com/@RipStreamExample";
+        Find<TextBox>("BatchSource").Text=channel;
         Idle();
     }
     static void CheckSignIn() {
@@ -174,7 +219,7 @@ class QueueView {
         return (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(i);
     }
     static void Load(int count) {
-        var link=app.GetType("Cutroom.CollectionLink").GetMethod("Parse").Invoke(null,new object[]{"https://www.youtube.com/@RipStreamExample"});
+        var link=app.GetType("Cutroom.CollectionLink").GetMethod("Parse").Invoke(null,new object[]{channel});
         index=Activator.CreateInstance(app.GetType("Cutroom.BatchIndex"),new object[]{link});
         for (int i=0;i<count;i++)
             Call(index,"Add","{\"id\":\"test"+i.ToString("0000000")+"\",\"title\":\"Production notes "+(i+1)+"\",\"duration\":246,\"playlist_channel\":\"RipStream sample videos\",\"availability\":\""+(i==2?"private":"public")+"\"}");
@@ -226,12 +271,57 @@ class QueueView {
         Check(!Child<CheckBox>(Row(1)).IsEnabled && Child<CheckBox>(Row(1)).IsChecked==true,"working checkbox locked without changing selection");
         Check(!Child<CheckBox>(Row(2)).IsEnabled && Child<CheckBox>(Row(2)).IsChecked==false,"skipped item stays locked");
     }
+    static void EndDownload(int saved,int failed,bool stopped=false,int existing=0) {
+        var type=app.GetType("Cutroom.BatchSummary");
+        var summary=Activator.CreateInstance(type);
+        type.GetField("Saved").SetValue(summary,saved);
+        type.GetField("Existing").SetValue(summary,existing);
+        type.GetField("Failed").SetValue(summary,failed);
+        type.GetField("Stopped").SetValue(summary,stopped);
+        Call(dialog,"FinishDownload",summary,list.Items.Count-1); // One private fixture is never eligible.
+        Call(dialog,"End");
+        Idle();
+    }
     static void Finish() {
         for (int i=0;i<list.Items.Count;i++) if(i!=2)
             Call(list.Items[i],"Set",i==3?"Failed":"Saved",i==3?"Sample failure":"Sample status");
-        Find<TextBlock>("BatchStatus").Text="2 saved · 1 failed. Hover over Failed for details.";
-        Call(dialog,"End");
+        EndDownload(list.Items.Count-2,1);
+        Check(Find<TextBox>("BatchSource").Text==channel,"failed items leave the collection link available for retry");
+    }
+    static void CheckBatchRetry() {
+        var source=Find<TextBox>("BatchSource");
+        string folder=Find<TextBlock>("BatchFolder").Text;
+        Call(dialog,"Begin",false);
+        Call(dialog,"Stop");
+        EndDownload(2,0,true);
+        Check(source.Text==channel,"stopped download retains its collection link");
+        Call(dialog,"Begin",false);
+        Call(list.Items[3],"Set","Saved","Sample status");
+        EndDownload(1,0,false,2);
+        Check(source.Text=="" && Find<Button>("PasteBatch").IsVisible && Find<TextBlock>("BatchSite").Text=="" &&
+            (string)Find<Button>("Scan").Content=="Preview","successful retry prepares the collection input for the next link");
+        Check(list.Items.Count==4 && Find<TextBlock>("BatchFolder").Text==folder &&
+            Find<TextBlock>("BatchStatus").Text.Contains("2 already saved"),"finished rows, folder and summary remain visible");
+        source.Text="https://www.youtube.com/@AnotherChannel";
         Idle();
+        Check(list.Items.Count==0 && !Find<Button>("StartBatch").IsEnabled,
+            "a new collection link resets the old rows and requires preview");
+    }
+    static void CheckInheritedLink(bool fileMode) {
+        var source=MainField<TextBox>("Source");
+        source.Text=channel;
+        if (fileMode) MainField<RadioButton>("FileMode").IsChecked=true;
+        OpenBatch();
+        Load(4);
+        Call(dialog,"Begin",false);
+        EndDownload(3,0);
+        Guard.Click(panel,"CloseBatch");
+        Idle();
+        if (fileMode) {
+            Check(source.Text==Path.Combine(work,"local.mp4"),"batch download preserves a local file on the main page");
+            MainField<RadioButton>("LinkMode").IsChecked=true;
+        }
+        Check(source.Text=="" && MainField<Button>("Paste").IsVisible,"Back leaves the completed collection link cleared");
     }
     [STAThread] static int Main(string[] args) {
         try {
@@ -244,14 +334,15 @@ class QueueView {
             view=(Window)desk.GetType().GetField("View",members).GetValue(desk);
             Guard.Offscreen(view);
             Check(view.Title=="RipStream","main window title");
-            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.4.0","release assembly identity");
+            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.5.0","release assembly identity");
             Check(MainField<TextBlock>("Destination").Text.EndsWith(@"\RipStream"),"fresh default destination");
             Check(MainField<Button>("Help").ToolTip.ToString().Contains("RipStream"),"help branding");
             view.Show();
             Idle();
             Check(Guard.OneWindow && Guard.Panel()==null,"single window at launch, no keyboard focus");
-            MainField<TextBox>("Source").Text="https://www.youtube.com/watch?v=clip0000001";
             MainField<TextBlock>("Destination").Text=work;
+            CheckPlaylistLinks();
+            CheckSavedLink();
             MainField<RadioButton>("Q2").IsChecked=true;
             MainField<CheckBox>("Trim").IsChecked=true;
             MainField<TextBox>("StartTime").Text="0:05";
@@ -279,6 +370,7 @@ class QueueView {
             Finish();
             Check(Child<CheckBox>(Row(1)).IsEnabled && !Child<CheckBox>(Row(2)).IsEnabled,"selection restored after completion");
             Capture("done");
+            CheckBatchRetry();
             Back();
             OpenBatch();
             Load(150);
@@ -309,6 +401,8 @@ class QueueView {
                 Find<RadioButton>("Compatible").ToolTip.ToString().Contains("320 kbps") &&
                 Find<RadioButton>("Keep").ToolTip.ToString().Contains("Opus"),"audio tooltips follow the selected format");
             Back();
+            CheckInheritedLink(false);
+            CheckInheritedLink(true);
             view.Close();
             context.Shutdown();
             Console.WriteLine("Queue checks passed "+passed);

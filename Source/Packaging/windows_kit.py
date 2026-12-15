@@ -12,7 +12,6 @@ PROGRAMS = {"deno.exe", "ffmpeg.exe", "ffprobe.exe", "yt-dlp.exe"}
 NOTICES = ("deno-LICENSE.txt", "codexffmpeg-LICENSE.txt", "yt-dlp-LICENSE.txt")
 PLAYER = ("Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll",
           "WebView2Loader.dll", "RipStream.WatchPlayer.dll", "WebView2-LICENSE.txt")
-SAMPLES = ("ten-songs.tsv", "playlist-review.tsv", "apple-music.txt", "spotify-playlists.json")
 
 
 def digest(file):
@@ -50,7 +49,6 @@ def build(directory, version, player, pdf):
     if player:
         files.update({name: directory / "bin" / name for name in PLAYER})
     files["Samples/Sample clip.mp4"] = ROOT / "Source/Manual/sample.mp4"
-    files.update({"Samples/" + name: SOURCE / "tests/fixtures" / name for name in SAMPLES})
     files["RipStream User Manual.html"] = directory / "RipStream User Manual.html"
     if pdf:
         files["RipStream User Manual.pdf"] = directory / "proof.pdf"

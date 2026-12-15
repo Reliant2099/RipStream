@@ -12,9 +12,8 @@ namespace Cutroom
 {
     internal sealed class Request
     {
-        public bool Online, Mp3, ReviewedLocal;
-        public string Source, Folder, TrackTitle, Artist;
-        public int TrackNumber;
+        public bool Online, Mp3;
+        public string Source, Folder;
         public LoginSession Login = null;
         public int Quality;
         public double Start = 0;
@@ -53,7 +52,6 @@ namespace Cutroom
         readonly string tools;
         string stage;
         string audioCodec;
-        string localFormat;
         bool sourceAudio;
         public string Title { get; private set; }
 
@@ -86,18 +84,11 @@ namespace Cutroom
                 throw new InvalidOperationException("Batch downloads use full recordings.");
             if (job.Start < 0 || (job.End.HasValue && job.End.Value <= job.Start))
                 throw new InvalidOperationException("End time must come after the start time.");
-            if (job.ReviewedLocal && (job.Online || library==null || !job.Mp3 || copyStreams || job.Login!=null))
-                throw new InvalidOperationException("Review exports require a local file and MP3 encoding.");
             SocialLink link = job.Online ? SocialLink.Parse(job.Source) : null;
             if (job.Online && link == null) throw new InvalidOperationException(SocialLink.Invalid);
             string input = job.Source;
             if (String.IsNullOrEmpty(input))
                 throw new InvalidOperationException("Choose a file from this computer first.");
-            if (job.ReviewedLocal)
-            {
-                input=ReviewExport.CheckFile(input);
-                localFormat=ReviewExport.Demuxer(input);
-            }
             if (!job.Online && !File.Exists(input))
                 throw new InvalidOperationException("That file is no longer available. Choose another file.");
             Tool("ffmpeg.exe");
@@ -119,7 +110,7 @@ namespace Cutroom
                 else
                 {
                     input = Path.GetFullPath(input);
-                    Title = job.ReviewedLocal && !String.IsNullOrWhiteSpace(entryTitle) ? entryTitle : Path.GetFileNameWithoutExtension(input);
+                    Title = Path.GetFileNameWithoutExtension(input);
                 }
                 stop.ThrowIfCancellationRequested();
                 update("Checking file…", -1);
@@ -284,10 +275,9 @@ namespace Cutroom
         {
             double duration = -1;
             bool audio = false, video = false;
-            var args = new List<string> { "-v", "error", "-protocol_whitelist", "file", "-show_entries",
+            var args = new[] { "-v", "error", "-protocol_whitelist", "file", "-show_entries",
                 "stream=codec_type,codec_name:format=duration", "-of", "compact=p=0:nk=0", "-i", file };
-            if (!result && localFormat!=null) args.InsertRange(args.IndexOf("-i"),new[]{"-f",localFormat});
-            int code = Runner.Run(Tool("ffprobe.exe"), args.ToArray(), stage, stop, line =>
+            int code = Runner.Run(Tool("ffprobe.exe"), args, stage, stop, line =>
             {
                 if (line.Contains("codec_type=audio") && (!result || original || line.Contains(job.Mp3 ? "codec_name=mp3" : "codec_name=aac")))
                 {
@@ -337,15 +327,6 @@ namespace Cutroom
         void Encode(string source, string temp, double seconds)
         {
             var args = new List<string>(Encoder.Arguments(source, temp, job.Mp3, job.Quality));
-            if (localFormat!=null) args.InsertRange(args.IndexOf("-i"),new[]{"-f",localFormat});
-            if (job.ReviewedLocal)
-            {
-                int output=args.Count-1;
-                var tags = new List<string> { "-metadata", "title=" + (job.TrackTitle ?? Title) };
-                if (!String.IsNullOrWhiteSpace(job.Artist)) tags.AddRange(new[]{"-metadata","artist="+job.Artist});
-                if (job.TrackNumber>0) tags.AddRange(new[]{"-metadata","track="+job.TrackNumber.ToString(Inv)});
-                args.InsertRange(output,tags);
-            }
             if (job.Start > 0) args.InsertRange(args.IndexOf("-i"), new[] { "-ss", job.Start.ToString("0.###", Inv) });
             if (job.End.HasValue) args.InsertRange(args.IndexOf("-i") + 2,
                 new[] { "-t", (job.End.Value - job.Start).ToString("0.###", Inv) });

@@ -21,7 +21,7 @@ using Path = System.IO.Path;
 [assembly: AssemblyTitle("RipStream")]
 [assembly: AssemblyDescription("RipStream media converter")]
 [assembly: AssemblyProduct("RipStream")]
-[assembly: AssemblyVersion("1.6.4.0")]
+[assembly: AssemblyVersion("1.6.5.0")]
 // The standalone framework compiler does not emit a target automatically.
 // Modern TLS defaults are selected from the entry assembly's target.
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
@@ -134,7 +134,6 @@ namespace Cutroom
         readonly int[] indices = { 1, 1 };
         bool online = true, changing, closeAfter;
         string linkText = "", fileText = "", saved;
-        MusicPlaylistLink musicLink;
         CollectionLink collectionOnly;
         int mode;
         double heightBeforeTrim, heightWithTrim;
@@ -213,7 +212,6 @@ namespace Cutroom
             Find<Button>("Reveal").Click += delegate { Reveal(); };
             Find<Button>("Help").Click += delegate { ShowHelp(); };
             Find<Button>("Collections").Click += delegate { ShowBatch(); };
-            Find<Button>("PlaylistReview").Click += delegate { ShowPlaylistReview(); };
             Find<Button>("WatchVideo").Click += delegate { WatchNow.Show(View, source.Text); };
             Find<Button>("PendingLink").Click += delegate {
                 if(pending==null || cancel!=null || (batch!=null && batch.Busy))return;
@@ -346,28 +344,11 @@ namespace Cutroom
             else { link.IsChecked=true; OpenLink(incoming); }
         }
 
-        void ShowPlaylistReview()
-        {
-            if (cancel != null || batch != null) return;
-            try
-            {
-                string folder = Path.GetDirectoryName(preferences);
-                var review = new PlaylistReviewDialog(View, folder, musicLink);
-                review.View.ShowDialog();
-                if (review.Exports != null && review.Exports.Length > 0)
-                    ShowBatch(exports: review.Exports);
-            }
-            catch (Exception ex)
-            {
-                Message("Couldn’t open playlist review. " + ex.GetBaseException().Message, Error);
-            }
-        }
-
-        void ShowBatch(string incoming=null,ReviewExport[] exports=null,bool withLogin=false)
+        void ShowBatch(string incoming=null,bool withLogin=false)
         {
             if (cancel!=null || batch!=null) return;
             var page=new BatchDialog(View,destination.Text,tools,incoming??(online?source.Text:linkText));
-            if (exports != null) page.ShowLocalExports(exports);
+            page.Downloaded=ClearDownloadedLink;
             batch=page;
             var host=Find<ContentControl>("BatchHost");
             var screen=Find<ScrollViewer>("BatchScroll");
@@ -379,7 +360,7 @@ namespace Cutroom
                 screen.Visibility=Visibility.Collapsed;
                 host.Content=null;
                 main.Visibility=Visibility.Visible;
-                Find<Button>(exports == null ? "Collections" : "PlaylistReview").Focus();
+                Find<Button>("Collections").Focus();
             };
             main.Visibility=Visibility.Collapsed;
             host.Content=page.Panel;
@@ -393,20 +374,17 @@ namespace Cutroom
             var info = online ? SocialLink.Parse(source.Text) : null;
             var batch=online ? CollectionLink.Parse(source.Text) : null;
             collectionOnly=info==null ? batch : null;
-            musicLink = online ? MusicPlaylist.ParseLink(source.Text) : null;
-            Find<TextBlock>("SiteName").Text = musicLink != null ? musicLink.Provider : info!=null ? info.Site : batch!=null ? batch.Kind : "";
-            Find<Border>("SitePill").Visibility = info==null && batch==null && musicLink==null ? Visibility.Collapsed : Visibility.Visible;
+            Find<TextBlock>("SiteName").Text = info!=null ? info.Site : batch!=null ? batch.Kind : "";
+            Find<Border>("SitePill").Visibility = info==null && batch==null ? Visibility.Collapsed : Visibility.Visible;
             Find<Button>("WatchVideo").Visibility = online && MediaNames.YouTube(source.Text) != null ? Visibility.Visible : Visibility.Collapsed;
             var signIn=Find<Button>("SignIn");
-            signIn.Visibility = online && musicLink==null ? Visibility.Visible : Visibility.Collapsed;
+            signIn.Visibility = online ? Visibility.Visible : Visibility.Collapsed;
             bool group=collectionOnly!=null;
             Find<TextBlock>("SignInText").Text=group ? "Sign in & preview" : "Sign in…";
             AutomationProperties.SetName(signIn,group ? "Sign in and preview" : "Sign in for one video");
             signIn.ToolTip=group ? "Choose a browser for one preview and download"
                 : "Sign in for one video using Firefox, Brave or Chrome.";
             UpdateGoLabel();
-            if (musicLink != null)
-                Message("Continue a saved review or import your track list.", Accent);
             if (batch!=null)
                 Message(info==null ? "For private videos, choose Sign in & preview." : "For the full list, choose Channels & playlists.", Accent);
         }
@@ -418,7 +396,7 @@ namespace Cutroom
             online = web;
             source.Text = web ? linkText : fileText;
             source.Tag = web ? "Paste a video or playlist link" : "Drop a video or audio file here";
-            AutomationProperties.SetName(source, web ? "Video or music playlist link" : "Local media file");
+            AutomationProperties.SetName(source, web ? "Video or playlist link" : "Local media file");
             ResetStatus();
             IdentifySite();
             Find<Button>("Paste").Visibility = web ? Visibility.Visible : Visibility.Collapsed;
@@ -466,7 +444,7 @@ namespace Cutroom
                 source.Text = value;
                 source.Focus();
                 source.CaretIndex = value.Length;
-                if (musicLink == null && SocialLink.Parse(value) == null && CollectionLink.Parse(value)==null) Message(SocialLink.Invalid, Error);
+                if (SocialLink.Parse(value) == null && CollectionLink.Parse(value)==null) Message(SocialLink.Invalid, Error);
             }
             catch (System.Runtime.InteropServices.ExternalException) { Message("Can’t read the clipboard. Try Ctrl+V.", Error); }
         }
@@ -548,6 +526,25 @@ namespace Cutroom
                 View.Dispatcher.BeginInvoke(new Action(() => status.BringIntoView()));
         }
 
+        void ClearDownloadedLink(string address)
+        {
+            // A collection can be opened from File mode or from a browser
+            // while an unrelated address is still in the main converter.
+            if (String.IsNullOrEmpty(address) || (online ? source.Text : linkText).Trim() != address) return;
+            linkText = "";
+            if (online) source.Clear();
+        }
+
+        void ShowSaved(string path, string completedLink)
+        {
+            // Clearing the text resets the old result through TextChanged.
+            ClearDownloadedLink(completedLink);
+            saved = path;
+            string name = Path.GetFileName(saved);
+            if (name.Length > 51) name = name.Substring(0,41).TrimEnd() + "…" + Path.GetExtension(name);
+            Message("Saved  " + name, Accent);
+        }
+
         void ResetStatus()
         {
             saved = null;
@@ -557,7 +554,7 @@ namespace Cutroom
         void UpdateGoLabel()
         {
             string format = mode == 0 ? "MP4" : "MP3";
-            goText.Text = cancel != null ? "Cancel" : musicLink != null ? "Review " + musicLink.Provider + " playlist" :
+            goText.Text = cancel != null ? "Cancel" :
                 collectionOnly!=null ? "Open " + collectionOnly.Kind.ToLowerInvariant() :
                 (online ? "Download " : "Convert to ") + format;
             AutomationProperties.SetName(go, goText.Text);
@@ -608,7 +605,6 @@ namespace Cutroom
         async void StartOrCancel(bool withLogin = false)
         {
             if (cancel != null) { RequestStop(); return; }
-            if (musicLink != null) { ShowPlaylistReview(); return; }
             if (collectionOnly != null) { ShowBatch(withLogin:withLogin); return; }
             ResetStatus();
             Request request;
@@ -662,13 +658,11 @@ namespace Cutroom
                         if (cancel == token && !token.IsCancellationRequested) Report(text,n);
                     }));
                 }, tools);
-                saved = await Task.Run(() => {
+                var path = await Task.Run(() => {
                     try { return task.Run(); }
                     finally { if (request.Login != null) request.Login.Dispose(); }
                 });
-                string name = Path.GetFileName(saved);
-                if (name.Length > 51) name = name.Substring(0,41).TrimEnd() + "…" + Path.GetExtension(name);
-                Message("Saved  " + name, Accent);
+                ShowSaved(path, request.Online && !token.IsCancellationRequested ? request.Source : null);
             }
             catch (OperationCanceledException) { Message(online ? "Download canceled." : "Conversion canceled.", Muted); }
             catch (InvalidOperationException ex) { Message(ex.Message, Error); }
@@ -685,6 +679,8 @@ namespace Cutroom
                 cancel = null;
                 token.Dispose();
                 SetBusy(false);
+                if (request.Online && saved!=null && source.Text.Length==0 && View.IsActive && !closeAfter)
+                    source.Focus();
                 if (request.Login != null)
                 {
                     request.Login.Dispose();
@@ -777,7 +773,6 @@ namespace Cutroom
             stack.Children.Add(linkHint);
             section("Video links", "Paste a link and choose Download MP4 or Download MP3. If a short link fails, paste the full video address. For posts with several videos, RipStream takes the first one.");
             section("Channels & playlists", "Choose Preview for a public list or Sign in & preview for private videos. Check the videos you want, then choose Download. Use the same folder and format to skip saved files.");
-            section("Playlist review", "Choose Review playlist to import tracks or reopen a saved review. Find matches sends titles and artists to MusicBrainz to find YouTube links. To export MP3s, accept a match, attach a file from your computer and choose Review MP3s.");
             section("Watch now", "Watch now opens YouTube in the player or your default browser. If playback is restricted in the player, choose Open on YouTube.");
             section("Local files", "Choose From file or drop a file here. Pick MP4 or MP3 and choose Convert. Your original stays in place.");
             section("Format details", "MP4 uses H.264 video and AAC audio when available. Highest keeps the best available resolution. MP3 saves stereo audio. RipStream re-encodes single files in both formats.");

@@ -5,14 +5,14 @@
 <h2>Choose your setup</h2>
 <p>For the Windows installer, choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows</a> on the download page. For other devices, <a href="https://reliant2099.github.io/RipStream-Site/#downloads">check the available previews</a> and compare the version with this guide.</p>
 <div class="setups">
-<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.4</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
+<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.5</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5.2 preview</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--gold)" href="#linux"><div class="first"><span class="tile">{{monitor}}</span><b>Linux &amp; Mac</b><span class="tag">Preview</span></div><p>Convert a local recording on your desktop or save a public link on Linux.</p><span class="arr">{{right}}</span></a>
 </div>
 <h2>Common tasks</h2>
 <div class="tasks">
-<a href="#formats">{{gear}} Pick a format for editing</a><a href="#batch">{{list}} Save a playlist as audio tracks</a>
+<a href="#formats">{{gear}} Pick a format for editing</a><a href="#batch">{{list}} Save a YouTube playlist as audio tracks</a>
 <a href="#signin">{{lock}} Use a private link on Windows</a><a href="#uploads">{{box}} Import private uploads on Android</a>
 <a href="#setup">{{monitor}} Install the Windows app</a><a href="#help">{{help}} Fix a failed download</a>
 </div>
@@ -22,10 +22,10 @@
 
 <!--chapter Essentials|setup|monitor|Windows setup|Install RipStream on Windows|Setup installs RipStream for your Windows account. The first installation needs internet access to download about 188 MB of media tools.|install wizard setup desktop upgrade uninstall rollback per user windows x64 program shortcut first run unsigned SHA-256 downloads GitHub-->
 <h2>Before you open Setup</h2>
-<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
+<p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a> for <a href="https://github.com/Reliant2099/RipStream/releases/tag/windows-2026.12.15-r3">1.6.5 (build 7)</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
 <h2>Run the wizard</h2>
-<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.4-x64.exe</b> and choose <b>Next</b>.</li>
-<li>Choose whether to add a desktop shortcut and a Start menu entry for the samples. The app and offline guide are included automatically.</li>
+<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.5-x64.exe</b> and choose <b>Next</b>.</li>
+<li>Choose whether to add a desktop shortcut and a Start menu entry for the sample clip. The app and offline guide are included automatically.</li>
 <li>Review the destination. Choose <b>Install</b> to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp from their publishers on GitHub. Setup checks the files against fixed SHA-256 values and can reuse matching tools.</li>
 <li>Choose whether to open the app or guide, then select <b>Finish</b>.</li></ol>
 <div class="note">{{info}}<p><b>Try it offline.</b> Open <a href="#first">First conversion</a> to save the sample clip and make a five-second MP3. The browser extension is optional.</p></div>
@@ -67,7 +67,7 @@
 
 <!--chapter Windows|convert|cut|Convert & trim|Convert or trim a recording|Use the main Windows page for one link or one local file. You can choose the output, quality, time range and save folder before starting.|convert trim crop clip paste link drag drop Facebook Instagram Reels Twitter X TikTok Vimeo Shorts local audio seconds-->
 <div class="split"><div><h2>Choose a source</h2>
-<p><b>From link</b> · Copy the full address of the post. Select <b>Paste</b> or press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Paste hides while the box has text. Clear it to bring the button back.</p>
+<p><b>From link</b> · Copy the full address of the post. Select <b>Paste</b> or press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Paste hides while the box has text.</p>
 <p><b>From file</b> · Drop one recording into the window or press <kbd>Ctrl</kbd> + <kbd>O</kbd>. Common inputs include MP4, MOV, MKV, WebM, WAV, FLAC and MP3. Recognized audio files automatically select MP3.</p>
 <h2>Set the output</h2>
 <p>Choose <b>MP4</b> for video or <b>MP3</b> for audio. Pick a <a href="#formats">quality setting</a>. Click <b>Choose folder…</b> beside <b>Save to</b> to change where your file goes.</p></div>
@@ -76,9 +76,11 @@
 <p>Turn on <b>Trim clip</b> and enter the two positions in the source recording. End is where the clip stops. For example, to save 45 seconds beginning at 1 minute 15 seconds, enter <b>1:15</b> and <b>2:00</b>.</p>
 <table class="three"><thead><tr><th>Keep</th><th>Start → End</th><th>Expected result</th></tr></thead><tbody>
 <tr><td>Opening</td><td>Blank → 30</td><td>The first 30 seconds.</td></tr><tr><td>Final section</td><td>1:02:30 → Blank</td><td>From 1 hour, 2 minutes, 30 seconds to the end.</td></tr><tr><td>Precise excerpt</td><td>12.5 → 20</td><td>Seven and a half seconds.</td></tr></tbody></table>
-<p>For links, choose <b>Download MP4</b> or <b>Download MP3</b>. For files, choose <b>Convert to MP4</b> or <b>Convert to MP3</b>. Click <b>Show file</b> when done. RipStream downloads the full video or audio before trimming. Times in the link are ignored.</p>
+<p>For links, choose <b>Download MP4</b> or <b>Download MP3</b>. For files, choose <b>Convert to MP4</b> or <b>Convert to MP3</b>. RipStream downloads the full video or audio before trimming. Times in the link are ignored.</p>
+<p>After a successful single download, RipStream clears the link and brings back <b>Paste</b>. You can still click <b>Show file</b> to find the saved copy. If the download fails or you cancel it, the link stays in place so you can retry.</p>
 <h2>Which links can I paste?</h2>
 <p>Use individual videos, Shorts or completed live recordings on <b>YouTube</b>, Reels or video posts on <b>Facebook</b> and <b>Instagram</b>, video posts on <b>TikTok</b> and <b>X / Twitter</b>, or <b>Vimeo</b> video and player links. For a multi-video post, RipStream requests the first item. Photos and broadcasts still in progress are unsupported.</p>
+<p>After you paste a YouTube video link, <b>Watch now</b> opens YouTube in your default browser without starting a download.</p>
 
 <!--chapter Windows|batch|list|Channels & playlists|Save a channel or playlist|Pick all available recordings or just a few. Each selected title becomes a separate video file or audio track.|batch queue playlist entire channel save all download audio tracks multiple YouTube videos resume repeat duplicates stop-->
 <div class="split"><div><h2>Build the queue</h2><ol class="steps">
@@ -92,22 +94,8 @@
 <p>You can also preview TikTok profiles and collections or Vimeo channels and showcases. Sites may return partial lists.</p>
 <h2>Stop and continue later</h2>
 <div class="split"><div><p>The list stays scrollable while selection is locked. <b>Working</b> is the active title. <b>Saved</b> means the file is complete. <b>Already saved</b> means RipStream found the earlier copy. Hover over <b>Failed</b> to see the reason.</p>
-<p>Choose <b>Stop download</b> to keep finished files. Preview the same link again, choose the same folder and format, then restart. Completed, unchanged files are skipped. An unfinished recording starts over.</p>
+<p>When all selected videos finish, the link clears and the results stay visible. If you stop or a download fails, retry with the same link, folder and format. RipStream skips unchanged files and restarts unfinished recordings.</p>
 <p><b>Open folder</b> shows the collection subfolder. Repeated video IDs appear once. Different videos with the same title get numbered filenames.</p></div>@@shots/queue|Downloading a selection. A skipped title stays out of the queue.@@</div>
-
-<!--chapter Windows|review|note|Playlist review|Review a music playlist|Choose Review playlist to compare recordings. RipStream saves your choices.|Spotify Apple Music iTunes playlist export track import TSV JSON lyrics candidates match review watch now M3U8-->
-<h2>Bring in a track list</h2>
-<p>Choose <b>Use playlist link…</b> and paste a Spotify or Apple Music link. Click <b>Import file…</b> to load a Spotify playlist JSON file or Apple Music text export. You can also paste columns for title, artist and optional duration, separated by tabs. Choose <b>Continue review</b> to reopen the latest import or <b>Manage playlists…</b> for older reviews.</p>
-<p>Without a link, pasted rows append to the current list. <b>Find matches…</b> sends titles and artists to MusicBrainz for up to ten songs. It suggests available YouTube links without a developer account.</p>
-<div class="split"><div><h2>Check the recording</h2>
-<ol class="steps">
-<li>Compare matches by artist, title and duration. Check warnings for covers, live recordings and alternate edits. <b>Prefer lyric videos</b> breaks ties.</li>
-<li>Missing a video? Use <b>Search YouTube</b> in your browser and <b>Add match…</b> to enter a result or your own details.</li>
-<li>Choose <b>Accept match</b> or <b>Skip track</b>. Unmatched tracks stay pending. Changing the accepted match clears the earlier attachment.</li>
-</ol></div>@@shots/review|Two artists share a song title. The matches show a different artist, a cover and a live version.@@</div>
-<h2>Watch now or export a local recording</h2>
-<p>In the Windows preview, <b>Watch now</b> opens YouTube in your default browser. To save MP3s, select an accepted match and choose <b>Attach file…</b>. Pick a recording from your computer. Click <b>Review MP3s</b>, check the tracks, then click <b>Choose folder…</b> and <b>Export</b>.</p>
-<p>The MP3 tags use the accepted title, artist and original track number. The M3U8 playlist lists completed files in order. Retry with the same inputs and folder to skip finished exports.</p>
 
 <!--chapter Windows|signin|lock|Private links|Sign in for a video or playlist|Some builds open a separate Firefox window. If you see a browser picker, you can also choose an existing profile.|private unlisted sign in login account firefox brave chrome password cookies access session owner authorization watch later liked videos-->
 <h2>Choose what to save</h2>

@@ -23,7 +23,6 @@ def payload(candidate, folder, *, public=False, manual=None):
         raise ValueError("The Windows candidate did not pass checksum verification")
     files = {"RipStream.exe", "RipStream User Manual.html", "RipStream User Manual.pdf",
              "START HERE.txt", "Privacy.md", "Samples/Sample clip.mp4", *kit.PLAYER,
-             *("Samples/" + name for name in kit.SAMPLES),
              *("tools/" + name for name in (*kit.PROGRAMS, *kit.NOTICES, "Components.txt"))}
     with ZipFile(bundle) as archive:
         contents = archive.read("RipStream/CONTENTS.sha256")
@@ -112,6 +111,8 @@ def trial_install(exe, pins, public=False):
             if not (target / "QA" / (link + ".lnk")).is_file():
                 raise AssertionError("Missing shortcut: " + link)
         if i == 0:
+            # A repair or upgrade must leave extra samples from earlier installs alone.
+            sentinel = target / "Samples" / sentinel.name
             sentinel.write_bytes(b"keep this file")
             (target / "Samples/Sample clip.mp4").write_bytes(b"simulate damaged installation")
     uninstall, = target.glob("unins*.exe")

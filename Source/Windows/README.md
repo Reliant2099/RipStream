@@ -1,33 +1,31 @@
-# RipStream 1.6.4 for Windows x64 (development)
+# RipStream 1.6.5 for Windows x64
 
-The editable WPF project lives in `Source\Windows`. The original handoff
-supplies the tools and sample under `Apps\Windows`. Build into this project to keep the
-supplied release intact. The build needs Windows x64 with .NET Framework
-4.8, its C# compiler, PowerShell and an interactive Windows desktop. No
-SDK download or NuGet restore is needed. Extract the whole handoff to a
-short writable path to leave room for test filenames.
+Use RipStream on Windows 10 or 11 x64 with .NET Framework 4.8.
+Choose [From link](#online-video) to save one video or its audio,
+[From file](#convert-a-local-file) to convert a recording on your PC, or
+[Channels & playlists](#channels-and-playlists) to review a list of videos.
+Use recordings you own or have permission to save.
+
+[Install RipStream](../Packaging/Windows-setup.md) · [Connect a browser](#browser-links) · [Sign in for one job](#one-time-sign-in) · [Build from source](#build-test-and-run)
 
 ## Windows availability and updates
 
-The [public installer](https://reliant2099.github.io/RipStream-Site/#windows) is unsigned. It installs for your account and downloads up to 188 MB of verified tools from their publishers. Watch now opens your browser. For a fresh source checkout, create
-`Apps\Windows\tools` at the repository root. Obtain the four executables
-listed in [Components.txt](Components.txt) from the upstream releases there.
-Verify their hashes and include the license files. Copy [sample.mp4](../Manual/sample.mp4)
-to `Apps\Windows\Sample clip.mp4`. Then follow [Build, test and run](#build-test-and-run).
+The [public installer](https://reliant2099.github.io/RipStream-Site/#windows)
+is unsigned. Check the EXE’s SHA-256 against the Windows tab before opening it.
+Close RipStream and keep any portable copy until you’ve tried the installation.
+Setup installs for your account and downloads up to 188 MB of verified tools
+from their publishers on GitHub. In Start, open **RipStream** to use the app
+or **RipStream user manual** to read the offline guide.
 
 The title bar checks GitHub for Windows updates when RipStream starts.
 The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v2.json`.
 After a failed check it retries on the next launch after an hour. Choose
 **Check for updates** or **Retry update check** to check immediately.
 **View update** opens the Windows tab of the [download page](https://reliant2099.github.io/RipStream-Site/#windows).
-Older links to unpublished ZIPs may return 404. For a published ZIP, verify the
-checksum, close the app and extract the archive to a new folder. RipStream never installs an update during a conversion.
-Version 1.6.4 is build 6. It declares .NET Framework 4.8 explicitly for
-system TLS defaults and uses a new cache file so a 1.6.3 connection
-failure cannot suppress the first check. If an older version shows
-**Retry update check**, download the current installer from the Windows tab.
-On a successful launch the normal button says **Check for updates**.
-A manual check bypasses the cache and shows **Up to date** for this build.
+Version 1.6.5 is build 7. It clears completed download links and keeps
+failed or canceled links available for retry.
+
+If an older build shows **Retry update check**, download the current installer from the Windows tab. Close RipStream before installing. A manual check bypasses the cache.
 
 To verify a completed build against the live public feed, run
 `.\tests\verify_update.ps1 -AppPath PATH_TO_VERIFIED_EXE` with the
@@ -41,27 +39,24 @@ request using the computer's existing GitHub CLI sign-in. It never starts
 a sign-in flow. Omitting `Optional/gh.exe` disables this fallback.
 
 From the checkout root, double-click **Check for Windows updates.cmd**.
-It checks the latest published Windows **download**, even if a different
-platform has a newer release. It does not inspect or replace a running app.
-The shortcut uses an authenticated GitHub CLI or opens the releases page.
-To check from PowerShell without downloading, run
-`./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
+It downloads the Windows installer listed in the public feed and verifies the size and SHA-256 against the matching GitHub release. It leaves existing files alone and never launches the installer. To check without downloading, run `./Source/Windows/Get-WindowsUpdate.ps1 -CheckOnly`.
 
-For a future Windows release, test the build and package it separately.
-Keep the DLLs, tools and their licenses together. Exclude settings, personal
-media, sessions, history and signing material. Use a fresh tag like
-`windows-2026.12.14-r2` and one ZIP named
-`RipStream-Windows-x64-2026-12-14-r2.zip` with the corresponding date and
-revision. A draft lets you check the asset and its SHA-256 against the
-local file before publication. The shortcut searches the 100 most recent
-GitHub releases, skips drafts and prereleases, and verifies GitHub's asset
-digest. Use a new filename for every update. Keep prior downloads for rollback.
+For a new preview, test the [public installer](../Packaging/Windows-setup.md) before updating the [feed](../../updates/README.md). Use a new Windows release tag and one matching `RipStream-Setup-VERSION-x64.exe`. Keep settings, downloads, sign-in data and signing keys out of release files.
 
 ## Build, test and run
 
-Start PowerShell in the root of the extracted handoff. Run these commands
-in order. Copying the tools takes roughly 330 MiB and includes the license
-files. Repeat the copy step whenever the supplied tools change.
+The WPF project needs an interactive Windows desktop, PowerShell and the
+.NET Framework 4.8 C# compiler. The core build needs no SDK download or
+NuGet restore. Use a short, writable checkout path for the test files.
+
+The portable handoff includes the tools and sample under `Apps\Windows`.
+For a fresh checkout, create `Apps\Windows\tools` at the repository root.
+Obtain the four executables listed in [Components.txt](Components.txt)
+from the linked releases. Verify their hashes and include the license files.
+Copy [sample.mp4](../Manual/sample.mp4) to `Apps\Windows\Sample clip.mp4`.
+
+Start PowerShell at the repository root. The copy step takes roughly
+330 MiB. Repeat it whenever the supplied tools change.
 
 ~~~powershell
 Set-Location -LiteralPath .\Source\Windows
@@ -93,8 +88,7 @@ For a test-only pass without copying tools, use the following command from
 - The core suites create synthetic recordings under `obj\tests` and exercise
   naming, link validation,
   queue selection, cancellation, repeat downloads, session boundaries,
-  container copying and FFmpeg encoding. Additional suites cover review
-  persistence, ranking, local attachment validation and MP3 export. The sign-in tests use synthetic
+  container copying and FFmpeg encoding. The sign-in tests use synthetic
   data. They never launch Firefox or use saved browser profiles. RegistrationTests
   uses an in-memory registry to exercise fresh registration, a moved or missing
   app, rollback, cancellation, write failures and unrelated handlers.
@@ -103,11 +97,10 @@ For a test-only pass without copying tools, use the following command from
   checks the dark rows, scrolling and disabled selection during transfers.
   HandoffView checks valid and malformed browser arguments, hidden Paste
   buttons and the absence of automatic downloads. Both tests use the
-  Windows desktop session and leave browser registration unchanged. PlaylistReviewView
-  uses the built app's WPF startup, an isolated preferences folder, the TSV fixture
-  and the supplied sample clip. It checks manual MP4 and MP3 conversion,
-  original file preservation and ordered playlist exports in a separate folder.
-  It supplies the results of the native pickers directly. To check an extracted
+  Windows desktop session and leave browser registration unchanged.
+  ConversionView uses the built app's WPF startup, isolated preferences
+  and the supplied sample clip. It checks trimmed MP4 and full MP3 conversion
+  and verifies that the source file stays intact. To check an extracted
   release instead, run `.\tests\ui.ps1 -AppPath "C:\Test\RipStream\RipStream.exe"`.
   The suite uses the tools beside that executable and prefers its bundled sample.
 - For the matching extension tests and instructions, see
@@ -148,119 +141,10 @@ RipStream leaves other applications’ registrations and unrecognized
 settings alone. If browser links are unavailable, use **Copy link** in
 the extension and paste the link into RipStream.
 
-## Playlist review
-
-1. Start `bin\RipStream.exe` and open **Review playlist…**. Choose **Import file…**
-   and select [ten-songs.tsv](tests/fixtures/ten-songs.tsv) to try ten fictional songs.
-   You can also paste tab-separated columns from a spreadsheet. Plain lists append
-   to the current playlist in order, including repeats. **Manage playlists…**
-   lets you start a new list or reopen an earlier one.
-2. Select **Harbor Lights**. Compare the artist, title, duration and version warnings.
-   **Prefer lyric videos** breaks ties and adds “lyrics” to browser searches.
-   **Search YouTube** opens a search for that artist and title in your browser.
-   Use **Add match…** to enter a result or your recording’s details, edit it
-   if needed, then choose **Accept match** or **Skip track**. Ranking uses
-   the matches in the list or editor. Unmatched tracks stay pending.
-3. On an accepted match, choose **Attach file…**. For the offline
-   smoke test choose `..\..\Apps\Windows\Sample clip.mp4`. Use a recording
-   you own or have permission to convert. Accepting a match only records
-   your decision. The export queue reads the local files you attached.
-4. Choose **Review MP3s** and check the tracks. Under **Save to**, use
-   **Choose folder…** to select a local folder for this queue. Your regular conversion
-   folder stays the same.
-5. Click **Export**. The queue saves a stereo 320 kbps MP3 per selected track
-   under `Reviewed tracks`, tagged with the accepted title and artist and
-   the track's original position. The UTF-8 `.m3u8` playlist uses relative
-   filenames in review order. Completed partial runs include successful
-   exports. Canceled jobs keep completed media and skip playlist publication.
-   Run it again with the same sources and destination to see **Already saved**.
-
-### Spotify and Apple Music
-
-Paste a full Spotify or Apple Music playlist URL into the main link field and
-choose **Review**. To use it without a developer account, pick **Import file…**
-or **Paste track list…** on the provider page. Use rows with title, artist and
-optional duration separated by tabs. RipStream saves the provider and playlist
-ID alongside that import. Paste the link again and choose **Continue review**.
-This opens the last imported version. To refresh it, save a new copy. Earlier
-reviews remain under **Manage playlists…**. No changes sync back.
-Try either local fixture below.
-
-- **Spotify** accepts `Playlist*.json` from an account data export. Select one
-  playlist when a file contains several. Try [spotify-playlists.json](tests/fixtures/spotify-playlists.json).
-- **Apple Music or iTunes** accepts a tab-separated text export with English
-  `Name`, `Artist` and optional `Time` columns in UTF-8 or BOM-marked UTF-16.
-  Try [apple-music.txt](tests/fixtures/apple-music.txt).
-
-Each provider import starts a separate review. A complete saved playlist JSON
-response from either service can also supply metadata. A partial page or a
-missing track reports an error so the user can supply the complete list.
-File imports accept up to 16 MiB. Each playlist holds up to 2,000 tracks.
-
-### Find video links without a developer account
-
-For a quick live check, start an empty playlist, import
-[public-song.tsv](tests/fixtures/public-song.tsv) and choose **Find matches…**.
-Confirm **Search this track** or search a batch. This sends the title and artist
-to [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API), checking up to
-three video recordings per distinct query for community-listed YouTube links.
-Coverage varies. Check the artist, duration and version before accepting. Use
-**Search YouTube** for other results. The app never uses these links as sources
-for conversion. No playback starts on its own.
-
-Each batch looks up to ten pending songs in order, skipping previous lookups.
-Cancel keeps completed results. A busy service may interrupt the batch.
-Retry later or repeat an individual search. The synthetic example names
-in ten-songs.tsv are for offline review tests and may have no results.
-The optional live WPF test is `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\ui.ps1 -PublicSong`.
-It searches for one public song in a separate test library.
-
-### Optional developer tools
-
-Build with `powershell -NoProfile -ExecutionPolicy Bypass -File .\PlaylistTools\build.ps1 -Test`.
-The tests use fake services. Neither tool requires, invokes or sends results
-to the downloader. Open them separately from the bin folder. These personal
-prototypes have no automatic transfer between services. Keep all developer
-credentials on your machine, outside the repo, logs and shared folders.
-
-- **PlaylistReader.exe** reads metadata for a playlist you own. Spotify needs
-  [Personal tier access](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers),
-  the public app client ID and a [registered redirect](https://developer.spotify.com/personal/documentation/web-api/concepts/redirect_uri)
-  of `http://127.0.0.1:8000/callback`. It uses browser sign-in with PKCE and
-  checks the signed-in owner. Apple requires a [signed developer token](https://developer.apple.com/documentation/applemusicapi/generating-developer-tokens)
-  and a public, user-shared catalog playlist. You confirm ownership yourself.
-  Private Apple library links and editorial lists are unsupported. No private
-  signing key or password belongs in the tool. Copying text puts it on your
-  Windows clipboard, which may retain or sync it. Close to end the session.
-- **PlaylistMatches.exe** is a watch-only client. Open your own track list,
-  then use **Search YouTube** in the browser or enter a restricted
-  [YouTube Data API v3 key](https://developers.google.com/youtube/data/getting-started)
-  in the window. **Find matches** sends up to ten unique song queries per
-  batch to Google. Review up to five results per song in YouTube order.
-  The [default daily search quota](https://developers.google.com/youtube/data/determine_quota_cost)
-  is 100 calls per project. Decisions and results are session-only. They
-  disappear when you close the window or open another list.
-
-### Pasted lists and local state
-
-Track lines use `title<TAB>artist[<TAB>duration]`. Durations accept whole
-seconds or `m:ss`. Optional candidate lines directly below a track use
-`@candidate<TAB>title<TAB>artist[<TAB>duration[<TAB>YouTube watch URL]]`.
-Leave the duration column empty to supply only the URL. The shorter
-[three-track fixture](tests/fixtures/playlist-review.tsv) includes a synthetic
-watch URL for offline testing. Imported metadata cannot attach local media.
-
-Decisions and local attachments are saved after each change to
-`%LOCALAPPDATA%\Cutroom\playlist-review-v1.json`. One review window can
-edit the library at a time. Reopening restores the last playlist and selects
-its first pending track. The library has a 16 MiB total limit. Editing
-the accepted match requires a fresh decision and attachment. The existing
-preferences and output-folder batch journal retain their formats.
-
 ## Watch now
 
-Paste a YouTube video URL and click **Watch now**, or choose a match
-with a watch link. When installed, the optional player opens YouTube's own watch page
+Paste a YouTube video URL and click **Watch now**. When installed,
+the optional player opens YouTube's own watch page
 in a private WebView2 window. **Open on YouTube** is available for restricted
 videos, sign-in or playback errors. A registered Windows package can use the
 official embed with its registered name. Playback never queues a conversion.

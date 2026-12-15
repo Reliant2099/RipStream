@@ -32,6 +32,11 @@ namespace Cutroom
             foreach(string page in new[]{"https://www.instagram.com/reel/ABCDef22/","https://x.com/test/status/2345",
                    "https://www.facebook.com/watch/?v=1344","https://vimeo.com/777","https://youtu.be/clip0000001"})
                 Check(!BrowserLink.Parse(new[]{Video+Uri.EscapeDataString(page)}).Batch);
+            foreach(string page in new[]{"https://open.spotify.com/playlist/1234567890abcdEFGHijkl",
+                   "https://music.apple.com/us/playlist/test/pl.u-Fake987"}) {
+                Check(BrowserLink.Parse(new[]{Video+Uri.EscapeDataString(page)})==null);
+                Check(BrowserLink.Parse(new[]{Batch+Uri.EscapeDataString(page)})==null);
+            }
             foreach(string bad in new[]{"",null,"cutroom://open/?mode=auto&url="+escaped,Video+escaped+"&login=1",Video+escaped+"#run",Video+escaped+"%00",
                        Batch+"file%3A%2F%2F%2Ftmp",Batch+"%22--run",Video+"%x1",Batch+new string('a',20000),
                        Video+yt+"@example",Batch+yt+"watch?v=clip0000001",Batch+"https://youtube.com.evil.net/@test",

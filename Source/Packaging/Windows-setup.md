@@ -1,6 +1,6 @@
-# Windows 1.6.4 online setup
+# Windows 1.6.5 online setup
 
-Use **Download EXE** on the [Windows tab](https://reliant2099.github.io/RipStream-Site/#windows). This preview is unsigned. Verify its SHA-256 with `Get-FileHash .\RipStream-Setup-1.6.4-x64.exe` and compare the complete value with the product page. If the checksum differs, or your security software blocks the download, stop.
+Use **Download EXE** on the [Windows tab](https://reliant2099.github.io/RipStream-Site/#windows). This preview is unsigned. Verify its SHA-256 with `Get-FileHash .\RipStream-Setup-1.6.5-x64.exe` and compare the complete value with the product page. If the checksum differs, or your security software blocks the download, stop.
 
 ## Install for your account
 
@@ -25,7 +25,7 @@ Run from the repository root on Windows. Substitute your verified candidate fold
 
 ```powershell
 py -3.12 -B Source/Packaging/setup.py CANDIDATE --public --compiler C:\Tools\Inno\ISCC.exe
-.\Source\Packaging\test_setup_ui.ps1 -Public -InstallerPath CANDIDATE\public-setup\RipStream-Setup-1.6.4-x64.exe -OutputPath CANDIDATE\public-wizard
+.\Source\Packaging\test_setup_ui.ps1 -Public -InstallerPath CANDIDATE\public-setup\RipStream-Setup-1.6.5-x64.exe -OutputPath CANDIDATE\public-wizard
 ```
 
 To refresh the manual for this build, pass `--manual PATH` pointing to the QA output containing `RipStream User Manual.html` and `proof.pdf`. Use `--output PATH` to write into a new directory. Verify the release against the resulting SHA256SUMS.txt. Only the EXE in the public output is the online installer. The similarly named local installer and development ZIP contain different payloads.

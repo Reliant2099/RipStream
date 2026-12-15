@@ -1,6 +1,6 @@
 # Windows PowerShell 5.1. Verify a local RipStream Setup build on a private
 # desktop. Supply the build's SHA256SUMS.txt beside it, or its known test hash.
-# .\test_setup_ui.ps1 -InstallerPath C:\QA\RipStream-Setup-1.6.4-x64.exe -OutputPath C:\QA\shots
+# .\test_setup_ui.ps1 -InstallerPath C:\QA\RipStream-Setup-1.6.5-x64.exe -OutputPath C:\QA\shots
 param(
     [Parameter(Mandatory=$true)][string]$InstallerPath,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256,
