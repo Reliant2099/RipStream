@@ -1,12 +1,13 @@
-# Windows 1.6.5 online setup
+# Windows 1.6.6 online setup
 
-Use **Download EXE** on the [Windows tab](https://reliant2099.github.io/RipStream-Site/#windows). This preview is unsigned. Verify its SHA-256 with `Get-FileHash .\RipStream-Setup-1.6.5-x64.exe` and compare the complete value with the product page. If the checksum differs, or your security software blocks the download, stop.
+Use **Download EXE** on the [Windows tab](https://reliant2099.github.io/RipStream-Site/#windows). This preview is unsigned. Verify its SHA-256 with `Get-FileHash .\RipStream-Setup-1.6.6-x64.exe` and compare the complete value with the product page. If the checksum differs, or your security software blocks the download, stop.
 
 ## Install for your account
 
 1. Use Windows 10 or 11 x64 with .NET Framework 4.8 and about 1 GB free during setup. Close RipStream. Keep any older portable folder for rollback.
 2. Run Setup. Optional desktop and sample shortcuts start unchecked on a fresh installation. An upgrade remembers your choices. Review the destination and media tools. Choose **Install** to download the tools directly from their publishers on GitHub. The three downloads total about 188 MB. Cancelling at the review page leaves everything unchanged.
-3. Open **RipStream** from Start. The **RipStream user manual** shortcut opens the offline guide. To connect a [browser extension](../Browser/README.md#install-or-update), press **F1** in the app and choose **Enable browser links**. If you used a portable copy, choose **Switch browser links…** and check both paths before confirming.
+3. Open **RipStream** from Start. For offline help, search Start for **RipStream user manual** to open the HTML guide, or **RipStream user manual (PDF)** to read or print the PDF. Both files are also in the app folder beside `START HERE.txt` and `Privacy.md`.
+4. To connect a [browser extension](../Browser/README.md#install-or-update), press **F1** in the app and choose **Enable browser links**. If you used a portable copy, choose **Switch browser links…** and check both paths before confirming.
 
 ## Try a five-second conversion
 
@@ -34,7 +35,7 @@ Run from the repository root on Windows. Substitute your verified candidate fold
 
 ```powershell
 py -3.12 -B Source/Packaging/setup.py CANDIDATE --public --compiler C:\Tools\Inno\ISCC.exe
-.\Source\Packaging\test_setup_ui.ps1 -Public -InstallerPath CANDIDATE\public-setup\RipStream-Setup-1.6.5-x64.exe -OutputPath CANDIDATE\public-wizard
+.\Source\Packaging\test_setup_ui.ps1 -Public -InstallerPath CANDIDATE\public-setup\RipStream-Setup-1.6.6-x64.exe -OutputPath CANDIDATE\public-wizard
 ```
 
 To refresh the manual for this build, pass `--manual PATH` pointing to the QA output containing `RipStream User Manual.html` and `proof.pdf`. Use `--output PATH` to write into a new directory. Verify the release against the resulting SHA256SUMS.txt. Only the EXE in the public output is the online installer. The similarly named local installer and development ZIP contain different payloads.

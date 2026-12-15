@@ -11,7 +11,9 @@ Windows 10 or 11 x64 and .NET Framework 4.8 are required.
    select MP4, turn on Trim clip, set Start to 0:01 and End to 0:04, then
    click Convert to MP4. Check that the original still plays for five seconds.
 
-The illustrated HTML manual works offline. Extensions are separate and optional.
+Open RipStream User Manual.html beside the app for offline help. If present,
+open RipStream User Manual.pdf to print it. Setup adds both guides to Start.
+Extensions are separate and optional.
 For browser links, press F1 in this copy and confirm the path before switching.
 To go back, close this copy, open the previous one and check its F1 registration.
 Keep %LOCALAPPDATA%\Cutroom and .cutroom-batch-v1.tsv in each output folder.

@@ -14,7 +14,7 @@ also use the pinned GitHub CLI with an existing sign-in to read
 Only a newer build for the running platform shows **Update**. A missing
 or null platform means no installer is available. Malformed entries and
 network errors produce a retry option. No check starts a download or
-installation. Windows 1.6.5 and Android 0.5.2 open the product page at
+installation. Windows 1.6.6 and Android 0.5.3 open the product page at
 `#windows` and `#android`. Mac 0.2.1 and the older Android 0.4 build open
 the matching GitHub release. Mac 0.2.2 development builds use `#macos`.
 Open the product page directly if an older version cannot check for updates.
@@ -32,11 +32,11 @@ For a Windows or Android tab without a public package, omit all three
 fields and use the source guide. Keep the last feed version until a
 verified download is available. A partial record fails verification.
 
-Windows 1.6.5 uses the [online setup wizard](../Source/Packaging/Windows-setup.md).
+Windows 1.6.6 uses the [online setup wizard](../Source/Packaging/Windows-setup.md).
 Only the EXE from the verified public output belongs in the catalog.
 The local setup EXE has the same filename and a different hash. The
 public installer gets the media tools directly from GitHub on confirmation.
-Android 0.5.2 uses the signed ARM64 APK and provides matching source archives beside the download. The 1.1.1 browser extension has a separate ZIP.
+Android 0.5.3 uses the signed ARM64 APK and provides matching source archives beside the download. The 1.1.1 browser extension has a separate ZIP.
 The apps consume the preview [versions.json](versions.json).
 [stable.json](stable.json)
 is an empty, offline staging record. No app uses it. Before activating a stable

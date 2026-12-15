@@ -1,8 +1,8 @@
 # Build a private Android test APK on Windows
 
 The files in this folder build **Android 0.4 (build 4)**. For a phone,
-[install the signed 0.5.2 preview](../README.md#installing-the-public-preview).
-For that version’s exact sources, use the [0.5.2 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2).
+[install the signed 0.5.3 preview](../README.md#installing-the-public-preview).
+For that version’s exact sources, use the [0.5.3 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.3).
 The [current Android source](https://github.com/Reliant2099/RipStream/tree/codex/ripstream-source-preview/Source/Android)
 has its own build instructions and native checks.
 

@@ -1,6 +1,10 @@
 RipStream for Windows x64 | Public preview
 
-Open RipStream from Start. The RipStream user manual and sample work offline.
+Open RipStream from Start. Search Start for RipStream user manual to read
+the illustrated HTML guide or RipStream user manual (PDF) to read or print
+it. Both guides and the sample work offline. You can also open the guides
+and Privacy.md in %LOCALAPPDATA%\Programs\RipStream.
+
 Use recordings you own or have permission to save. Read Privacy.md before
 using online features.
 

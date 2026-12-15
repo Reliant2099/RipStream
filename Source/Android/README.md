@@ -1,6 +1,6 @@
 # RipStream for Android
 
-Use the **signed 0.5.2 APK (build 7)** on your phone.
+Use the **signed 0.5.3 APK (build 8)** on your phone.
 This branch contains the [archived 0.4 source](#archived-android-04-source).
 For the newer code, open the [current Android source](https://github.com/Reliant2099/RipStream/tree/codex/ripstream-source-preview/Source/Android).
 
@@ -8,11 +8,11 @@ Save a public video or audio track on **Android 10 or newer, ARM64**.
 RipStream runs on your phone and downloads links while signed out.
 For private YouTube uploads, [import files you exported](#import-your-own-youtube-uploads).
 
-[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
+[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.3/RipStream-Android-0.5.3-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.3)
 
 ## Installing the public preview
 
-1. Compare the SHA-256 of `RipStream-Android-0.5.2-arm64.apk` with the
+1. Compare the SHA-256 of `RipStream-Android-0.5.3-arm64.apk` with the
    [published checksum](https://reliant2099.github.io/RipStream-Site/#checksums).
    Stop if they differ. Keep Play Protect enabled.
 2. Open the signed APK in Files. Tap **Install** for a new installation or
@@ -20,6 +20,18 @@ For private YouTube uploads, [import files you exported](#import-your-own-youtub
 3. If Android reports a signature conflict, keep the existing app installed.
    Version 0.3 used a different signing key and cannot update in place.
    The unsigned APK from a local build is for verification only.
+
+## Read the manual offline
+
+In 0.5.3, tap **About RipStream → User manual**. The guide opens at
+the Android chapter. Use **Links** for Reel addresses, **Uploads** for
+your own recordings or **Help** for troubleshooting. Search or open the
+chapter menu to browse all 14 chapters. Tap **Close** to return to the app.
+
+Tap **Save PDF** and choose a location in the system file picker to keep
+a copy for reading or printing. You can save the PDF even if Android’s
+web viewer is unavailable. Both editions come with the app. The reader
+keeps web links and browser downloads disabled.
 
 ## Sharing a video on Android
 
@@ -32,7 +44,7 @@ For private YouTube uploads, [import files you exported](#import-your-own-youtub
 3. Tap **Download video** or **Download audio track**. Sharing alone never
    starts a download. Tap **Open downloads** to find the result in `Downloads/RipStream`.
 
-After a successful single download, 0.5.2 clears the link, brings back **Paste**
+After a successful single download, 0.5.3 clears the link, brings back **Paste**
 and keeps the result visible. A stopped or failed download keeps the link for retry.
 Wait for the current transfer to finish before sharing another video.
 
@@ -42,7 +54,7 @@ Stay in **One video** for Reels. Older versions may say “Paste a direct
 video link or choose channel and playlist mode.” **Channel or playlist**
 is for YouTube collections.
 
-In 0.5.2, a tip under the field explains recognized share, chat and feed
+In 0.5.3, a tip under the field explains recognized share, chat and feed
 links. **Download** stays disabled until you replace the flagged link.
 Tap **Paste** beside the link. If **Paste** is hidden, clear the field first.
 
@@ -107,8 +119,8 @@ for these actions.
 
 ## License and corresponding source
 
-For the signed 0.5.2 APK, use the [0.5.2 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2).
-Download the tagged application source and the managed, media and Python
+For the signed 0.5.3 APK, use the [0.5.3 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.3).
+Download the App Sources ZIP with the packaged HTML and PDF, plus the managed, media and Python
 source packages. Find the component notices in **About RipStream → Notices**.
 See the [project license](../../README.md#license) for RipStream’s code.
 
@@ -120,7 +132,7 @@ Everything below applies to the files in this directory, which build
 **0.4 (build 4)** with app ID `app.cutroom.phone`. For the newer build,
 use the [current Android source and build guide](https://github.com/Reliant2099/RipStream/tree/codex/ripstream-source-preview/Source/Android).
 The 0.4 package includes FFmpeg libraries with 4 KB alignment that can
-fail on a 16 KB device. All 81 native files in 0.5.2 passed static 16 KB
+fail on a 16 KB device. All 81 native files in 0.5.3 passed static 16 KB
 checks. Testing on a 16 KB device remains open.
 
 ### First build without a signing key

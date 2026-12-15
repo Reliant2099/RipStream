@@ -22,12 +22,14 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert.equal(await p.locator('#setup a[href$="#windows"]').textContent(),'Download EXE');
  assert.equal(await p.locator('#browser a[href$="#extension"]').getAttribute('href'),downloads+'extension');
  const setup=await p.locator('#setup').textContent();
- assert.equal(await p.locator('#start a[href="#setup"] .tag').textContent(),'1.6.5');
- assert.equal(await p.locator('#setup a[href$="/windows-2026.12.15-r3"]').textContent(),'1.6.5 (build 7)');
- assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.5-x64\.exe/);
+ assert.match(setup,/RipStream user manual.*RipStream user manual \(PDF\)/);
+ assert.match(await p.locator('#android').textContent(),/About RipStream → User manual.*Save PDF/);
+ assert.equal(await p.locator('#start a[href="#setup"] .tag').textContent(),'1.6.6');
+ assert.equal(await p.locator('#setup a[href$="/windows-2026.12.15-r4"]').textContent(),'1.6.6 (build 8)');
+ assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.6-x64\.exe/);
  assert.match(setup,/Install to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp.*GitHub.*SHA-256/);
  assert.match(await p.locator('#convert').textContent(),/Watch now opens YouTube in your default browser/);
- assert.match(await p.locator('#android').textContent(),/signed 0\.5\.2 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
+ assert.match(await p.locator('#android').textContent(),/signed 0\.5\.3 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
  assert.doesNotMatch(await p.locator('main').textContent(),/invited GitHub account|available as source only|locally built installer/i);
  assert.match(await p.locator('#convert').textContent(),/Choose folder….*Save to/);
  assert.match(await p.locator('#batch').textContent(),/all selected videos finish, the link clears and the results stay visible/);

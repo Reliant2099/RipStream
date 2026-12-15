@@ -334,7 +334,7 @@ class QueueView {
             view=(Window)desk.GetType().GetField("View",members).GetValue(desk);
             Guard.Offscreen(view);
             Check(view.Title=="RipStream","main window title");
-            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.5.0","release assembly identity");
+            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.6.0","release assembly identity");
             Check(MainField<TextBlock>("Destination").Text.EndsWith(@"\RipStream"),"fresh default destination");
             Check(MainField<Button>("Help").ToolTip.ToString().Contains("RipStream"),"help branding");
             view.Show();

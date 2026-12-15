@@ -1,4 +1,4 @@
-RipStream 1.6.5  |  Windows x64 components
+RipStream 1.6.6  |  Windows x64 components
 
 RipStream uses the Windows .NET Framework and runs the following unmodified
 tools as separate processes. Optional one-time sign-in uses Firefox, Brave

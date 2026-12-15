@@ -20,7 +20,7 @@ py -3.12 -B Source/Packaging/verify_local.py --windows --player --browser-qa --u
 - **Windows** needs the [local tools and WPF prerequisites](../Windows/README.md#build-test-and-run) and an interactive desktop. The wrapper verifies all four tool hashes, compiles fresh binaries, runs synthetic tests and reopens the resulting ZIP. It verifies each member, then runs the UI tests against the extracted EXE. Output goes under a new `dist/local/` folder. The wrapper writes `SHA256SUMS.txt` after the extracted app passes. The Windows ZIP includes a five-second sample clip and omits GitHub CLI. The adjacent extension ZIP includes setup instructions. The two submission archives are unsigned drafts.
 - **Optional extras** — `--player` uses a previously cached, checksum-verified WebView2 SDK. Without it, **Watch now** opens a browser. `--browser-qa` runs the [popup checks](../Browser/README.md#optional-developer-checks) and [manual checks](../Manual/README.md#pdf-and-browser-checks) with Playwright and Chrome. Set `RIPSTREAM_TEST_BRAVE` for the additional Brave test. The browser checks add a printable PDF to the Windows ZIP. The HTML manual is always included.
 - **Windows upgrade** — `--upgrade` adds a separate ZIP in `upgrade/` for a user who already has the verified tools. It omits media tools and the embedded player. Read [the upgrade instructions](upgrade-start.txt) before trying it. The included helper copies only known files into an empty tools location on a local, unsynced drive. Stop if local script policy blocks it. The automated check verifies the script against the local template before exercising it on disposable folders with a process-only policy override. Require the final success message from the check before using the kit.
-- **Android** in this branch is the archived 0.4 build. Use the [0.5.2 source packages](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2) and the matching build instructions for the public APK. See [Android verification](../Android/pack/README.md) before choosing a source revision.
+- **Android** in this branch is the archived 0.4 build. Use the [0.5.3 source packages](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.3) and the matching build instructions for the public APK. See [Android verification](../Android/pack/README.md) before choosing a source revision.
 - **Linux** uses GTK and FFmpeg on Ubuntu. See the [Linux guide](../Linux/README.md) for the dependencies and tests for this branch.
 
 If you have a previously verified Windows ZIP and its independently recorded SHA-256, use the output directory printed by the successful build in place of `CANDIDATE`. Replace PREVIOUS_ZIP and TRUSTED_SHA256 with that file path and digest. The test checks the old ZIP against the supplied checksum and reruns the UI suite with its tools in a temporary copy of the upgrade.
@@ -48,7 +48,7 @@ Replace CANDIDATE with the completed build folder and supply the path to ISCC.ex
 
 ```powershell
 py -3.12 -B Source/Packaging/setup.py CANDIDATE --compiler C:\Tools\Inno\ISCC.exe
-.\Source\Packaging\test_setup_ui.ps1 -InstallerPath CANDIDATE\setup\RipStream-Setup-1.6.5-x64.exe -OutputPath CANDIDATE\wizard
+.\Source\Packaging\test_setup_ui.ps1 -InstallerPath CANDIDATE\setup\RipStream-Setup-1.6.6-x64.exe -OutputPath CANDIDATE\wizard
 ```
 
 The first step verifies the ZIP, extracts the allowed files, draws the side panel, runs isolated install, repair and uninstall checks and emits a separate setup EXE and checksum. In trial builds, shortcuts stay under the test folder, Add/Remove Programs registration is off and protocol cleanup is excluded. The final wizard test uses a private desktop and cancels at the review stage. Try the real Windows Settings entry and protocol cleanup in a disposable account before wider distribution.
@@ -65,7 +65,7 @@ Expect a five-second stereo MP3 and a three-second H.264/AAC MP4 trimmed from 0:
 
 ## Build packages
 
-- [Windows](../Windows/README.md), [Mac](../macOS/README.md) and [Android](../Android/README.md) have separate build and signing instructions. Keep all signing material outside the repository and release archives. Version 0.5.2 uses the same private signing certificate as 0.4.
+- [Windows](../Windows/README.md), [Mac](../macOS/README.md) and [Android](../Android/README.md) have separate build and signing instructions. Keep all signing material outside the repository and release archives. Version 0.5.3 uses the same private signing certificate as 0.4.
 - The browser archive is a separate Windows companion. Run `node Source/Browser/tests/links.cjs` and `py -3.12 Source/Browser/package.py` from the checkout root. The script refuses to replace an existing archive. See the [browser guide](../Browser/README.md) for popup checks.
 - The [Linux workflow](https://github.com/Reliant2099/RipStream/actions/workflows/linux.yml) in this branch also includes the older Docker project. Use the desktop job for the public Linux preview. See the [desktop build guide](../Linux/README.md).
 - Linux ships compiled Python bytecode. Bytecode can be reverse engineered. Extension scripts are necessarily visible to recipients. Inspect each archive before sharing it.
