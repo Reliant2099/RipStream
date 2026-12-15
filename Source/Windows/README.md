@@ -7,18 +7,24 @@ supplied release intact. The build needs Windows x64 with .NET Framework
 SDK download or NuGet restore is needed. Extract the whole handoff to a
 short writable path to leave room for test filenames.
 
-## Private updates
+## Windows availability and updates
+
+Windows is currently available as source only. For a fresh checkout, create
+`Apps\Windows\tools` at the repository root. Obtain the four executables
+listed in [Components.txt](Components.txt) from the upstream releases there.
+Verify their hashes and include the license files. Copy [sample.mp4](../Manual/sample.mp4)
+to `Apps\Windows\Sample clip.mp4`. Then follow [Build, test and run](#build-test-and-run).
 
 The title bar checks GitHub for Windows updates when RipStream starts.
 The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v1.json`.
 After a failed check it retries on the next launch after an hour. Choose
 **Check for updates** or **Retry update check** to check immediately.
-**Update to…** opens the matching private release in your browser.
-Sign in there, download the Windows ZIP, close the app and extract it to a
-new folder. RipStream never installs an update during a conversion.
+**Update to…** opens the matching release in your browser.
+Older links to unpublished ZIPs may return 404. For a published ZIP, verify the
+checksum, close the app and extract the archive to a new folder. RipStream never installs an update during a conversion.
 The current Windows update build number is 3.
 
-The private kit includes the portable GitHub CLI 2.107.0 in `Optional`,
+The earlier test kit includes the portable GitHub CLI 2.107.0 in `Optional`,
 with its license. If the shared index cannot be reached, the Windows
 app verifies the CLI binary's SHA-256 and runs a fixed read-only GitHub API
 request using the computer's existing GitHub CLI sign-in. It never starts

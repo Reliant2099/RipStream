@@ -1,4 +1,4 @@
-# RipStream Android 0.4 private beta
+# RipStream Android 0.4
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
@@ -20,8 +20,8 @@ The request contains no credentials, links, export files or download history.
 
 When a newer Android build is listed, tap **Update to … on GitHub** to
 open its release page. If the feed is unavailable, the manual check offers
-**View releases**. Access to the private repository may require signing in
-on GitHub. The app never downloads or installs an APK automatically.
+**View releases**. The public repository currently offers Android source only.
+Older links to the APK may return 404. The app never downloads or installs an APK automatically.
 Future updates must use the same certificate as the installed beta.
 Keep the app installed to preserve its settings and batch history.
 
@@ -65,9 +65,9 @@ may be incompatible with devices using 16 KB memory pages.
 
 ## Installing a private test build
 
-On a fresh Android 10+ ARM64 device, sign in to GitHub and download
-`RipStream-Android-0.4-arm64.apk` from the [private beta](https://github.com/Reliant2099/RipStream/releases/tag/android-0.4).
-Open it in Files and choose Install. Keep Play Protect enabled. If Android
+If you already have the signed 0.4 beta on a fresh Android 10+ ARM64
+device, verify its origin and checksum, then open it in Files and choose
+Install. Keep Play Protect enabled. If Android
 reports a signature conflict, stop and keep the existing installation.
 
 The 0.4 signing certificate SHA-256 is

@@ -7,8 +7,8 @@ review and automatic updates are outside this build.
 
 ## Install and try it
 
-Download `RipStream-Linux-0.1.0-amd64.deb` from the private
-[releases page](https://github.com/Reliant2099/RipStream/releases).
+Download `RipStream-Linux-0.1.0-amd64.deb` from the
+[Linux release](https://github.com/Reliant2099/RipStream/releases/tag/linux-0.1.0).
 Open a terminal in the download folder. APT may need internet access
 to install missing dependencies.
 
@@ -49,6 +49,6 @@ dpkg-deb --contents dist/RipStream-Linux-0.1.0-amd64.deb
 The builder validates the desktop entry and replaces the matching
 package in `dist/` after a successful build. It includes compiled CPython
 3.12 bytecode for the two modules, the stylesheet, icons and launchers.
-Bytecode can be reverse engineered. Keep the package private.
+Bytecode can be reverse engineered.
 To run directly from the checkout, use
 `/usr/bin/python3 -B Source/Linux/ripstream.py` in a desktop session.

@@ -3,16 +3,16 @@
 The native Mac app converts a local recording to M4A audio or MP4 video with
 Apple's AVFoundation. Use **Choose File**, pick a format and choose **Export**.
 Save to a new name. **Show in Finder** reveals the result. Canceling an export
-removes the temporary file. The app menu links to private GitHub releases.
+removes the temporary file. The app menu links to GitHub releases.
 
 Version 0.2.1 (build 3) targets macOS 13 and later on Intel and Apple silicon.
 It has no web media retrieval, MP3 encoding, playlist features or browser
 extension integration. Supported input formats depend on macOS.
 
-## Install the private test build
+## Install the public Mac preview
 
-1. Sign in to GitHub and open [private releases](https://github.com/Reliant2099/RipStream/releases).
-   Choose the Mac release and download the universal DMG from Assets.
+1. Download the [universal DMG for macOS 13 or newer](https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg).
+   The [0.2.1 release notes](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1) list the checksum and tested hardware.
 2. Verify the SHA-256 against the release notes. Open the disk image, drag
    RipStream to Applications, then eject the image. To keep the previous test
    copy, move it to a separate folder before installing.
@@ -27,7 +27,6 @@ At launch the app checks the public RipStream-Updates version file on GitHub
 without signing in. It remembers each attempt for 24 hours, even if offline.
 Use **Check for updates** to retry anytime. **Update** opens the newer Mac
 release in your browser. If the check fails, **View releases** opens the list.
-Sign in there with an account that can access the private repository.
 Download and install the app manually. The check sends no media or filenames.
 
 ## Run on a Mac
@@ -56,7 +55,7 @@ The [Mac test build](https://github.com/Reliant2099/RipStream/actions/workflows/
 can also be started manually from GitHub Actions or by pushing a dedicated
 `mac-test-*` tag. Ordinary commits and Windows release tags do not trigger it.
 Check the account's included compute usage first. The workflow has read-only access to code, uses no
-developer credentials, and retains a private test artifact for three days.
+developer credentials, and retains a test artifact for three days.
 It does not publish a release. Apple Developer ID signing, notarization and
 physical testing are still needed before wider distribution. Gatekeeper may
 block a downloaded test app. The hosted launch check does not simulate

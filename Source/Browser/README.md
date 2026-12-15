@@ -7,8 +7,8 @@ for Firefox 140 and later. The icon PNGs are required at runtime.
 
 ## Install or update
 
-Download `RipStream-Browser-1.1.0.zip` from the private
-[GitHub releases](https://github.com/Reliant2099/RipStream/releases).
+Download `RipStream-Browser-1.1.0.zip` from the
+[extension release](https://github.com/Reliant2099/RipStream/releases/tag/browser-1.1.0).
 You can also load either folder directly from this checkout.
 
 1. Extract the ZIP to a folder you can keep. Install RipStream 1.6 or
