@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "windows": { "build": 5, "version": "1.6.3", "tag": "windows-2026.12.15" },
+  "windows": { "build": 6, "version": "1.6.4", "tag": "windows-2026.12.15-r2" },
   "android": { "build": 6, "version": "0.5.1", "tag": "android-0.5.1" },
   "macos": { "build": 3, "version": "0.2.1", "tag": "macos-0.2.1" }
 }

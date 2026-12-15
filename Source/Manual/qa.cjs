@@ -22,10 +22,10 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert.equal(await p.locator('#setup a[href$="#windows"]').textContent(),'Download EXE');
  assert.equal(await p.locator('#browser a[href$="#extension"]').getAttribute('href'),downloads+'extension');
  const setup=await p.locator('#setup').textContent();
- assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.3-x64\.exe/);
+ assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.4-x64\.exe/);
  assert.match(setup,/Install to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp.*GitHub.*SHA-256/);
  assert.match(await p.locator('#review').textContent(),/Watch now opens YouTube in your default browser/);
- assert.match(await p.locator('#android').textContent(),/signed 0\.5 APK.*SHA-256.*0\.4 beta.*Update/);
+ assert.match(await p.locator('#android').textContent(),/signed 0\.5\.1 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
  assert.doesNotMatch(await p.locator('main').textContent(),/invited GitHub account|available as source only|locally built installer/i);
  assert.match(await p.locator('#convert').textContent(),/Choose folder….*Save to/);
  assert.match(await p.locator('#review').textContent(),/Review MP3s.*Choose folder…/);
@@ -44,10 +44,14 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  await p.locator('#viewer[open]').waitFor({state:'visible'});
  await p.keyboard.press('Escape');
  await p.locator('#viewer').waitFor({state:'hidden'});
- await p.locator('#query').fill('firefox');await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
+ await p.locator('#query').fill('firefox');await p.keyboard.press('ArrowDown');
+ const targetChapter=await p.locator('#results a').first().getAttribute('href');
+ await p.keyboard.press('Enter');
+ // A search click hides results before the chapter's hashchange handler runs.
+ await p.locator(targetChapter+'.shown').waitFor();
  assert(await p.locator('#results').isHidden());
  await p.locator('#query').fill('zzzzz');assert.match(await p.locator('#results').innerText(),/No match/);await p.keyboard.press('Escape');
- await p.locator('#query').fill('paste disappeared');await p.keyboard.press('Enter');await p.locator('#help.shown details[open]').first().waitFor();
+ await p.locator('#query').fill('paste disappeared');await p.locator('#hit-help').waitFor();await p.keyboard.press('Enter');await p.locator('#help.shown details[open]').first().waitFor();
  await p.locator('#theme').click();assert.equal(await p.locator('html').getAttribute('data-theme'),'day');await p.locator('#theme').click();
  for(const item of items) {
    await go(item);

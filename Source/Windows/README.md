@@ -1,4 +1,4 @@
-# RipStream 1.6.3 for Windows x64 (development)
+# RipStream 1.6.4 for Windows x64 (development)
 
 The editable WPF project lives in `Source\Windows`. The original handoff
 supplies the tools and sample under `Apps\Windows`. Build into this project to keep the
@@ -16,13 +16,23 @@ Verify their hashes and include the license files. Copy [sample.mp4](../Manual/s
 to `Apps\Windows\Sample clip.mp4`. Then follow [Build, test and run](#build-test-and-run).
 
 The title bar checks GitHub for Windows updates when RipStream starts.
-The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v1.json`.
+The app caches the version list for a day in `%LOCALAPPDATA%\Cutroom\updates-v2.json`.
 After a failed check it retries on the next launch after an hour. Choose
 **Check for updates** or **Retry update check** to check immediately.
 **View update** opens the Windows tab of the [download page](https://reliant2099.github.io/RipStream-Site/#windows).
 Older links to unpublished ZIPs may return 404. For a published ZIP, verify the
 checksum, close the app and extract the archive to a new folder. RipStream never installs an update during a conversion.
-The development build number is 5.
+Version 1.6.4 is build 6. It declares .NET Framework 4.8 explicitly for
+system TLS defaults and uses a new cache file so a 1.6.3 connection
+failure cannot suppress the first check. If an older version shows
+**Retry update check**, download the current installer from the Windows tab.
+On a successful launch the normal button says **Check for updates**.
+A manual check bypasses the cache and shows **Up to date** for this build.
+
+To verify a completed build against the live public feed, run
+`.\tests\verify_update.ps1 -AppPath PATH_TO_VERIFIED_EXE` with the
+matching inventory beside the EXE. This optional check needs internet
+access and does not need GitHub sign-in.
 
 The previous r3 kit includes the portable GitHub CLI 2.107.0 in `Optional`,
 with its license. If the shared index cannot be reached, the Windows

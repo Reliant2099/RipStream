@@ -238,7 +238,7 @@
           WindowChrome.IsHitTestVisibleInChrome="True" Content="Open browser link →" FontSize="13"/>
   <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,2,2,0" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
    <Button Name="Releases" Style="{StaticResource Link}" FontSize="12" Margin="0,0,12,0" Visibility="Collapsed"
-           Content="Releases ↗" ToolTip="View the Windows download and checksum"/>
+           Content="Downloads ↗" ToolTip="View the Windows download and checksum"/>
    <Button Name="UpdateApp" Style="{StaticResource Link}" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource Muted}"
            Content="Check for updates" ToolTip="Check GitHub for Windows updates" AutomationProperties.LiveSetting="Polite"/>
    <Button Name="Help" Style="{StaticResource Caption}" Content="&#xE897;" FontSize="15" Cursor="Hand" ToolTip="How to use RipStream (F1)" AutomationProperties.Name="Help" IsTabStop="True"/>

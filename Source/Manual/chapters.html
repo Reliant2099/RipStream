@@ -5,9 +5,9 @@
 <h2>Choose your setup</h2>
 <p>For the Windows installer, choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows</a> on the download page. For other devices, <a href="https://reliant2099.github.io/RipStream-Site/#downloads">check the available previews</a> and compare the version with this guide.</p>
 <div class="setups">
-<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.3</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
+<a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.4</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
-<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5 beta</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5.1 preview</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--gold)" href="#linux"><div class="first"><span class="tile">{{monitor}}</span><b>Linux &amp; Mac</b><span class="tag">Preview</span></div><p>Convert a local recording on your desktop or save a public link on Linux.</p><span class="arr">{{right}}</span></a>
 </div>
 <h2>Common tasks</h2>
@@ -24,7 +24,7 @@
 <h2>Before you open Setup</h2>
 <p>Use 64-bit Windows 10 or 11 with .NET Framework 4.8. Choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Download EXE</a>. This preview installer is unsigned. Compare its SHA-256 with <b>Verify this file</b> on the Windows tab. Stop if the values differ or Windows blocks the file.</p>
 <h2>Run the wizard</h2>
-<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.3-x64.exe</b> and choose <b>Next</b>.</li>
+<ol class="steps"><li>Close RipStream. Open <b>RipStream-Setup-1.6.4-x64.exe</b> and choose <b>Next</b>.</li>
 <li>Choose whether to add a desktop shortcut and a Start menu entry for the samples. The app and offline guide are included automatically.</li>
 <li>Review the destination. Choose <b>Install</b> to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp from their publishers on GitHub. Setup checks the files against fixed SHA-256 values and can reuse matching tools.</li>
 <li>Choose whether to open the app or guide, then select <b>Finish</b>.</li></ol>
@@ -137,10 +137,10 @@
 <div class="note">{{info}}<p><b>Copy link</b> works without registration. Paste it into RipStream instead. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
 
 <!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Use a phone running Android 10 or later with a 64-bit ARM processor. These steps apply to a signed APK.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB-->
-<div class="split phone"><div><h2>Install or update the beta</h2>
-<ol class="steps"><li>If you have a signed <b>0.5</b> APK, verify its SHA-256 before opening it in Files. For a matching 0.4 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
+<div class="split phone"><div><h2>Install or update the app</h2>
+<ol class="steps"><li>Download the signed <b>0.5.1</b> APK and verify its SHA-256 before opening it in Files. For a matching 0.4 or 0.5 beta, choose <b>Update</b> to keep your history. For a new installation, tap <b>Install</b>.</li>
 <li>Only allow installation from the file manager if you trust this copy. You can turn that permission off afterward. Keep your phone’s security checks enabled. Stop if installation is blocked.</li>
-<li>Version 0.5 cannot update the original 0.3 build. If Android reports a conflict, keep the existing app installed to protect its history.</li></ol>
+<li>Version 0.5.1 cannot update the original 0.3 build. If Android reports a conflict, keep the existing app installed to protect its history.</li></ol>
 <h2>Download one recording</h2>
 <p>Share a public video to RipStream or copy its address and tap <b>Paste</b>. Select <b>One video</b>. Check the address before continuing. Sharing a link does not start a job.</p>
 <p>Choose <b>Video</b> or <b>Audio</b>, then <b>Best available</b>, <b>MP4 for editing</b> or <b>MP3 · 320 kbps</b> as appropriate. Tap <b>Download video</b> or <b>Download audio track</b>. Use <b>Open downloads</b> and open the RipStream folder.</p>
@@ -148,7 +148,7 @@
 <h2>Download several titles</h2>
 <p>Choose <b>Channel or playlist</b>. Paste a YouTube link and tap <b>Preview recordings</b>. Open <b>Review titles</b> to change the default selection. Use <b>Clear all</b> to start with none, check your choices, then tap <b>Apply</b>. Confirm the format and the count on the download button.</p>
 <p>Allow notifications for progress and Stop controls. Stopping keeps completed files. If Android interrupts a long job, repeat it in the same format to skip unchanged files. Previews support up to 10,000 entries. Use smaller playlists for larger collections.</p>
-<div class="note warn">{{info}}<p>Use only a signed APK. The original 0.4 has known 16 KB limitations. In 0.5, reselect your sources after an interruption and review any failed items before retrying. Older converted files may save once more. Test one short video first.</p></div>
+<div class="note warn">{{info}}<p>Use only a signed APK. The original 0.4 has known 16 KB limitations. In 0.5.1, reselect your sources after an interruption and review any failed items before retrying. Older converted files may save once more. Test one short video first.</p></div>
 
 <!--chapter Browser & phone|uploads|box|Import my uploads|Bring your own uploads to Android|The phone downloads ordinary links signed out. For private recordings, sign in on Google’s site or in YouTube Studio, save your files, then import them into RipStream.|phone android private uploads unlisted login sign in takeout ZIP import CSV playlist metadata google studio original file-->
 <div class="split phone"><div><h2>One private recording</h2>

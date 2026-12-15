@@ -13,7 +13,7 @@ Share the [device picker](https://reliant2099.github.io/RipStream-Site/#download
 | Platform | What you can do |
 | :--- | :--- |
 | **[macOS][macos]**<br>0.2.1&nbsp;·&nbsp;DMG | Export a local recording to M4A or MP4 on macOS 13+ with Apple silicon or Intel. This preview is ad hoc signed and lacks Apple notarization. [Mac setup](Source/macOS/README.md) |
-| **[Windows][windows]**<br>1.6.3 · EXE | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
+| **[Windows][windows]**<br>1.6.4 · EXE | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
 | **[Android][android]**<br>0.5.1 · APK | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. [GPLv3 source and licenses](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) |
 | **[Extension][extension]**<br>1.1.1 · ZIP | Send a link from Brave, Chrome, Edge or Firefox 140+ to an existing installation of RipStream for Windows. |
 | **[Linux][linux]**<br>0.1.0 · DEB | Convert local files to MP3 or MP4 on Ubuntu 24.04 LTS x86-64. |
@@ -115,7 +115,7 @@ For local development, see the [build and verification instructions](Source/Pack
 For the original portable snapshot, see the [archived instructions](HANDOFF.md) and [verification report](Verification/REPORT.md). Some paths and versions in that archive apply only to the original handoff.
 
 [android]: https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-arm64.apk
-[windows]: https://github.com/Reliant2099/RipStream/releases/download/windows-2026.12.15/RipStream-Setup-1.6.3-x64.exe
+[windows]: https://github.com/Reliant2099/RipStream/releases/download/windows-2026.12.15-r2/RipStream-Setup-1.6.4-x64.exe
 [macos]: https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg
 [extension]: https://github.com/Reliant2099/RipStream/releases/download/browser-1.1.0/RipStream-Browser-1.1.0.zip
 [linux]: https://github.com/Reliant2099/RipStream/releases/download/linux-0.1.0/RipStream-Linux-0.1.0-amd64.deb

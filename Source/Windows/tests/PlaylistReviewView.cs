@@ -409,7 +409,7 @@ internal static class PlaylistReviewView
             string prefs = Path.Combine(stateFolder, "preferences.txt");
             File.WriteAllLines(prefs, new[] { destination, "0", "1", "1" });
             // Startup reads this fresh synthetic index instead of contacting GitHub.
-            File.WriteAllText(Path.Combine(stateFolder, "updates-v1.json"), "{\"schema\":1,\"windows\":null}");
+            File.WriteAllText(Path.Combine(stateFolder, "updates-v2.json"), "{\"schema\":1,\"windows\":null}");
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler(delegate(object sender, RoutedEventArgs e) {
                     var window = (Window)sender;
@@ -439,7 +439,7 @@ internal static class PlaylistReviewView
         finally {
             if (stateFolder != null && Directory.Exists(stateFolder)) {
                 try {
-                    foreach (string file in new[] { "preferences.txt", "playlist-review-v1.json", "updates-v1.json" })
+                    foreach (string file in new[] { "preferences.txt", "playlist-review-v1.json", "updates-v2.json" })
                         File.Delete(Path.Combine(stateFolder, file));
                     Directory.Delete(stateFolder, false);
                 } catch (IOException) { Console.Error.WriteLine("Temporary test state remains in " + stateFolder); }

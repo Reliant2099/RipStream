@@ -35,7 +35,7 @@ Replace CANDIDATE with the completed build folder and supply the path to ISCC.ex
 
 ```powershell
 py -3.12 -B Source/Packaging/setup.py CANDIDATE --compiler C:\Tools\Inno\ISCC.exe
-.\Source\Packaging\test_setup_ui.ps1 -InstallerPath CANDIDATE\setup\RipStream-Setup-1.6.3-x64.exe -OutputPath CANDIDATE\wizard
+.\Source\Packaging\test_setup_ui.ps1 -InstallerPath CANDIDATE\setup\RipStream-Setup-1.6.4-x64.exe -OutputPath CANDIDATE\wizard
 ```
 
 The first step verifies the ZIP, extracts the allowed files, draws the side panel, runs isolated install, repair and uninstall checks and emits a separate setup EXE and checksum. In trial builds, shortcuts stay under the test folder, Add/Remove Programs registration is off and protocol cleanup is excluded. The final wizard test uses a private desktop and cancels at the review stage. Try the real Windows Settings entry and protocol cleanup in a disposable account before wider distribution.

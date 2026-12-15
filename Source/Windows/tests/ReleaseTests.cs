@@ -11,7 +11,7 @@ static class ReleaseTests
         if (!ok) throw new Exception(message);
         checks++;
     }
-    const string Newer = "{\"schema\":1,\"windows\":{\"version\":\"1.6.4\",\"build\":6,\"tag\":\"windows-1.6.4\"}}";
+    const string Newer = "{\"schema\":1,\"windows\":{\"version\":\"1.6.5\",\"build\":7,\"tag\":\"windows-1.6.5\"}}";
     static void Reject(string text)
     {
         try { ReleaseCheck.Parse(text); }
@@ -21,18 +21,18 @@ static class ReleaseTests
     static void Main()
     {
         var newest = ReleaseCheck.Parse(Newer);
-        Check(newest.Available && newest.Version == "1.6.4", "New build");
+        Check(newest.Available && newest.Version == "1.6.5", "New build");
         Check(newest.Page == "https://reliant2099.github.io/RipStream-Site/#windows", "Fixed origin");
-        Check(!ReleaseCheck.Parse(Newer.Replace(":6,", ":5,")).Available, "Equal build");
-        Check(!ReleaseCheck.Parse(Newer.Replace(":6,", ":2,")).Available, "No downgrade");
+        Check(!ReleaseCheck.Parse(Newer.Replace(":7,", ":6,")).Available, "Equal build");
+        Check(!ReleaseCheck.Parse(Newer.Replace(":7,", ":2,")).Available, "No downgrade");
         Check(ReleaseCheck.Parse("{\"schema\":1,\"windows\":null}").Number == 0, "No build");
         Check(!ReleaseCheck.Parse("{\"schema\":1,\"macos\":{\"build\":999}}").Available, "Other platform");
         foreach (var tag in new[]{"android-4","windows-1/abc","windows-1..","windows-1.","windows-1#test",
             "windows-2%2f","http://example.test","windows-1\\n","windows-1?next=bad"})
-            Reject(Newer.Replace("windows-1.6.4", tag));
+            Reject(Newer.Replace("windows-1.6.5", tag));
         foreach (var number in new[]{"false","1.0","-1","0","2147483648","\"6\"","null"})
-            Reject(Newer.Replace(":6,", ":" + number + ","));
-        Reject(Newer.Replace("\"1.6.4\"", "\"2.0\\n\""));
+            Reject(Newer.Replace(":7,", ":" + number + ","));
+        Reject(Newer.Replace("\"1.6.5\"", "\"2.0\\n\""));
         Reject(Newer.Replace("schema\":1", "schema\":2"));
         Reject(new string(' ', 16384) + Newer);
         Reject("<html>");

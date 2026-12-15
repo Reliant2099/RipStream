@@ -15,7 +15,7 @@ namespace Cutroom
     internal sealed class ReleaseCheck
     {
         // Build numbers increase independently on each platform.
-        internal const int Build = 5;
+        internal const int Build = 6;
         internal const string Feed = "https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json";
         internal const string Releases = "https://reliant2099.github.io/RipStream-Site/#windows";
         const int MaxBytes = 16384;

@@ -41,6 +41,7 @@ namespace Cutroom
             if (!action.IsEnabled) return;
             action.IsEnabled = false;
             action.Content = "Checking…";
+            action.ToolTip = "Checking for updates…";
             releases.Visibility = Visibility.Collapsed;
             var dispatcher = action.Dispatcher;
             var checkedRelease = await Task.Run(() => ReleaseCheck.Read(cache, manual, fetch)).ConfigureAwait(false);

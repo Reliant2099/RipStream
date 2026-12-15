@@ -1,6 +1,6 @@
 # Windows PowerShell 5.1. Verify a local RipStream Setup build on a private
 # desktop. Supply the build's SHA256SUMS.txt beside it, or its known test hash.
-# .\test_setup_ui.ps1 -InstallerPath C:\QA\RipStream-Setup-1.6.3-x64.exe -OutputPath C:\QA\shots
+# .\test_setup_ui.ps1 -InstallerPath C:\QA\RipStream-Setup-1.6.4-x64.exe -OutputPath C:\QA\shots
 param(
     [Parameter(Mandatory=$true)][string]$InstallerPath,
     [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedSha256,
@@ -140,8 +140,13 @@ public static class RipStreamWizardTest {
                             !summary.Contains("188 MB") || !summary.Contains("FFmpeg") ||
                             !summary.Contains("yt-dlp") || !summary.Contains("Deno")))
                             throw new Exception("Missing download details on Ready");
-                        if (summary.Contains("Add a RipStream shortcut") || summary.Contains("Add the sample folder"))
-                            throw new Exception("Unexpected selected shortcut on Ready");
+                        // A fresh install starts unchecked. Upgrades remember each choice.
+                        const string key = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\RipStream.Desktop_is1";
+                        var prior = Microsoft.Win32.Registry.GetValue(key, "Inno Setup: Selected Tasks", "") as string;
+                        var selected = new HashSet<string>((prior ?? "").Split(','), StringComparer.OrdinalIgnoreCase);
+                        if (summary.Contains("Add a RipStream shortcut") != selected.Contains("desktopicon") ||
+                            summary.Contains("Add the sample folder") != selected.Contains("sample"))
+                            throw new Exception("Ready summary differs from saved shortcut selections");
                     }
                     if (screenshot != null) Capture(form,screenshot);
                     IntPtr target = buttons[action];
