@@ -1,0 +1,80 @@
+RipStream Source-Available License, version 1.0
+
+1. Scope and ownership
+
+This license covers the original RipStream software in this repository,
+including the Windows, macOS, Linux and browser projects, and copies of
+that software in official RipStream releases. It also covers contributions
+offered under these terms. Each copyright holder grants permission only
+for the work they own or are authorized to license. Ownership stays with
+each copyright holder.
+
+The Android project (Source/Android), its releases and corresponding
+source packages are excluded. RipStream's own Android 0.5.1 application
+code is licensed under the GNU General Public License, version 3 only.
+See the Android license and notices shipped with the relevant version.
+
+Separately licensed code, third-party tools, libraries and other third-party
+material remain under their own terms. This license places no additional
+conditions on those works and does not narrow rights granted separately.
+
+2. Use and private changes
+
+Each copyright holder gives you a worldwide, nonexclusive, royalty-free
+license to use, study, copy, build, modify and distribute the covered
+software, subject to these terms. You may keep changes for your own use
+private. You may contribute improvements, but you do not have to submit
+them to the original project.
+
+You may use the software as a tool in paid work, including editing a video
+or preparing a presentation for a client. Processing a file does not put
+that file under this license. You remain responsible for permission to
+access and use third-party content and services.
+
+3. Sharing software and source
+
+If you give others a copy of the covered software, in source or compiled
+form, with or without changes, you must do all of the following.
+
+  a. Provide it free of charge under this same license. Include a copy of
+     this license and preserve applicable copyright and attribution notices.
+  b. Clearly mark modified versions and describe the changes.
+  c. Give each recipient the complete, editable source matching the version
+     you share, including modifications, build scripts and instructions
+     needed to build it. Include the source with the copy or provide a
+     clear, free download link to it alongside the copy. Keep the source
+     available for as long as you offer the download. Do not include
+     personal data, private signing keys or credentials.
+  d. Give recipients the same rights to use, change and share the covered
+     software and modified versions. You may not add restrictions or
+     distribute a closed-source derivative.
+
+A modified version includes a renamed fork or a derivative that incorporates
+covered code into another program. Renaming or repackaging the software
+does not remove these conditions.
+
+4. Sales, paid products and donations
+
+You may not sell, rent, license for a fee or charge for access to the
+covered software or a modified version. You may not include either in a
+paid product, bundle or subscription, make either a paid feature, or
+provide the software's functionality to customers as a paid service.
+These restrictions apply even when you provide the source.
+
+Voluntary donations are allowed. Payment must never be a condition for
+access to the software, source, features or updates.
+
+5. Contributions
+
+By intentionally submitting a contribution for inclusion in the covered
+software, you confirm that you have the right to offer it under this
+license and grant recipients the permissions above. You keep ownership
+of your work. The maintainers decide which contributions to accept.
+
+6. Warranty and liability
+
+To the extent permitted by applicable law, the software is provided as is,
+without express or implied warranties, including warranties of fitness for
+a particular purpose, merchantability or noninfringement. To the extent
+permitted by law, the authors and contributors are not liable for damages
+arising from the software or its use.

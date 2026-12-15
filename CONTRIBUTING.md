@@ -2,6 +2,14 @@
 
 Have a suggestion or a bug report? [Open an issue](https://github.com/Reliant2099/RipStream/issues/new) with the platform, version, steps to reproduce and what you expected. Use a sample recording and remove account names, private links, file paths and credentials. Reports and attachments are public.
 
+## How contributions are licensed
+
+You keep ownership of your work. By submitting code, you confirm that you have the right to share it under the terms of the component you are changing.
+
+- **Windows, macOS, Linux and the browser extension** use the [RipStream Source-Available License](LICENSE). You can keep personal edits private. Shared versions must be free, include the matching source and notices, describe changes and carry the same terms. Selling the covered software or embedding it in a paid product is prohibited.
+- **Android** is separate. The [Android 0.5.1 app](https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android) uses [GPL v3 only](https://github.com/Reliant2099/RipStream/blob/android-0.5.1/Source/Android/LICENSE). Contributions to that app follow those terms, including the right to redistribute commercially.
+- **Third-party code** keeps its own license. Identify the source and license of any new dependency in the pull request and retain its notices. Check compatibility before copying code between components.
+
 ## Try it on a Mac
 
 On macOS 13 or later with Xcode 15 or newer, clone your fork and run these commands from its root.

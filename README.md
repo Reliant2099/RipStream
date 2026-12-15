@@ -4,18 +4,18 @@
 
 Back up your uploads, drop a Reel into a slideshow, or use the audio from an interview in your next production. For a public YouTube channel or playlist, preview the list and choose which videos to keep.
 
-[Product page](https://reliant2099.github.io/RipStream-Site/) · [Public previews](https://github.com/Reliant2099/RipStream/releases) · [First launch](#first-launch) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Product page](https://reliant2099.github.io/RipStream-Site/) · [Public previews](https://github.com/Reliant2099/RipStream/releases) · [First launch](#first-launch) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md) · [License](#license)
 
 ## Downloads and source
 
-Share the [device picker](https://reliant2099.github.io/RipStream-Site/#downloads) with friends. Anyone can download the Mac, Linux and browser previews without a GitHub account. **Windows and Android are available as source only** while we review the bundled tools.
+Share the [device picker](https://reliant2099.github.io/RipStream-Site/#downloads) with friends. Download the Windows, Android, Mac, Linux and browser previews without a GitHub account.
 
 | Platform | What you can do |
 | :--- | :--- |
 | **[macOS][macos]**<br>0.2.1&nbsp;·&nbsp;DMG | Export a local recording to M4A or MP4 on macOS 13+ with Apple silicon or Intel. This preview is ad hoc signed and lacks Apple notarization. [Mac setup](Source/macOS/README.md) |
-| **[Windows source](Source/Windows/README.md)**<br>1.6.1 | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
-| **[Android source](Source/Android/README.md)**<br>0.4 | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. |
-| **[Extension][extension]**<br>1.1.0 · ZIP | Send a link from Brave, Chrome, Edge or Firefox 140+ to an existing installation of RipStream for Windows. |
+| **[Windows][windows]**<br>1.6.4 · EXE | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
+| **[Android][android]**<br>0.5.1 · APK | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. [GPLv3 source and licenses](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1) |
+| **[Extension][extension]**<br>1.1.1 · ZIP | Send a link from Brave, Chrome, Edge or Firefox 140+ to an existing installation of RipStream for Windows. |
 | **[Linux][linux]**<br>0.1.0 · DEB | Convert local files to MP3 or MP4 on Ubuntu 24.04 LTS x86-64. |
 
 Before opening a download, [check its SHA-256](https://reliant2099.github.io/RipStream-Site/#checksums) against the same version on the product page. Stop if the values differ. Use recordings you own or have permission to save.
@@ -24,7 +24,7 @@ Before opening a download, [check its SHA-256](https://reliant2099.github.io/Rip
 
 ### Save your first video on Windows
 
-1. Follow the [Windows build guide](Source/Windows/README.md), then open `bin\RipStream.exe`. If you already have a working copy, you can use it here.
+1. Launch RipStream from Start or open a working portable copy.
 2. Copy the link to a video you own or have permission to save. Under **Video link**, choose **Paste** and check the **Save to** folder.
 3. Choose **MP4** and click **Convert to MP4** for the video, or choose **MP3** and click **Convert to MP3** for just the audio. Click **Show file** to find your offline copy.
 
@@ -47,7 +47,7 @@ Open the disk image, drag RipStream to **Applications** and eject it. This build
 <details>
 <summary><strong>Android</strong> · Save a video or audio track to your phone</summary>
 
-These steps apply to existing beta installations. The [unsigned build](Source/Android/README.md#first-build-without-a-signing-key) is for verification only. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. Some native libraries may be incompatible with devices using 16 KB memory pages.
+Download the [signed APK][android]. Verify its checksum, open it in Files and tap **Install** or **Update**. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. All 81 native files in 0.5.1 pass static 16 KB alignment checks. Runtime verification on a 16 KB device is still pending.
 
 Share a public video link with RipStream or paste it under **One video**. Choose **Video** or **Audio**, then tap the download button. Find your file in `Downloads/RipStream`. For private uploads, choose **My uploads** and import your own export from YouTube Studio or Google Takeout.
 
@@ -80,6 +80,12 @@ sudo apt install ./RipStream-Linux-0.1.0-amd64.deb
 
 [Open an issue](https://github.com/Reliant2099/RipStream/issues/new) to describe a bug or suggest a feature. To edit RipStream, fork the repository, make a branch and send a pull request to `master`. The [contribution guide](CONTRIBUTING.md) includes a Mac quick start and checks for each platform. Issues and pull requests are public. Leave personal media, account details and private links out of reports.
 
+## License
+
+The [RipStream Source-Available License](LICENSE) covers the original Windows, macOS, Linux and browser software. You can use it for free, change it privately and contribute improvements. If you share a copy, give recipients the matching source, license and notices for free under the same terms. Identify any changes. You can use RipStream in a paid production, but you cannot sell the covered software, bundle it with a paid product or distribute a closed-source derivative.
+
+**Android has separate terms.** The [Android 0.5.1 application](https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android) uses [GPL v3 only](https://github.com/Reliant2099/RipStream/blob/android-0.5.1/Source/Android/LICENSE), which allows commercial redistribution under its terms. See the [matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1). Third-party tools and libraries keep their own licenses.
+
 ## Updates and rollback
 
 Windows, macOS and Android check a [version list](updates/README.md) at launch, usually once a day. **Check for updates** runs the check immediately. See [public releases](https://github.com/Reliant2099/RipStream/releases) for available files. A version in the feed can refer to an earlier private build. Install updates manually.
@@ -104,6 +110,8 @@ The [sample clip](Source/Manual/sample.mp4) and [fictional track list](Source/Wi
 
 For the original portable snapshot, see the [archived instructions](HANDOFF.md) and [verification report](Verification/REPORT.md). Some paths and versions in that archive apply only to the original handoff.
 
+[android]: https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-arm64.apk
+[windows]: https://github.com/Reliant2099/RipStream/releases/download/windows-2026.12.15-r2/RipStream-Setup-1.6.4-x64.exe
 [macos]: https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg
-[extension]: https://github.com/Reliant2099/RipStream/releases/download/browser-1.1.0/RipStream-Browser-1.1.0.zip
+[extension]: https://github.com/Reliant2099/RipStream/releases/download/browser-1.1.1/RipStream-Browser-1.1.1.zip
 [linux]: https://github.com/Reliant2099/RipStream/releases/download/linux-0.1.0/RipStream-Linux-0.1.0-amd64.deb
