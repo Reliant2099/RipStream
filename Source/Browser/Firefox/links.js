@@ -8,7 +8,7 @@ const CutroomLinks = (() => {
   const ig = "https://www.instagram.com/";
   const tt = "https://www.tiktok.com/";
   const videoId = /^[A-Za-z0-9_-]{11}$/;
-  const playlistId = /^(?:PL|UU|FL|UL|TL|PU|OLAK5uy_|EC|VL|HL|MPREb_)[A-Za-z0-9_-]{6,164}$/;
+  const playlistId = /^(?:WL|LL|(?:PL|UU|FL|UL|TL|PU|OLAK5uy_|EC|VL|HL|MPREb_)[A-Za-z0-9_-]{6,164})$/;
   const channelId = /^UC[A-Za-z0-9_-]{22}$/;
   const handle = "[A-Za-z0-9_][A-Za-z0-9_.-]*";
   const token = "[A-Za-z0-9_-]{3,180}";

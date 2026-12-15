@@ -229,15 +229,15 @@ public final class MainActivity extends Activity {
         checkUpdates.setText("Check for updates");
         if(installed<0){
             if(manual)new AlertDialog.Builder(this).setTitle("Couldn’t check for updates")
-                .setMessage("Try again later or view RipStream releases on GitHub.")
-                .setPositiveButton("View releases",(d,i)->openRelease(AppUpdates.RELEASES))
+                .setMessage("Try again later or view the Android download page.")
+                .setPositiveButton("View downloads",(d,i)->openRelease(AppUpdates.RELEASES))
                 .setNegativeButton("Close",null).show();
             return;
         }
         boolean newer=latest!=null && latest.build>installed;
         update.setVisibility(newer?View.VISIBLE:View.GONE);
         if(newer){
-            update.setText("Update to "+latest.version+" on GitHub ↗");
+            update.setText("Update to "+latest.version+" ↗");
             update.setOnClickListener(v->openRelease(latest.page()));
         } else if(manual){
             Toast.makeText(this,latest==null?"No Android build published.":"RipStream is up to date.",Toast.LENGTH_LONG).show();
@@ -246,7 +246,7 @@ public final class MainActivity extends Activity {
     void openRelease(String page) {
         try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(page)));}
         catch(ActivityNotFoundException|SecurityException e) {
-            Toast.makeText(this,"Open RipStream releases on GitHub in your browser.",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Open the RipStream download page in your browser.",Toast.LENGTH_LONG).show();
         }
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -455,8 +455,9 @@ public final class MainActivity extends Activity {
         catch(ActivityNotFoundException e){Toast.makeText(this,"In Files, open Downloads → RipStream.",Toast.LENGTH_LONG).show();}
     }
     void about() {
-        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.4")
+        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5")
             .setMessage("Paste a public or unlisted link, or use My uploads for private recordings you own. Google handles sign-in and sends your selected export to the phone. RipStream reads the files you choose.\n\nRun the same batch again in the same format to skip completed files. Keep free space for source and converted copies. Files in Downloads can be seen outside RipStream.\n\nDownloads contact the selected site and its media servers. RipStream uses yt-dlp, FFmpeg and youtubedl-android. The source package includes component notices.")
+            .setNeutralButton("Notices",(dialog,which)->ThirdPartyNotices.show(this))
             .setPositiveButton("Done",null).show();
     }
 }

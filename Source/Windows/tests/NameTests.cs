@@ -24,6 +24,7 @@ internal static class NameTests
             "youtu.be/" + id + "/?si=789", "www.youtube.com/shorts/" + id + "#fragment",
             "youtube.com/embed/" + id + "?autoplay=1", "https://music.youtube.com/watch?v=" + id,
             "https://www.youtube-nocookie.com/embed/" + id,
+            "https://studio.youtube.com/video/" + id + "/edit?tracking=ignored",
             "//youtu.be/" + id, "https://youtu.be/" + id,
             "https://youtube.com/watch?v=1B3d56%5f%2d901"
         }) Assert(MediaNames.YouTube(link) == canonical, "Valid URL: " + link);
@@ -38,6 +39,10 @@ internal static class NameTests
             "https://youtu.be/" + id + "/abc", "https://youtu.be/" + id.Substring(1),
             "https://youtu.be/" + id + "\r\n--exec", "https://youtu.be/1234567890?",
             "https://youtube.com/shorts/../../watch?v=" + id, "https://youtube-nocookie.com/watch?v=" + id,
+            "https://studio.youtube.com.example.org/video/" + id + "/edit",
+            "https://studio.youtube.com/video/" + id + "/edit/extra",
+            "https://studio.youtube.com/video/short/edit", "https://studio.youtube.com/watch?v=" + id,
+            "https://studio.youtube.com/playlist/PL0123456789/edit",
             "https://m.youtube.com\\@x.com/watch?v=" + id, "ftp://youtu.be/" + id,
             "https://youtube.com/watch?v=0123456789%0a", "https://youtube.com/watch?v=" + new string('a',70000)
         }) Assert(MediaNames.YouTube(link) == null, "Invalid URL: " + link);

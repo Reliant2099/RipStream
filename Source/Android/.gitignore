@@ -11,6 +11,7 @@ build/
 /pack/deps/
 /pack/local/
 /pack/run-*/
+/pack/webp/arm64-v8a/*.so
 /check/*
 !/check/*.java
 !/check/*.ps1

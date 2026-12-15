@@ -16,6 +16,9 @@ public final class DownloadService extends Service {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private NotificationManager notifications;
     private MediaEngine engine;
+    // A foreground timeout can stop the service before its worker has left the
+    // copy loop. A new worker must wait before recovering that worker's files.
+    private static final Object TRANSFER_LOCK=new Object();
     private long previousUpdate;
     static final class Task {
         final String address;
@@ -111,16 +114,16 @@ public final class DownloadService extends Service {
             engine=new MediaEngine(this);
             MediaEngine active=engine;
             if(stopping) active.cancel();
-            new Thread(()->perform(job,active),"RipStream media").start();
+            new Thread(()->{
+                synchronized(TRANSFER_LOCK) { perform(job,active); }
+            },"RipStream media").start();
         } catch(RuntimeException e) {
             finish(job,null,"Cannot start the transfer. Reopen RipStream and try again.",true);
         }
         return START_NOT_STICKY;
     }
     private void perform(Task job,MediaEngine active) {
-        final String[] last={"Saved to Downloads • RipStream."};
         MediaEngine.Listener events=(message,p)->{
-            if(p>=100) last[0]=message;
             ui.post(()->{
                 if(current!=job || stopping)return;
                 show(message,p,false);
@@ -132,14 +135,15 @@ public final class DownloadService extends Service {
             });
         };
         try {
-            MediaEngine.Plan result;
-            if(job.scanning()) result=job.documents!=null?active.previewFiles(job.documents,events):active.preview(job.address,events);
-            else {
-                if(job.batch) active.runSelected(job.list,job.selected,job.format,events);
-                else active.run(job.address,false,job.format,events);
-                result=null;
+            active.recover();
+            if(job.scanning()) {
+                MediaEngine.Plan result=job.documents!=null?active.previewFiles(job.documents,events):active.preview(job.address,events);
+                ui.post(()->finish(job,result,"Review your selection before downloading.",false));
+            } else {
+                MediaEngine.BatchResult result=job.batch?active.runSelected(job.list,job.selected,job.format,events):
+                        active.run(job.address,false,job.format,events);
+                ui.post(()->finishBatch(job,result));
             }
-            ui.post(()->finish(job,result,job.scanning()?"Review your selection before downloading.":last[0],false));
         } catch(Exception | LinkageError failure) {
             String msg=job.owner()?"Couldn’t read the selected files. Save the original ZIPs on this phone and choose them again.":"The media tools could not finish this job. Check storage and public access.";
             if(failure instanceof IOException || failure instanceof IllegalArgumentException) {
@@ -149,6 +153,15 @@ public final class DownloadService extends Service {
             final String details=msg;
             ui.post(()->finish(job,null,details,true));
         }
+    }
+    void finishBatch(Task job,MediaEngine.BatchResult result) {
+        if(current!=job)return;
+        boolean failed=!result.failed.isEmpty();
+        if(!stopping && failed && job.list!=null && plan==job.list) {
+            for(int n=0;n<checked.length;n++)
+                checked[n]=job.selected[n] && result.failed.contains(plan.ids.get(n));
+        }
+        finish(job,null,result.summary(),failed);
     }
     private void finish(Task job,MediaEngine.Plan preview,String summary,boolean failed) {
         if(current!=job)return;

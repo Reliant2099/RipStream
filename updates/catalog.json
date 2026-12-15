@@ -1,0 +1,37 @@
+{
+  "preview": {
+    "windows": {
+      "build": 3,
+      "version": "1.6.1",
+      "tag": "windows-2026.12.14-r3"
+    },
+    "macos": {
+      "build": 3,
+      "version": "0.2.1",
+      "tag": "macos-0.2.1",
+      "filename": "RipStream-macOS-0.2.1-universal.dmg",
+      "bytes": 585290,
+      "sha256": "ae0f0f59ff5866221dcdbc2a69db863fc22192f2d80dbf40596ae3cd2bf654a4"
+    },
+    "android": {
+      "build": 4,
+      "version": "0.4",
+      "tag": "android-0.4"
+    },
+    "extension": {
+      "tag": "browser-1.1.0",
+      "version": "1.1.0",
+      "filename": "RipStream-Browser-1.1.0.zip",
+      "bytes": 48864,
+      "sha256": "1acc7988828f64de8bcf36e1a1e758924dcc2e6bee6740790ecd31dc022abe7f"
+    },
+    "linux": {
+      "tag": "linux-0.1.0",
+      "version": "0.1.0",
+      "filename": "RipStream-Linux-0.1.0-amd64.deb",
+      "bytes": 16484,
+      "sha256": "c37b48e8acee88f2150d531c61de5629d3277b3922a48ecdc1feb8265975d2b7"
+    }
+  },
+  "stable": {}
+}

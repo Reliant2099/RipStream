@@ -3,9 +3,9 @@
 The native Mac app converts a local recording to M4A audio or MP4 video with
 Apple's AVFoundation. Use **Choose File**, pick a format and choose **Export**.
 Save to a new name. **Show in Finder** reveals the result. Canceling an export
-removes the temporary file. The app menu links to GitHub releases.
+removes the temporary file. The app menu opens the Mac download page.
 
-Version 0.2.1 (build 3) targets macOS 13 and later on Intel and Apple silicon.
+Development version 0.2.2 (build 4) targets macOS 13 and later on Intel and Apple silicon.
 It has no web media retrieval, MP3 encoding, playlist features or browser
 extension integration. Supported input formats depend on macOS.
 
@@ -24,9 +24,12 @@ extension integration. Supported input formats depend on macOS.
 ## Updates
 
 At launch the app checks the public RipStream-Updates version file on GitHub
-without signing in. It remembers each attempt for 24 hours, even if offline.
-Use **Check for updates** to retry anytime. **Update** opens the newer Mac
-release in your browser. If the check fails, **View releases** opens the list.
+without signing in. It reuses a valid check for 24 hours. If a check fails,
+it clears the previous offer and retries on the next launch after an hour.
+Choose **Check for updates** or **Retry update check** to check immediately.
+**Update** opens the newer Mac
+download tab in your browser. If the check fails, **View downloads** opens the same page.
+Check the version and checksum on the Mac tab.
 Download and install the app manually. The check sends no media or filenames.
 
 ## Run on a Mac

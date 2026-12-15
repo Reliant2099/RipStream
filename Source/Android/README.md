@@ -1,14 +1,24 @@
-# RipStream Android 0.4
+# RipStream Android 0.5 · private development build
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
 browser profile or account credentials are needed. Google handles sign-in
 for owner exports. The Windows edition is separate.
 
-Version 0.4 (build 4) keeps the app ID `app.cutroom.phone` and starts a
-new signing identity for fresh installs. It cannot upgrade the original 0.3 APK.
+Version 0.5 (build 5) keeps the app ID `app.cutroom.phone`. This repository
+offers Android source only. The unsigned APK is for verification only.
+The earlier 0.4 beta (build 4) started a new signing identity for fresh installs.
+It cannot upgrade the original 0.3 APK.
 New files go to Downloads/RipStream. Batch resume still recognizes
 unchanged files previously saved by this installation in Downloads/Cutroom.
+
+## Batch recovery in the development build
+
+These changes are new in 0.5.
+
+- If a batch finishes with errors, review the failed titles that remain selected and retry. A stopped job or a connection failure can leave the original selection in place. Retry in the same format to skip completed items.
+- After an interruption, choose the files or link again. Before the next job, RipStream checks the last save, removes its own incomplete copy or verifies the published bytes and repairs batch history. It keeps no permanent permission to the source documents.
+- For individually selected files, RipStream reads each selected recording into temporary storage and checks its SHA-256 digest. This detects replacements even if the filename and length stay the same. Allow space for this check. For older 0.4 entries, original copies can be verified byte for byte. A converted recording from that version may be saved once more because its source digest is unknown.
 
 ## Checking for updates
 
@@ -18,10 +28,10 @@ failure the app retries on the next launch at least an hour later.
 Tap **Check for updates** beside **About RipStream** to check immediately.
 The request contains no credentials, links, export files or download history.
 
-When a newer Android build is listed, tap **Update to … on GitHub** to
-open its release page. If the feed is unavailable, the manual check offers
-**View releases**. The public repository currently offers Android source only.
-Older links to the APK may return 404. The app never downloads or installs an APK automatically.
+When a newer Android build is listed, tap **Update to …** to
+open the Android tab on the RipStream download page. If the feed is unavailable,
+the manual check offers **View downloads**. Check the version and hash there.
+The public repository currently offers Android source only. The app never downloads or installs an APK automatically.
 Future updates must use the same certificate as the installed beta.
 Keep the app installed to preserve its settings and batch history.
 
@@ -33,16 +43,23 @@ this Source/Android folder. Keep the checkout path short and use plain
 ASCII characters for the Android test runner.
 
     & "$env:JAVA_HOME\bin\javac.exe" -version
+    & .\pack\webp\Rebuild.ps1 -Install
     & .\pack\Build.ps1 -Unsigned
 
-The first build downloads the 16 tools and libraries in
+The WebP step downloads the pinned WebP source, the Windows NDK r30
+archive (728 MB) and the FFmpeg package. It builds and verifies
+[five ARM64 libraries](pack/webp/README.md) in the checkout. Git ignores
+these generated files. Run this step once per checkout. Existing files
+are preserved. With a populated cache, add `-Offline` to both scripts.
+
+The APK step downloads any missing files from the 16 entries in
 `pack/dependencies.lock` over HTTPS and checks their SHA-256 hashes.
-After that, use `& .\pack\Build.ps1 -Unsigned -Offline`. The output
+For later builds, use `& .\pack\Build.ps1 -Unsigned -Offline`. The output
 `pack/RipStream-unsigned.apk` is for verification only. This step skips
-key generation and signing. No Android SDK, Android Studio or Gradle
-installation is needed for this build. The Gradle project under
-`project/` is included for IDE use. The Windows pack script is the
-reference build. See `pack/README.md` for troubleshooting.
+key generation and signing. No separate Android SDK, Android Studio or
+Gradle installation is needed. The Gradle project under `project/`
+is for IDE use. Only the [Windows pack script](pack/README.md) prepares
+the corrected nested FFmpeg runtime and bundles all third-party notices.
 
 ## Run the tests
 
@@ -55,19 +72,20 @@ The first command downloads test dependencies from Google Maven and
 Maven Central. It checks the 40 hashes in `check/dependencies.lock`.
 Run it again with `-Offline` to check the local cache without a network
 connection. No Gradle installation is needed.
-The second command runs eleven tests offline with Android 15 Robolectric.
-Look for `OK (11 tests)`. The rendered PNGs appear under `check/`. These
-tests cover UI, sharing, Takeout imports, cancellation, repeat batches and
-update checks using local fixtures.
-They do not execute the native ARM64 media tools. Try a short recording
-on a real phone before relying on a batch. Some bundled FFmpeg libraries
-may be incompatible with devices using 16 KB memory pages.
+The second command runs 19 Android 15 Robolectric tests and three Java
+tests of the APK and scanner. Look for `OK (22 tests)`. Rendered PNGs appear
+under `check/`. Tests cover UI, sharing, Takeout imports, cancellation,
+failed batches, replaced documents, record recovery and update checks.
+They do not run the ARM64 media tools. Test conversion and playback on
+real devices with 4 KB and 16 KB pages. The [strict APK check](pack/README.md#native-compatibility)
+passes for the 0.5 development build. The earlier 0.4 APK has
+five incompatible libraries on 16 KB devices.
 
 ## Installing a private test build
 
-If you already have the signed 0.4 beta on a fresh Android 10+ ARM64
-device, verify its origin and checksum, then open it in Files and choose
-Install. Keep Play Protect enabled. If Android
+On Android 10+ ARM64, verify the checksum of the signed private APK
+`RipStream-Android-0.5-arm64.apk`. Open it in Files and choose Update over
+0.4 or Install for a new device. Keep Play Protect enabled. If Android
 reports a signature conflict, stop and keep the existing installation.
 
 The 0.4 signing certificate SHA-256 is
@@ -79,11 +97,12 @@ account intact. Before migrating or resetting the PC, arrange an encrypted,
 recoverable offline key backup. A copy of the protected password alone
 cannot be decrypted under an unrelated account.
 
-For the next private beta, increase versionCode in both AndroidManifest.xml
-and the Gradle file and update versionName and About. After unsigned checks
-and tests, use the same Windows user to run
+The 0.5 candidate already advances versionCode to 5 in AndroidManifest.xml
+and the Gradle file. Keep those values, versionName and About in sync
+for later releases. When authorized to prepare a signed private candidate
+after the unsigned checks, use the same Windows user to run
 
-    & .\pack\Build.ps1 -SignPrivateBeta -Offline
+    & .\pack\Build.ps1 -SignPrivateBeta -Offline -Require16K
 
 The build checks the pinned certificate, v2/v3 signatures, payload and
 component notices before copying `pack/RipStream.apk`. It never generates
@@ -110,8 +129,13 @@ to the old handoff. Never share either key or its password in chat.
   at a time. It writes through MediaStore.Downloads, keeps the row pending
   during the copy and removes canceled rows. A local preference maps
   completed batch IDs and formats to the file URI, name, size and date.
+- PendingSave.java records the in-progress output URI, optional batch key,
+  byte count and content digest in app-private storage. Recovery runs
+  before a new job. It never resumes a source download automatically.
 - The raw yt-dlp resource and native media packages are third-party
-  components. See pack\notices\Components.txt and the license files.
+  components. Open **About RipStream → Notices** in the development build
+  to read the bundled notices offline. See pack\notices\Components.txt
+  and the license files for the source copies.
 
 ## Handoff changes
 

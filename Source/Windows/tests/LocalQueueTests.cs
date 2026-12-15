@@ -99,7 +99,7 @@ namespace Cutroom
             original.Artist="Edited artist";
             var edited=BatchIndex.FromLocal(new[]{original});
             Check(Run(edited,folder,tools).Saved==1,"edited tags get a new journal key");
-            try { ReviewExport.CheckFolder(@"\\server\share"); throw new Exception("UNC staging path accepted"); }
+            try { ReviewExport.CheckFolder(@"\\server\share"); throw new Exception("UNC export folder accepted"); }
             catch(InvalidOperationException) { checks++; }
 
             var renamed=Path.Combine(root,"list.wav");

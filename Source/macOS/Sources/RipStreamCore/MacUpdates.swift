@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MacUpdates {
-    public static let releases = URL(string: "https://github.com/Reliant2099/RipStream/releases")!
+    public static let releases = URL(string: "https://reliant2099.github.io/RipStream-Site/#macos")!
     private static let feed = URL(string: "https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json")!
     private static let maxBytes = 16 * 1024
 
@@ -12,10 +12,28 @@ public enum MacUpdates {
         case failed
     }
 
-    public static func shouldCheck(lastAttempt: Date?, now: Date, manual: Bool) -> Bool {
+    public static func shouldCheck(lastAttempt: Date?, now: Date, manual: Bool, cached: Status) -> Bool {
         guard !manual, let lastAttempt else { return true }
         let elapsed = now.timeIntervalSince(lastAttempt)
-        return elapsed < 0 || elapsed >= 86400
+        return elapsed < 0 || elapsed >= (cached == .failed ? 3600 : 86400)
+    }
+
+    @MainActor
+    public static func check(installed: Int, manual: Bool, defaults: UserDefaults = .standard,
+                             now: Date = Date(), fetchData: () async throws -> Data = fetch) async -> Status {
+        let lastAttempt = defaults.object(forKey: "macUpdateAttempt") as? Date
+        let cached = status(for: defaults.data(forKey: "macUpdateFeed"), installed: installed)
+        guard shouldCheck(lastAttempt: lastAttempt, now: now, manual: manual, cached: cached) else {
+            return cached
+        }
+
+        // A failed or interrupted refresh must never give an old offer a new timestamp.
+        defaults.removeObject(forKey: "macUpdateFeed")
+        defaults.set(now, forKey: "macUpdateAttempt")
+        let data = try? await fetchData()
+        let result = status(for: data, installed: installed)
+        if result != .failed { defaults.set(data, forKey: "macUpdateFeed") }
+        return result
     }
 
     // JSONSerialization bridges booleans and floats to NSNumber too.
@@ -39,7 +57,7 @@ public enum MacUpdates {
               tag.range(of: #"\Amacos-[0-9][a-z0-9.-]{0,62}\z"#, options: .regularExpression) != nil,
               !tag.contains(".."), !tag.hasSuffix(".") else { return .failed }
         guard build > installed else { return .current }
-        return .available(version: version, page: releases.appendingPathComponent("tag").appendingPathComponent(tag))
+        return .available(version: version, page: releases)
     }
 
     public static func fetch() async throws -> Data {

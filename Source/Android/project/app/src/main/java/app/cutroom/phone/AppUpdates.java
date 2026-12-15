@@ -9,9 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Public version metadata only. Release pages always belong to the app repository. */
+/** Public version metadata only. The feed cannot change the download page or trigger an installation. */
 final class AppUpdates {
-    static final String RELEASES="https://github.com/Reliant2099/RipStream/releases";
+    static final String RELEASES="https://reliant2099.github.io/RipStream-Site/#android";
     private static final String FEED="https://raw.githubusercontent.com/Reliant2099/RipStream-Updates/main/versions.json";
     private static final long HOUR=3600000L;
     private static final int LIMIT=16384;
@@ -49,7 +49,7 @@ final class AppUpdates {
                 throw new IOException();
             this.build=build;this.version=version;this.tag=tag;
         }
-        String page(){return RELEASES+"/tag/"+tag;}
+        String page(){return RELEASES;}
     }
 
     private static int number(JsonReader r) throws IOException {

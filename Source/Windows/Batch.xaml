@@ -41,10 +41,16 @@
    <Border VerticalAlignment="Center" Background="#22423B" Width="38" Height="38" CornerRadius="10" Margin="0,0,13,0">
     <Path Style="{DynamicResource Stroke}" Stroke="#79F2C2" Width="22" Height="20" Data="M2 3 H21 M2 9 H14 M2 15 H10 M2 21 H10 M16 13 L23 17 16 21 Z"/>
    </Border>
-   <TextBlock Name="PageTitle" Text="Channels and playlists" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/>
+   <TextBlock Name="PageTitle" Text="Channels &amp; playlists" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/>
   </DockPanel>
   <StackPanel Grid.Row="1" Name="SourcePanel">
    <DockPanel Margin="0,0,0,8">
+    <Button Name="SignInBatch" DockPanel.Dock="Right" Style="{DynamicResource Link}">
+     <StackPanel Orientation="Horizontal">
+      <Path Style="{DynamicResource Stroke}" Width="16" Height="16" Margin="0,1,8,0" Data="M12,3 A4,4 0 1 0 12,11 A4,4 0 1 0 12,3 M4,21 V19 C4,12.5 20,12.5 20,19 V21"/>
+      <TextBlock Name="LoginAction" Text="Sign in &amp; preview"/>
+     </StackPanel>
+    </Button>
     <TextBlock Text="Channel or playlist link" DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Label}"/>
     <TextBlock Name="BatchSite" Foreground="#79F2C2" Margin="16,0,8,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </DockPanel>
@@ -56,7 +62,8 @@
        <Button Name="PasteBatch" Height="33" Content="Paste" Margin="9,0,0,0"/>
       </Border>
       <Path Style="{DynamicResource Stroke}" Stroke="#A6AFBE" Margin="0,0,11,0" Data="M9,15 L15,9 M10,7 L13,4 C18,-1 25,6 20,11 L17,14 M14,17 L11,20 C6,25 -1,18 4,13 L7,10"/>
-      <TextBox Name="BatchSource" Tag="youtube.com/@channel or youtube.com/playlist?list=…" MaxLength="8192" AutomationProperties.Name="Channel or playlist address"/>
+      <TextBox Name="BatchSource" Tag="Paste a YouTube, Vimeo or TikTok link" MaxLength="8192" AutomationProperties.Name="Channel or playlist link"
+               ToolTip="YouTube channels and playlists&#10;Vimeo channels and showcases&#10;TikTok profiles and collections"/>
      </DockPanel>
     </Border>
     <Button Name="Scan" Grid.Column="2" Background="#79F2C2" Foreground="#0C2821" FontSize="15" MinWidth="108" Content="Preview"/>
@@ -69,8 +76,8 @@
      <TextBlock Text="Save as" Style="{DynamicResource Label}" Margin="0,0,0,8"/>
      <Border Background="#1D222A" CornerRadius="9" BorderBrush="#353B45" BorderThickness="1" Height="45" Padding="4">
       <UniformGrid Rows="1" Columns="2">
-       <RadioButton Name="BatchVideos" GroupName="Kind" Style="{DynamicResource Quality}" IsChecked="True" Content="Videos"/>
-       <RadioButton Name="BatchAudio" GroupName="Kind" Style="{DynamicResource Quality}" Content="Audio tracks"/>
+       <RadioButton Name="BatchVideos" GroupName="Kind" Style="{DynamicResource Quality}" IsChecked="True" Content="Video"/>
+       <RadioButton Name="BatchAudio" GroupName="Kind" Style="{DynamicResource Quality}" Content="Audio only"/>
       </UniformGrid>
      </Border>
     </StackPanel>
@@ -84,7 +91,6 @@
      </Border>
     </StackPanel>
    </Grid>
-   <TextBlock Name="FormatHint" Foreground="#AEB8C7" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"/>
   </StackPanel>
   <Border Grid.Row="3" Background="#191D24" CornerRadius="11" BorderThickness="1" BorderBrush="#363D48">
    <Grid>
@@ -93,7 +99,7 @@
      <DockPanel>
       <TextBlock Name="Count" DockPanel.Dock="Right" Foreground="#B2BFCE" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="13"/>
       <CheckBox Name="PickAll" Style="{StaticResource Pick}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="Select all available items or clear the selection" AutomationProperties.Name="Select all available items"/>
-      <TextBlock Name="ListTitle" Text="Recordings" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="15"/>
+      <TextBlock Name="ListTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="15"/>
      </DockPanel>
     </Border>
     <ListBox Grid.Row="1" Name="Rows" Background="Transparent" BorderThickness="0" Foreground="#F3F5F9" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch" Padding="0">
@@ -112,7 +118,7 @@
      <ListBox.ItemTemplate>
       <DataTemplate>
        <Grid Height="41" Margin="11,0,16,0" ToolTip="{Binding Details}">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="78"/><ColumnDefinition Width="78"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="70"/><ColumnDefinition Width="102"/></Grid.ColumnDefinitions>
         <CheckBox Name="PickEntry" Style="{StaticResource Pick}" HorizontalAlignment="Left" VerticalAlignment="Center" IsEnabled="{Binding Eligible}" IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Title}"/>
         <TextBlock Grid.Column="1" Text="{Binding Number}" Foreground="#98A4B3" VerticalAlignment="Center" FontSize="12"/>
         <DockPanel Grid.Column="2">
@@ -142,20 +148,19 @@
      </ListBox.ItemTemplate>
     </ListBox>
     <StackPanel Grid.Row="1" Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="15,0" IsHitTestVisible="False">
-     <TextBlock Name="EmptyTitle" Text="Preview before downloading" FontSize="17" FontWeight="SemiBold" TextAlignment="Center"/>
-     <TextBlock Name="EmptyHint" Text="YouTube channels and playlists, Vimeo channels and showcases,&#10;and TikTok profiles and collections." Foreground="#ABB6C5" LineHeight="21" Margin="0,7,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+     <TextBlock Name="EmptyTitle" FontSize="16" Foreground="#C7CFD9" TextAlignment="Center" TextWrapping="Wrap"/>
+     <TextBlock Name="EmptyHint" Text="Large channels can take a few minutes." Foreground="#ABB6C5" LineHeight="21" Margin="0,7,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
     </StackPanel>
    </Grid>
   </Border>
   <StackPanel Grid.Row="4" Margin="0,15,0,0">
    <DockPanel Margin="0,0,0,8">
     <TextBlock Name="Space" DockPanel.Dock="Right" FontSize="13" Foreground="#AEB8C7" VerticalAlignment="Center"/>
-    <Button Name="KeepInJellyfin" Visibility="Collapsed" DockPanel.Dock="Right" Margin="0,0,16,0" Content="Keep in Jellyfin…" Style="{DynamicResource Link}" ToolTip="Choose a local staging folder for reviewed MP3s"/>
     <TextBlock Name="DestinationLabel" Text="Save to" Style="{DynamicResource Label}"/>
    </DockPanel>
    <Border Style="{DynamicResource Well}" Height="46" Padding="14,0,6,0">
     <DockPanel>
-     <Button Name="ChooseBatch" Content="Change…" Height="32" DockPanel.Dock="Right" Margin="10,0,0,0"/>
+     <Button Name="ChooseBatch" Content="Choose folder…" Height="32" DockPanel.Dock="Right" Margin="10,0,0,0" AutomationProperties.Name="Choose save folder"/>
      <Path Style="{DynamicResource Stroke}" Stroke="#A6AFBE" Margin="0,0,11,0" Data="M3,6 Q3,4 5,4 H10 L12,7 H20 Q22,7 22,9 V18 Q22,20 20,20 H5 Q3,20 3,18 Z M3,10 H22"/>
      <TextBlock Name="BatchFolder" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#DFE5ED"/>
     </DockPanel>
@@ -163,7 +168,15 @@
   </StackPanel>
   <StackPanel Grid.Row="5" Margin="0,11,0,0">
    <ProgressBar Name="BatchBar" Height="5" Margin="0,4,0,4" Background="#353E49" Foreground="#79F2C2" BorderThickness="0" Visibility="Collapsed"/>
-   <TextBlock Name="BatchStatus" TextWrapping="Wrap" Foreground="#AEB8C7" FontSize="13" LineHeight="18" MinHeight="20" MaxHeight="54" TextTrimming="CharacterEllipsis"/>
+   <TextBlock Name="BatchStatus" TextWrapping="Wrap" Foreground="#AEB8C7" FontSize="13" LineHeight="18" MinHeight="20" MaxHeight="54" TextTrimming="CharacterEllipsis">
+    <TextBlock.Style>
+     <Style TargetType="TextBlock">
+      <Style.Triggers>
+       <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+      </Style.Triggers>
+     </Style>
+    </TextBlock.Style>
+   </TextBlock>
    <Grid Margin="0,11,0,0">
     <Button Name="OpenBatch" Style="{DynamicResource Link}" HorizontalAlignment="Left" Content="Open folder ↗"/>
     <Button Name="StartBatch" Background="#79F2C2" Foreground="#0C2821" Height="46" MinWidth="240" Padding="20,6" HorizontalAlignment="Right" IsEnabled="False" FontSize="16" Content="Download videos"/>

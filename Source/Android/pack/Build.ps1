@@ -3,6 +3,7 @@ param(
     [string]$JavaHome = $env:JAVA_HOME,
     [switch]$Unsigned,
     [switch]$SignPrivateBeta,
+    [switch]$Require16K = $true,
     [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,8 @@ if ($Unsigned) {
 $manifest = Join-Path $main 'AndroidManifest.xml'
 $yt = Join-Path $main 'res\raw\ytdlp'
 if (!(Test-Path -LiteralPath $manifest)) { throw 'Missing app manifest' }
+. "$pack\webp\WebpFiles.ps1"
+Test-WebPLibraries -Libraries @(Get-WebPLibraries)
 if (!$JavaHome -or !(Test-Path -LiteralPath "$JavaHome\bin\javac.exe")) {
     throw 'Use -JavaHome with the path to a local 64-bit OpenJDK 17 installation.'
 }
@@ -90,6 +93,11 @@ if ((Get-FileHash -LiteralPath $yt -Algorithm SHA256).Hash -ne '64dc23fcd1838b1c
     throw 'Check the yt-dlp raw resource against the 2026.12.12 official release.'
 }
 $resources = Join-Path $main 'res'
+$archiveLibs = "$deps\commons-compress.jar;$deps\commons-io.jar;$deps\commons-codec.jar;$deps\commons-lang3.jar"
+& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp $archiveLibs -d "$stage\signer" "$pack\webp\WebpRuntime.java"
+if ($LASTEXITCODE) { throw 'WebP helper compilation failed' }
+& "$jdk\java.exe" @jvm -cp "$stage\signer;$archiveLibs" WebpRuntime "$pack\webp" "$stage\jni\arm64-v8a\libffmpeg.zip.so"
+if ($LASTEXITCODE) { throw 'WebP replacement or verification failed' }
 & $tar -xf "$deps\aapt2.jar" -C $stage 'aapt2.exe'
 if ($LASTEXITCODE) { throw 'Could not extract AAPT2' }
 $android = "$deps\android.jar"
@@ -108,8 +116,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','4') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.4') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','5') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link
@@ -126,7 +134,7 @@ Write-Output 'Generating Android bytecode'
 & "$jdk\java.exe" @jvm -Xmx2048m -cp "$deps\r8.jar" com.android.tools.r8.D8 --release --min-api 29 --thread-count 4 --lib $android --output "$stage\dex" "$stage\app.jar" @runtime
 if ($LASTEXITCODE) { throw 'D8 failed' }
 
-& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp "$deps\apksig.jar" -d "$stage\signer" "$pack\PackApk.java"
+& "$jdk\javac.exe" @compilerVM -proc:none -encoding UTF-8 -cp "$deps\apksig.jar" -d "$stage\signer" "$pack\PackApk.java" "$pack\NativePages.java"
 if ($LASTEXITCODE) { throw 'Signing helper compilation failed' }
 try {
     if ($SignPrivateBeta) {
@@ -151,6 +159,10 @@ $badging | Select-String '^(package:|minSdkVersion:|targetSdkVersion:|launchable
 foreach ($required in "^package: name='app.cutroom.phone'","^minSdkVersion:'29'","^targetSdkVersion:'35'","^launchable-activity:","^native-code: 'arm64-v8a'") {
     if (!($badging -match $required)) { throw "Failed APK check $required" }
 }
+$pageCheck = @($builtApk)
+if (!$Require16K) { $pageCheck += '--report-only' }
+& "$jdk\java.exe" @jvm -cp "$stage\signer" NativePages @pageCheck
+if ($LASTEXITCODE) { throw 'Native page compatibility check failed. APK was not copied.' }
 Copy-Item -LiteralPath $builtApk -Destination $out -Force
 Get-FileHash -LiteralPath $out -Algorithm SHA256 | Format-List
 

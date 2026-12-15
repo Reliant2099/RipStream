@@ -1,4 +1,4 @@
-ee568219aa3754977207a8fd849fdbf3a299658dd26dd0907d39ca830587f8aa android.jar https://android.googlesource.com/platform/prebuilts/sdk/+/refs/heads/main/35/public/android.jar?format=TEXT
+ee568219aa3754977207a8fd849fdbf3a299658dd26dd0907d39ca830587f8aa android.jar https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f51e092b87b17f009f13ee98b43/35/public/android.jar?format=TEXT
 a1c812cc3100ef5ae90d46c12b2b8288133691ab63c5ec7b0f9a5da23b26549e aapt2.jar https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.9.2-12782657/aapt2-8.9.2-12782657-windows.jar
 204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8 r8.jar https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8-8.9.35.jar
 c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89 apksig.jar https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.9.2/apksig-8.9.2.jar

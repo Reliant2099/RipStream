@@ -46,6 +46,9 @@ final class OwnerArchive {
             this.bytes=bytes;this.crc=crc;this.key=key;
         }
         private Entry withTitle(String title){return new Entry(source,path,title,extension,bytes,crc,key);}
+        // A document provider may reuse a URI for different contents of the same size.
+        // ZIP members already include the CRC and declared length in the entry key.
+        boolean loose(){return path==null;}
     }
     static final class Index {
         final List<Entry> all;

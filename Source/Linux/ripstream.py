@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RipStream local converter for GTK 3."""
+"""RipStream converter for GTK 3."""
 
 from pathlib import Path
 from threading import Event, Thread
@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
 from engine import Cancelled, ExportError, export
+from links import video_link
 
 
 HERE = Path(__file__).resolve().parent
@@ -63,9 +64,33 @@ class Converter(Gtk.Window):
         brand.add(title)
         page.add(brand)
 
-        self.form = column(20)
+        self.form = column(16)
         page.add(self.form)
-        self.input_label = self.file_row("Local file", "Choose file…", self.choose_input)
+        inputs = column()
+        tabs = Gtk.Box(spacing=8, homogeneous=True)
+        self.local = Gtk.RadioButton.new_with_label(None, "Local file")
+        self.online = Gtk.RadioButton.new_with_label_from_widget(self.local, "Public link")
+        for tab in (self.local, self.online):
+            tab.set_mode(False)
+            tabs.add(styled(tab, "source"))
+        inputs.add(tabs)
+        self.sources = Gtk.Stack()
+        inputs.add(self.sources)
+        self.form.add(inputs)
+        self.other_selection = (None, None)
+        local = column()
+        self.input_label = self.file_row(None, "Choose file…", self.choose_input, local)
+        self.sources.add_named(local, "local")
+        online = column(5)
+        self.link = Gtk.Entry()
+        self.link.set_placeholder_text("Paste an HTTPS video link")
+        self.link.get_accessible().set_name("Public video link")
+        self.link.set_input_purpose(Gtk.InputPurpose.URL)
+        online.add(self.link)
+        hint = label("YouTube, Instagram, Facebook, TikTok, X or Vimeo · Signed out", "muted")
+        hint.set_line_wrap(True)
+        online.add(hint)
+        self.sources.add_named(online, "online")
 
         formats = column()
         formats.add(label("Output format", "heading"))
@@ -99,11 +124,14 @@ class Converter(Gtk.Window):
         self.bar = Gtk.ProgressBar()
         footer.add(self.bar)
         self.mp4.connect("toggled", self.change_format)
+        self.online.connect("toggled", self.switch_source)
+        self.link.connect("changed", self.link_changed)
         self.reset()
 
-    def file_row(self, heading, caption, callback):
+    def file_row(self, heading, caption, callback, container=None):
         section = column()
-        section.add(label(heading, "heading"))
+        if heading:
+            section.add(label(heading, "heading"))
         row = styled(Gtk.Box(spacing=8), "field")
         value = label("", "path")
         value.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
@@ -112,7 +140,7 @@ class Converter(Gtk.Window):
         button.connect("clicked", callback)
         row.add(button)
         section.add(row)
-        self.form.add(section)
+        (self.form if container is None else container).add(section)
         return value
 
     @staticmethod
@@ -135,16 +163,49 @@ class Converter(Gtk.Window):
         return ".mp4" if self.mp4.get_active() else ".mp3"
 
     def reset(self):
-        self.input_label.set_text(self.source.name if self.source else "Choose an audio or video file")
-        self.input_label.set_tooltip_text(str(self.source) if self.source else None)
-        self.output_label.set_text(str(self.destination) if self.destination else "Choose a source file first")
+        online = self.online.get_active()
+        if not online:
+            self.input_label.set_text(self.source.name if self.source else "Choose an audio or video file")
+            self.input_label.set_tooltip_text(str(self.source) if self.source else None)
+        empty = "Paste a video link first" if online else "Choose a source file first"
+        self.output_label.set_text(str(self.destination) if self.destination else empty)
         self.output_label.set_tooltip_text(str(self.destination) if self.destination else None)
-        self.action.set_label("Convert to " + self.suffix[1:].upper())
+        self.action.set_label(("Download " if online else "Convert to ") + self.suffix[1:].upper())
         self.action.set_sensitive(bool(self.source and self.destination))
         self.bar.set_fraction(0)
         self.reveal.hide()
         self.status.get_style_context().remove_class("error")
-        self.status.set_text("Use media you own or have permission to convert.")
+        if online and self.link.get_text() and not self.source:
+            self.status.set_text("Paste the full HTTPS address of a single supported video.")
+            self.status.get_style_context().add_class("error")
+        elif online:
+            self.status.set_text("Only save videos you have permission to download. Requires yt-dlp.")
+        else:
+            self.status.set_text("Use media you own or have permission to convert.")
+
+    def switch_source(self, button):
+        current = (self.source, self.destination)
+        self.source, self.destination = self.other_selection
+        self.other_selection = current
+        if self.destination:
+            self.destination = self.destination.with_suffix(self.suffix)
+        self.sources.set_visible_child_name("online" if button.get_active() else "local")
+        if button.get_active():
+            self.link.grab_focus()
+        self.reset()
+
+    def link_changed(self, entry):
+        if not self.online.get_active():
+            return
+        video = video_link(entry.get_text())
+        if not video:
+            self.source = self.destination = None
+        elif video.url != self.source:
+            self.source = video.url
+            downloads = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+            folder = Path(downloads) if downloads and Path(downloads).is_dir() else Path.home()
+            self.destination = folder / f"{video.site} {video.key[:80]}{self.suffix}"
+        self.reset()
 
     def select_source(self, path):
         self.source = path
@@ -169,6 +230,9 @@ class Converter(Gtk.Window):
 
     def choose_output(self, button):
         if not self.source:
+            if self.online.get_active():
+                self.link.grab_focus()
+                return
             self.choose_input(button)
             if not self.source:
                 return
@@ -203,9 +267,17 @@ class Converter(Gtk.Window):
         self.reset()
         self.form.set_sensitive(False)
         self.action.set_label("Cancel")
-        self.status.set_text("Preparing conversion…")
+        self.status.set_text("Downloading video…" if self.online.get_active() else "Preparing conversion…")
         self.cancel_event = Event()
+        if self.online.get_active():
+            GLib.timeout_add(140, self.pulse_download, self.cancel_event)
         Thread(target=self.run_export, args=(self.source, self.destination, self.cancel_event)).start()
+
+    def pulse_download(self, event):
+        if self.cancel_event is not event or event.is_set() or self.bar.get_fraction() > 0:
+            return GLib.SOURCE_REMOVE
+        self.bar.pulse()
+        return GLib.SOURCE_CONTINUE
 
     def run_export(self, source, destination, event):
         def progress(fraction):
@@ -224,6 +296,8 @@ class Converter(Gtk.Window):
 
     def update_progress(self, event, fraction):
         if event is self.cancel_event and not event.is_set():
+            if self.online.get_active() and fraction == 0:
+                return GLib.SOURCE_REMOVE
             self.bar.set_fraction(fraction)
             self.status.set_text(f"Converting… {fraction:.0%}")
         return GLib.SOURCE_REMOVE

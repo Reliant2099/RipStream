@@ -1,0 +1,77 @@
+# Offline only. Read approved files from a previous installation and never run them.
+[CmdletBinding()]
+param([Parameter(Mandatory = $true)][string]$PreviousFolder)
+$ErrorActionPreference = 'Stop'
+$approved = [ordered]@{
+# APPROVED_HASHES
+}
+if ($approved.Count -ne 8) { throw 'Missing approved tool hashes.' }
+
+function Get-RipStreamLocalFolder([string]$Path) {
+    if ($Path -notmatch '^[a-z]:[\\/]') { throw 'Use an absolute local folder path.' }
+    $full = [IO.Path]::GetFullPath($Path)
+    $root = [IO.Path]::GetPathRoot($full)
+    if ([IO.DriveInfo]::new($root).DriveType -notin 'Fixed','Removable') {
+        throw 'Choose a local disk.'
+    }
+    $folder = $root
+    foreach ($part in $full.Substring($root.Length).Split('\')) {
+        if (!$part) { continue }
+        $folder = [IO.Path]::Combine($folder, $part)
+        $attributes = [IO.File]::GetAttributes($folder)
+        if (!($attributes -band [IO.FileAttributes]::Directory) -or
+            ($attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Use a local folder outside synced or redirected directories.'
+        }
+    }
+    return $folder
+}
+
+$destination = Get-RipStreamLocalFolder $PSScriptRoot
+$previous = Get-RipStreamLocalFolder $PreviousFolder
+$source = Get-RipStreamLocalFolder ([IO.Path]::Combine($previous, 'tools'))
+$target = [IO.Path]::Combine($destination, 'tools')
+if (Test-Path -LiteralPath $target) { throw 'The tools folder already exists. Nothing was replaced.' }
+$opened = @{}
+$sha = [Security.Cryptography.SHA256]::Create()
+$stage = [IO.Path]::Combine($destination, '.tools-' + [Guid]::NewGuid().ToString('N'))
+$created = $false
+$written = @()
+try {
+    # Keep read locks until copying is complete. A mismatch occurs before any write.
+    foreach ($name in $approved.Keys) {
+        $path = [IO.Path]::Combine($source, $name)
+        if ([IO.File]::GetAttributes($path) -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Directory)) {
+            throw "Expected an ordinary file for $name"
+        }
+        $opened[$name] = [IO.File]::OpenRead($path)
+        $hash = [BitConverter]::ToString($sha.ComputeHash($opened[$name])).Replace('-', '')
+        if ($hash -notin $approved[$name]) { throw "SHA-256 mismatch for $name. Keep your previous installation." }
+        $opened[$name].Position = 0
+    }
+    New-Item -ItemType Directory -Path $stage | Out-Null
+    $created = $true
+    foreach ($name in $approved.Keys) {
+        $path = [IO.Path]::Combine($stage, $name)
+        $output = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        $written += $path
+        try { $opened[$name].CopyTo($output) } finally { $output.Dispose() }
+        $copy = [IO.File]::OpenRead($path)
+        try { $hash = [BitConverter]::ToString($sha.ComputeHash($copy)).Replace('-', '') }
+        finally { $copy.Dispose() }
+        if ($hash -notin $approved[$name]) {
+            throw "Copied file verification failed for $name."
+        }
+    }
+    [IO.Directory]::Move($stage, $target)
+    $created = $false
+    Write-Host 'Verified and copied the four tools and their notices. Open RipStream.exe when ready.'
+} finally {
+    $sha.Dispose()
+    foreach ($stream in $opened.Values) { $stream.Dispose() }
+    if ($created -and [IO.Directory]::Exists($stage) -and
+        !([IO.File]::GetAttributes($stage) -band [IO.FileAttributes]::ReparsePoint)) {
+        foreach ($path in $written) { [IO.File]::Delete($path) }
+        [IO.Directory]::Delete($stage, $false)
+    }
+}

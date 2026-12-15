@@ -75,6 +75,29 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(app.action.get_sensitive())
 
     @patch("ripstream.export")
+    def test_public_link_is_opt_in_and_keeps_local_selection(self, export):
+        app = self.app
+        app.select_source(Path("/tmp/example.mp4"))
+        app.online.clicked()
+        self.assertFalse(app.action.get_sensitive())
+        app.link.set_text("https://example.invalid/unsupported")
+        self.assertFalse(app.action.get_sensitive())
+        app.link.set_text("https://youtu.be/vid00000001?si=tracking")
+        self.assertTrue(app.action.get_sensitive())
+        app.mp3.clicked()
+        self.assertEqual(app.destination.name, "YouTube vid00000001.mp3")
+        app.local.clicked()
+        self.assertEqual(app.source, Path("/tmp/example.mp4"))
+        self.assertEqual(app.destination.name, "example (converted).mp3")
+        app.online.clicked()
+        export.assert_not_called()
+        self.assertEqual(app.action.get_label(), "Download MP3")
+        app.action.clicked()
+        pump_until(lambda: app.cancel_event is None)
+        self.assertEqual(export.call_args.args[0], "https://www.youtube.com/watch?v=vid00000001")
+        self.assertTrue(app.reveal.get_visible())
+
+    @patch("ripstream.export")
     def test_cancel_and_close(self, export):
         def wait_for_cancel(source, destination, event, progress):
             progress(0.5)

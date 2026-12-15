@@ -13,12 +13,20 @@ Share the [device picker](https://reliant2099.github.io/RipStream-Site/#download
 | Platform | What you can do |
 | :--- | :--- |
 | **[macOS][macos]**<br>0.2.1&nbsp;·&nbsp;DMG | Export a local recording to M4A or MP4 on macOS 13+ with Apple silicon or Intel. This preview is ad hoc signed and lacks Apple notarization. [Mac setup](Source/macOS/README.md) |
-| **[Windows source](Source/Windows/README.md)**<br>1.6.1 | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
-| **[Android source](Source/Android/README.md)**<br>0.4 | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. |
+| **[Windows source](Source/Windows/README.md)**<br>1.6.3 | Download a video, save its audio, or back up a playlist. Requires Windows 10 or 11 x64 and .NET Framework 4.8. |
+| **[Android source](Source/Android/README.md)**<br>0.5 | Share a public link with RipStream to save video or audio on your phone. Android 10+ ARM64. |
 | **[Extension][extension]**<br>1.1.0 · ZIP | Send a link from Brave, Chrome, Edge or Firefox 140+ to an existing installation of RipStream for Windows. |
 | **[Linux][linux]**<br>0.1.0 · DEB | Convert local files to MP3 or MP4 on Ubuntu 24.04 LTS x86-64. |
 
 Before opening a download, [check its SHA-256](https://reliant2099.github.io/RipStream-Site/#checksums) against the same version on the product page. Stop if the values differ. Use recordings you own or have permission to save.
+
+## Development builds
+
+The Windows and Android versions above describe the source in this branch. An Android 0.5 build signed with the matching 0.4 key can update that beta in place. The [Linux 0.1.1 source](Source/Linux/README.md) adds direct public video links using a separate yt-dlp installation. The public Linux 0.1.0 package handles local recordings.
+
+## Windows setup for local testers
+
+The new Windows build includes a per-user setup wizard. Open the verified setup EXE and follow the prompts. Keep any old portable folder until you have tested the new installation. Open **RipStream** from Start and try the sample under **Samples**. Press **F1** to switch browser links if needed. The public Windows tab links to the source guide.
 
 ## First launch
 
@@ -47,7 +55,7 @@ Open the disk image, drag RipStream to **Applications** and eject it. This build
 <details>
 <summary><strong>Android</strong> · Save a video or audio track to your phone</summary>
 
-These steps apply to existing beta installations. The [unsigned build](Source/Android/README.md#first-build-without-a-signing-key) is for verification only. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. Some native libraries may be incompatible with devices using 16 KB memory pages.
+These steps apply to existing beta installations. The [unsigned build](Source/Android/README.md#first-build-without-a-signing-key) is for verification only. **0.4 uses a different signing key from 0.3.** If an older copy conflicts, leave it installed to preserve its data. Version 0.5 rebuilds five native libraries for 16 KB page alignment. Runtime verification on a 16 KB device is still pending.
 
 Share a public video link with RipStream or paste it under **One video**. Choose **Video** or **Audio**, then tap the download button. Find your file in `Downloads/RipStream`. For private uploads, choose **My uploads** and import your own export from YouTube Studio or Google Takeout.
 
@@ -82,7 +90,7 @@ sudo apt install ./RipStream-Linux-0.1.0-amd64.deb
 
 ## Updates and rollback
 
-Windows, macOS and Android check a [version list](updates/README.md) at launch, usually once a day. **Check for updates** runs the check immediately. See [public releases](https://github.com/Reliant2099/RipStream/releases) for available files. A version in the feed can refer to an earlier private build. Install updates manually.
+Windows, macOS and Android check a [version list](updates/README.md) at launch, usually once a day. **Check for updates** runs the check immediately. The development builds open the relevant device on the [product page](https://reliant2099.github.io/RipStream-Site/). See [public releases](https://github.com/Reliant2099/RipStream/releases) for available files. A version in the feed can refer to an earlier private build. Install updates manually.
 
 <details>
 <summary><strong>Update instructions</strong> · Keep your settings, browser links and history</summary>
@@ -101,6 +109,8 @@ Read [AGENTS.md](AGENTS.md) and the matching component guide. For Windows, use t
 [Windows](Source/Windows/README.md) · [macOS](Source/macOS/README.md) · [Android](Source/Android/README.md) · [Browser](Source/Browser/README.md) · [Linux](Source/Linux/README.md) · [Manual](Source/Manual/README.md) · [Packaging and releases](Source/Packaging/README.md)
 
 The [sample clip](Source/Manual/sample.mp4) and [fictional track list](Source/Windows/tests/fixtures/ten-songs.tsv) are safe for local checks. The [Windows review guide](Source/Windows/README.md#playlist-review) covers file imports. Music service sync is on hold.
+
+For local development, see the [build and verification instructions](Source/Packaging/README.md) and [privacy guide](PRIVACY.md). Keep test packages separate from the published previews.
 
 For the original portable snapshot, see the [archived instructions](HANDOFF.md) and [verification report](Verification/REPORT.md). Some paths and versions in that archive apply only to the original handoff.
 

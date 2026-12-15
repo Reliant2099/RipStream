@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 
 namespace Cutroom
@@ -19,6 +20,58 @@ namespace Cutroom
             catch (InvalidOperationException) { total++; return; }
             throw new Exception("Should have refused " + label);
         }
+        static void LingeringLauncher(SocialLink link)
+        {
+            // A live process handle stands in for the Firefox launcher. It must
+            // neither be terminated nor keep the released profile busy.
+            var session=new LoginSession(link);
+            using (var launcher=Process.GetCurrentProcess())
+            using (session)
+            {
+                session.SetTestLauncher(launcher);
+                Check(session.IsOpen,"wait for the new profile to start");
+                string path=Path.Combine(session.TestFolder,"parent.lock");
+                using (File.Create(path))
+                {
+                    File.WriteAllText(Path.Combine(session.TestFolder,"cookies.sqlite"),"synthetic");
+                    Check(session.IsOpen && !session.Ready(),"active Firefox profile waits");
+                    Refuses(()=>session.Approve(),"approval while locked");
+                }
+                Check(!session.IsOpen && session.Ready(),"released profile advances with a live launcher");
+                var args=new List<string>();
+                Refuses(()=>session.UseFor(link,link,args),"release does not grant approval");
+                session.Approve();
+                using (File.Create(path))
+                    Refuses(()=>session.UseFor(link,link,args),"profile locked again after approval");
+                session.UseFor(link,link,args);
+                Check(args.Count==2 && !launcher.HasExited,"manual approval uses the released session");
+            }
+            Check(!session.CleanupPending && !Directory.Exists(session.TestFolder),"no cleanup delay for lingering launcher");
+
+            using (var quick=new LoginSession(link))
+            {
+                quick.SetTestLauncher(Process.GetCurrentProcess());
+                Check(quick.IsOpen && !quick.Ready(),"wait for startup before a session exists");
+                File.WriteAllText(Path.Combine(quick.TestFolder,"cookies.sqlite"),"synthetic");
+                Check(!quick.IsOpen && quick.Ready(),"automatically recognize a missed lock transition");
+                var args=new List<string>();
+                Refuses(()=>quick.UseFor(link,link,args),"a saved session cannot grant account access by itself");
+                quick.Dispose();
+                Check(!quick.CleanupPending && !Directory.Exists(quick.TestFolder),"clean up even if all lock transitions were missed");
+            }
+            using (var locked=new LoginSession(link))
+            {
+                locked.SetTestLauncher(Process.GetCurrentProcess());
+                File.WriteAllText(Path.Combine(locked.TestFolder,"cookies.sqlite"),"synthetic");
+                using (File.Create(Path.Combine(locked.TestFolder,"parent.lock"))) {
+                    Check(locked.IsOpen && !locked.Ready(),"an existing store cannot bypass an active lock");
+                    locked.Dispose();
+                    Check(locked.CleanupPending && Directory.Exists(locked.TestFolder),"active canceled profile retained");
+                }
+                Check(System.Threading.SpinWait.SpinUntil(()=>!Directory.Exists(locked.TestFolder),5000),
+                    "canceled profile cleared on release with launcher still running");
+            }
+        }
         static int Main()
         {
             var instagram = SocialLink.Parse("https://www.instagram.com/reel/ABCcdefg_12/");
@@ -29,6 +82,7 @@ namespace Cutroom
                 Check(url.Scheme=="https" && String.IsNullOrEmpty(url.UserInfo) && url.IsDefaultPort,provider);
             }
             Refuses(()=>LoginSession.LoginUrl("https://example.org"),"unlisted site");
+            LingeringLauncher(instagram);
             var one = new LoginSession(instagram);
             var two = new LoginSession(instagram);
             var args = new List<string>();
@@ -43,8 +97,13 @@ namespace Cutroom
                 Refuses(()=>one.Approve(),"never opened");
                 Refuses(()=>one.UseFor(instagram,instagram,args),"unapproved");
                 Check(args.Count==0,"no fallback");
-                // Empty marker for file-presence checks. No cookies or browser data.
-                File.WriteAllText(Path.Combine(one.TestFolder,"cookies.sqlite"),"");
+                Check(!one.Ready(),"Firefox did not create a session");
+                var marker = Path.Combine(one.TestFolder,"cookies.sqlite");
+                File.WriteAllText(marker,"");
+                Check(!one.Ready(),"empty Firefox database");
+                File.WriteAllText(marker,"synthetic");
+                Check(one.Ready(),"nonempty session marker");
+                Refuses(()=>one.UseFor(instagram,instagram,args),"closed browser without confirmation");
                 one.ApproveFixture();
                 Refuses(()=>one.UseFor(instagram,x,args),"cross-platform resolution");
                 Refuses(()=>one.UseFor(x,x,args),"different site");

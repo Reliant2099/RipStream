@@ -26,6 +26,8 @@ import java.io.OutputStream;
 import java.io.StringReader;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -50,6 +52,7 @@ public final class MediaEngine {
     private final Context app;
     private final ContentResolver resolver;
     private final SharedPreferences completed;
+    private final File journal;
     private volatile boolean canceled;
     private volatile Thread worker;
     private volatile Process encoder;
@@ -58,6 +61,7 @@ public final class MediaEngine {
         app = context.getApplicationContext();
         resolver = app.getContentResolver();
         completed = app.getSharedPreferences("completed-v1", Context.MODE_PRIVATE);
+        journal = new File(app.getNoBackupFilesDir(), "pending-save-v1");
     }
 
     public void cancel() {
@@ -197,12 +201,31 @@ public final class MediaEngine {
         } finally { worker=null; }
     }
 
-    private void importSelected(Plan list,boolean[] checked,int format,Listener listener) throws Exception {
+    static final class BatchResult {
+        int saved, skipped;
+        final Set<String> failed = new LinkedHashSet<>();
+        String hint = "";
+
+        void fail(String id, String reason) {
+            failed.add(id);
+            hint = reason;
+        }
+
+        String summary() {
+            if (failed.isEmpty() && saved == 0) return "All " + skipped + " already saved.";
+            String counts = saved + " saved, " + skipped + " already on disk, " + failed.size() + " failed.";
+            if (failed.isEmpty()) return counts + "  Downloads • RipStream";
+            String status = saved + skipped == 0 ? "All recordings failed. " : "Batch incomplete. ";
+            return status + counts + " " + hint + " Only failed titles are selected for retry.";
+        }
+    }
+
+    private BatchResult importSelected(Plan list,boolean[] checked,int format,Listener listener) throws Exception {
         worker=Thread.currentThread();
         try {
             check();
             if(format<0 || format>3) throw new IllegalArgumentException("Choose a format.");
-            final int[] counts={0,0,0};
+            BatchResult batch=new BatchResult();
             final List<OwnerArchive.Entry> needed=new ArrayList<>();
             Set<String> included=new LinkedHashSet<>();
             for(int i=0;i<checked.length;i++) {
@@ -210,7 +233,7 @@ public final class MediaEngine {
                 check();
                 OwnerArchive.Entry entry=list.recordings.get(i);
                 if(!included.add(entry.key))continue;
-                if(alreadySaved(format+":"+entry.key)) counts[1]++;
+                if(!entry.loose() && alreadySaved(format+":"+entry.key)) batch.skipped++;
                 else needed.add(entry);
             }
             if(included.isEmpty()) throw new IllegalArgumentException("Choose at least one recording.");
@@ -227,6 +250,7 @@ public final class MediaEngine {
                 if(!temp.mkdir())throw new IOException("Check available storage.");
                 try {
                     File original=new File(temp,"upload"+entry.extension.toLowerCase(Locale.ROOT));
+                    MessageDigest digest=entry.loose()?MessageDigest.getInstance("SHA-256"):null;
                     try(OutputStream target=new java.io.FileOutputStream(original)) {
                         byte[] buffer=new byte[131072];
                         long copied=0;
@@ -234,18 +258,30 @@ public final class MediaEngine {
                             check();
                             if(copied%(8*1024*1024)<buffer.length && temp.getUsableSpace()<32L*1024*1024)
                                 throw new IOException("Free up space on the phone and try again.");
+                            if(digest!=null)digest.update(buffer,0,read);
                             target.write(buffer,0,read);copied+=read;
                         }
                     }
                     check();
                     if(original.length()<32)throw new MediaFailure("Empty recording.");
+                    String key=format+":"+entry.key;
+                    if(digest!=null) {
+                        String fingerprint=hex(digest.digest());
+                        String contentKey=key+":"+fingerprint;
+                        // Only original copies from 0.4 can be compared byte for byte.
+                        if(alreadySaved(contentKey) || (format==0 && matchesOriginal(key,fingerprint))) {
+                            batch.skipped++;
+                            return;
+                        }
+                        key=contentKey;
+                    }
                     if(format!=0)listener.update(label+"Converting "+entry.title,p);
                     File result=format==0?original:convert(original,format);
                     check();
                     listener.update(label+"Saving "+entry.title,p);
-                    publish(result,safeTitle(entry.title),format+":"+entry.key);
-                    counts[0]++;
-                } catch(MediaFailure failed) { counts[2]++; }
+                    publish(result,safeTitle(entry.title),key);
+                    batch.saved++;
+                } catch(MediaFailure failed) { batch.fail(entry.key,"Try Original file or check the recording."); }
                 finally {
                     File[] files=temp.listFiles();
                     if(files!=null) for(File child:files)if(child.isFile())child.delete();
@@ -253,8 +289,7 @@ public final class MediaEngine {
                 }
             });
             check();
-            listener.update(counts[0]+" saved, "+counts[1]+" already on disk, "+counts[2]+" failed. "+
-                    (counts[2]>0?"Try Original file or check for silent videos.":"Downloads • RipStream"),100);
+            return batch;
         } finally { worker=null; }
     }
 
@@ -318,21 +353,21 @@ public final class MediaEngine {
         }
     }
 
-    public void run(String link, boolean batch, int format, Listener listener) throws Exception {
+    BatchResult run(String link, boolean batch, int format, Listener listener) throws Exception {
         if (batch) {
             Plan plan = preview(link, listener);
             boolean[] all = new boolean[plan.ids.size()];
             Arrays.fill(all, true);
-            runSelected(plan, all, format, listener);
+            return runSelected(plan, all, format, listener);
         } else {
-            process(Arrays.asList(normalize(link, false)), null, format, listener);
+            return process(Arrays.asList(normalize(link, false)), null, format, listener);
         }
     }
 
-    public void runSelected(Plan plan, boolean[] selected, int format, Listener listener) throws Exception {
+    BatchResult runSelected(Plan plan, boolean[] selected, int format, Listener listener) throws Exception {
         if (plan == null || selected == null || selected.length != plan.ids.size())
             throw new IllegalArgumentException("Preview the channel or playlist again.");
-        if(plan.archive!=null) {importSelected(plan,selected,format,listener); return;}
+        if(plan.archive!=null) return importSelected(plan,selected,format,listener);
         List<String> items = new ArrayList<>();
         List<String> titles = new ArrayList<>();
         for (int i = 0; i < selected.length; i++) if (selected[i]) {
@@ -340,27 +375,26 @@ public final class MediaEngine {
             titles.add(plan.titles.get(i));
         }
         if (items.isEmpty()) throw new IllegalArgumentException("Select at least one recording.");
-        process(items, titles, format, listener);
+        return process(items, titles, format, listener);
     }
 
-    private void process(List<String> items, List<String> titles, int format, Listener listener) throws Exception {
+    private BatchResult process(List<String> items, List<String> titles, int format, Listener listener) throws Exception {
         boolean batch = titles != null;
         if (format < 0 || format > 3) throw new IllegalArgumentException("Choose a format.");
         worker = Thread.currentThread();
         try {
             prepare(listener);
-            int saved = 0, skipped = 0, failed = 0;
-            String issue = "";
+            BatchResult outcome = new BatchResult();
             long lastSkip = 0;
             for (int i = 0; i < items.size(); i++) {
                 check();
                 String item = items.get(i);
                 String key = batch ? format + ":" + item : null;
                 if (batch && alreadySaved(key)) {
-                    skipped++;
+                    outcome.skipped++;
                     long now = System.nanoTime();
-                    if (skipped == 1 || i + 1 == items.size() || now - lastSkip >= 500000000L) {
-                        listener.update("Checked " + (i + 1) + " of " + items.size() + "  ·  " + skipped
+                    if (outcome.skipped == 1 || i + 1 == items.size() || now - lastSkip >= 500000000L) {
+                        listener.update("Checked " + (i + 1) + " of " + items.size() + "  ·  " + outcome.skipped
                                 + " already saved", Math.min(99, (i + 1) * 100 / items.size()));
                         lastSkip = now;
                     }
@@ -370,14 +404,14 @@ public final class MediaEngine {
                 final int position = i;
                 Listener progress = (msg, pct) -> listener.update(prefix + msg,
                         (position * 100 + Math.min(99, pct)) / items.size());
-                if (batch && saved + failed > 0) {
+                if (batch && (outcome.saved > 0 || !outcome.failed.isEmpty())) {
                     progress.update("Waiting 5 seconds between downloads…", 0);
                     Thread.sleep(5000);
                 }
                 try {
                     download(batch ? YT + "watch?v=" + item : item, key,
                             batch ? titles.get(i) : null, format, progress);
-                    saved++;
+                    outcome.saved++;
                 } catch (YoutubeDLException e) {
                     check();
                     String details = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
@@ -386,22 +420,16 @@ public final class MediaEngine {
                         throw new IOException("The site asked RipStream to slow down. Resume later.");
                     if (details.contains("timed out") || details.contains("network is unreachable") || details.contains("failed to resolve"))
                         throw new IOException("Check the internet connection and try again.");
-                    issue = "The site did not provide this recording. Check public access and try again.";
+                    String issue = "The site did not provide this recording. Check public access and try again.";
                     if (!batch) throw new IOException(issue);
-                    failed++;
+                    outcome.fail(item, issue);
                 } catch (MediaFailure e) {
                     if (!batch) throw e;
-                    issue = e.getMessage();
-                    failed++;
+                    outcome.fail(item, e.getMessage());
                 }
             }
             check();
-            if (skipped == items.size()) {
-            listener.update("All " + skipped + " already saved.", 100);
-            } else {
-                listener.update(saved + " saved, " + skipped + " already on disk, " + failed + " failed."
-                        + (failed > 0 ? " " + issue : "  Download/RipStream"), 100);
-            }
+            return outcome;
         } finally {
             worker = null;
         }
@@ -553,7 +581,79 @@ public final class MediaEngine {
         }
     }
 
+    private static String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) out.append(Character.forDigit((b >>> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+        return out.toString();
+    }
+
+    private String digest(Uri destination) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (InputStream input = resolver.openInputStream(destination)) {
+            if (input == null) throw new IOException("Cannot verify the file in Downloads. Try again later.");
+            byte[] block = new byte[128 * 1024];
+            for (int n; (n = input.read(block)) >= 0;) {
+                check();
+                digest.update(block, 0, n);
+            }
+        }
+        return hex(digest.digest());
+    }
+
+    private boolean matchesOriginal(String key, String fingerprint) throws Exception {
+        if (!alreadySaved(key)) return false;
+        Uri previous = Uri.parse(completed.getString(key, "").split("\n", 2)[0]);
+        return fingerprint.equals(digest(previous));
+    }
+
+    private void remember(Uri dest, String key, long count) throws IOException {
+        if (key == null) return;
+        String mark;
+        try {
+            mark = stamp(dest, count);
+        } catch (IOException e) {
+            throw new IOException("File saved. Retry when Downloads is available to repair batch history.", e);
+        }
+        if (mark == null || !completed.edit().putString(key, dest + "\n" + count + "\n" + mark).commit())
+            throw new IOException("File saved. Free up space and retry to repair batch history.");
+    }
+
+    private static final String[] COLUMNS = { MediaColumns.SIZE, MediaColumns.DATE_MODIFIED, MediaColumns.DISPLAY_NAME,
+            MediaColumns.IS_PENDING, MediaColumns.RELATIVE_PATH, MediaColumns.OWNER_PACKAGE_NAME };
+
+    // A worker runs this before every job, including retries. A successful publish
+    // may have outlived the process that was about to record batch completion.
+    void recover() throws Exception {
+        check();
+        PendingSave.cleanScratch(app.getCacheDir());
+        if (!journal.exists()) return;
+        worker = Thread.currentThread();
+        try {
+            PendingSave save = PendingSave.read(journal);
+            boolean pending;
+            try (Cursor c = resolver.query(save.destination, COLUMNS, null, null, null)) {
+                if (c == null) throw new IOException("Cannot check Downloads. Retry later.");
+                if (!c.moveToFirst() || !FOLDER.equals(c.getString(4)) || !app.getPackageName().equals(c.getString(5))) {
+                    // A removed, moved or reassigned row must never be deleted or claimed.
+                    Files.delete(journal.toPath());
+                    return;
+                }
+                pending = c.getInt(3) == 1;
+            }
+            if (pending) {
+                if (resolver.delete(save.destination, MediaColumns.IS_PENDING + "=1", null) != 1)
+                    throw new IOException("Could not clear the unfinished save. Retry later.");
+            } else if (save.key != null && !save.digest.isEmpty() && save.digest.equals(digest(save.destination))) {
+                remember(save.destination, save.key, save.bytes);
+            }
+            Files.delete(journal.toPath());
+        } finally {
+            worker = null;
+        }
+    }
+
     private void publish(File file, String title, String key) throws Exception {
+        if (journal.exists()) throw new IOException("An earlier save needs recovery. Restart this job.");
         String ext = file.getName().substring(file.getName().lastIndexOf('.'));
         ContentValues values = new ContentValues();
         values.put(MediaColumns.DISPLAY_NAME, title + ext);
@@ -562,8 +662,10 @@ public final class MediaEngine {
         values.put(MediaColumns.IS_PENDING, 1);
         Uri dest = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (dest == null) throw new IOException("Could not create a file in Downloads.");
-        boolean success = false;
+        boolean publishing = false;
         try {
+            new PendingSave(dest, key, file.length(), "").write(journal);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
             long count = 0;
             try (InputStream in = new FileInputStream(file); OutputStream out = resolver.openOutputStream(dest, "w")) {
                 if (out == null) throw new IOException("Could not write to Downloads.");
@@ -571,42 +673,47 @@ public final class MediaEngine {
                 for (int n; (n = in.read(buffer)) >= 0;) {
                     check();
                     out.write(buffer, 0, n);
+                    digest.update(buffer, 0, n);
                     count += n;
                 }
             }
             check();
             if (count != file.length() || count == 0) throw new IOException("The file was incomplete.");
+            new PendingSave(dest, key, count, hex(digest.digest())).write(journal);
+            check();
             values.clear();
             values.put(MediaColumns.IS_PENDING, 0);
+            // A provider can finish the update and then throw. Reconcile on the
+            // next job instead of deleting a possibly finished recording.
+            publishing = true;
             if (resolver.update(dest, values, null, null) != 1) throw new IOException("Could not finish saving.");
-            success = true;
-            if (key != null) {
-                String mark = stamp(dest, count);
-                if (mark != null) completed.edit().putString(key, dest + "\n" + count + "\n" + mark).commit();
-            }
+            remember(dest, key, count);
+            Files.delete(journal.toPath());
         } finally {
-            if (!success) resolver.delete(dest, null, null);
+            if (!publishing && resolver.delete(dest, MediaColumns.IS_PENDING + "=1", null) == 1)
+                Files.deleteIfExists(journal.toPath());
         }
     }
 
-    private boolean alreadySaved(String key) {
+    private boolean alreadySaved(String key) throws IOException {
         String[] record = completed.getString(key, "").split("\n", 3);
-        if (record.length != 3 || !record[0].matches("content://media/external(?:_primary)?/downloads/[0-9]+")) return false;
+        if (record.length != 3 || !PendingSave.isDownload(record[0])) return false;
         try { return record[2].equals(stamp(Uri.parse(record[0]), Long.parseLong(record[1]))); }
         catch (NumberFormatException e) { return false; }
     }
 
-    private String stamp(Uri uri, long bytes) {
-        String[] columns = { MediaColumns.SIZE, MediaColumns.DATE_MODIFIED, MediaColumns.DISPLAY_NAME,
-                MediaColumns.IS_PENDING, MediaColumns.RELATIVE_PATH, MediaColumns.OWNER_PACKAGE_NAME };
-        try (Cursor c = resolver.query(uri, columns, null, null, null)) {
-            if (c == null || !c.moveToFirst() || c.getLong(0) != bytes || bytes < 1
+    private String stamp(Uri uri, long bytes) throws IOException {
+        String unavailable = "Cannot verify an earlier save in Downloads. Retry later to avoid a duplicate.";
+        try (Cursor c = resolver.query(uri, COLUMNS, null, null, null)) {
+            // An empty cursor confirms removal. A failed query tells us nothing.
+            if (c == null) throw new IOException(unavailable);
+            if (!c.moveToFirst() || c.getLong(0) != bytes || bytes < 1
                     || c.getInt(3) != 0
                     || (!FOLDER.equals(c.getString(4)) && !PREVIOUS_FOLDER.equals(c.getString(4)))
                     || !app.getPackageName().equals(c.getString(5))) return null;
             return c.getLong(1) + ":" + c.getString(2);
         } catch (RuntimeException inaccessible) {
-            return null;
+            throw new IOException(unavailable, inaccessible);
         }
     }
 }

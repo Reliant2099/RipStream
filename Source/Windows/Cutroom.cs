@@ -21,65 +21,10 @@ using Path = System.IO.Path;
 [assembly: AssemblyTitle("RipStream")]
 [assembly: AssemblyDescription("RipStream media converter")]
 [assembly: AssemblyProduct("RipStream")]
-[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.6.3.0")]
 
 namespace Cutroom
 {
-    // Per-user opt-in. Register only the link viewer and never claim another app's scheme.
-    public static class BrowserRegistration
-    {
-        const string Scheme=@"Software\Classes\cutroom";
-        const string Marker="Cutroom.LinkViewer.1";
-        static string App {get{return Path.GetFullPath(typeof(BrowserRegistration).Assembly.Location);}}
-        static string Command {get{return "\""+App+"\" \"%1\"";}}
-        public static string Status()
-        {
-            try {
-                using(var local=Registry.CurrentUser.OpenSubKey(Scheme))
-                using(var combined=Registry.ClassesRoot.OpenSubKey("cutroom"))
-                {
-                    if(local==null)return combined==null?"Off":"In use";
-                    if((string)local.GetValue("Owner")!=Marker)return "In use";
-                    using(var command=local.OpenSubKey(@"shell\open\command"))
-                        return command!=null && String.Equals(command.GetValue("") as string,Command,StringComparison.OrdinalIgnoreCase)
-                            && local.GetValue("URL Protocol")!=null?"On":"In use";
-                }
-            } catch(Exception) {return "Unavailable";}
-        }
-        public static void Enable()
-        {
-            string state=Status();
-            if(state=="On")return;
-            if(state!="Off") throw new InvalidOperationException("Another registration is using this name.");
-            using(var key=Registry.CurrentUser.CreateSubKey(Scheme))
-            {
-                if(key.ValueCount>0 || key.SubKeyCount>0)throw new InvalidOperationException("An existing registration was preserved.");
-                key.SetValue("Owner",Marker);
-                key.SetValue("","URL:Open in RipStream");
-                key.SetValue("URL Protocol","");
-                using(var icon=key.CreateSubKey("DefaultIcon"))icon.SetValue("","\""+App+"\",0");
-                using(var cmd=key.CreateSubKey(@"shell\open\command"))cmd.SetValue("",Command);
-            }
-        }
-        public static void Disable()
-        {
-            if(Status()!="On")throw new InvalidOperationException("This app doesn't own the registration.");
-            using(var key=Registry.CurrentUser.OpenSubKey(Scheme,true))
-            {
-                if((string)key.GetValue("Owner")!=Marker)throw new InvalidOperationException();
-                key.DeleteSubKey(@"shell\open\command");
-                key.DeleteSubKey(@"shell\open");
-                key.DeleteSubKey("shell");
-                key.DeleteSubKey("DefaultIcon",false);
-                key.DeleteValue("URL Protocol",false);
-                key.DeleteValue("Owner",false);
-                key.DeleteValue("",false);
-                if(key.ValueCount>0 || key.SubKeyCount>0)return;
-            }
-            Registry.CurrentUser.DeleteSubKey(Scheme,false);
-        }
-    }
-
     internal class Program
     {
         [STAThread]
@@ -180,20 +125,19 @@ namespace Cutroom
         readonly System.Windows.Media.Geometry linkIcon;
         static readonly Brush Accent = Paint("#79F2C2"), Ink = Paint("#0C2821"), Muted = Paint("#A3AEBD"), Error = Paint("#FFA59E");
         static readonly int[][] Choices = { new [] { 720, 1080, 2160, 0 }, new [] { 128, 192, 256, 320 } };
-        static readonly string[][] Labels = { new [] { "720p", "1080p", "4K", "Original" }, new [] { "128 kbps", "192 kbps", "256 kbps", "320 kbps" }};
+        static readonly string[][] Labels = { new [] { "720p", "1080p", "4K", "Highest" }, new [] { "128 kbps", "192 kbps", "256 kbps", "320 kbps" }};
         static readonly string[] VideoHints = { "Up to 720p", "Up to 1080p", "Up to 2160p", "Highest available resolution" };
-        static readonly string[] AudioHints = { "Compact file", "Good for speech and music", "High bitrate", "Largest MP3 file" };
+        static readonly string[] AudioHints = { "Smallest file", "Good for speech and music", "Higher quality for music", "Highest MP3 quality and largest file" };
         readonly int[] indices = { 1, 1 };
         bool online = true, changing, closeAfter;
         string linkText = "", fileText = "", saved;
-        string normalDestination;
         MusicPlaylistLink musicLink;
+        CollectionLink collectionOnly;
         int mode;
         double heightBeforeTrim, heightWithTrim;
         CancellationTokenSource cancel;
         BatchDialog batch;
         BrowserLink pending;
-        const string DefaultMessage = "Use media you own or have permission to download.";
 
         public T Find<T>(string name) where T : class { return (T)View.FindName(name); }
         static SolidColorBrush Paint(string hex)
@@ -242,7 +186,7 @@ namespace Cutroom
             };
             link.Checked += delegate { SwitchSource(true); };
             file.Checked += delegate { SwitchSource(false); };
-            source.TextChanged += delegate { RestoreDestination(); ResetStatus(); IdentifySite(); };
+            source.TextChanged += delegate { ResetStatus(); IdentifySite(); };
             start.TextChanged += delegate { ResetStatus(); };
             end.TextChanged += delegate { ResetStatus(); };
             trim.Checked += delegate { ToggleTrim(true); };
@@ -268,10 +212,6 @@ namespace Cutroom
             Find<Button>("Collections").Click += delegate { ShowBatch(); };
             Find<Button>("PlaylistReview").Click += delegate { ShowPlaylistReview(); };
             Find<Button>("WatchVideo").Click += delegate { WatchNow.Show(View, source.Text); };
-            Find<Button>("KeepLocal").Click += delegate {
-                if (normalDestination == null) ChangeFolder(true);
-                else { RestoreDestination(); ResetStatus(); }
-            };
             Find<Button>("PendingLink").Click += delegate {
                 if(pending==null || cancel!=null || (batch!=null && batch.Busy))return;
                 if(batch!=null)batch.Back();
@@ -284,6 +224,7 @@ namespace Cutroom
             View.PreviewDragLeave += delegate { Find<Border>("DropHint").Visibility = Visibility.Collapsed; };
             View.PreviewDrop += Drop;
             View.Closing += Closing;
+            View.Closed += delegate { if (batch!=null) batch.Release(); };
             View.Loaded += delegate { if(batch==null)source.Focus(); };
         }
 
@@ -348,7 +289,7 @@ namespace Cutroom
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(preferences));
-                File.WriteAllLines(preferences, new[] { normalDestination ?? destination.Text, mode.ToString(), indices[0].ToString(), indices[1].ToString() });
+                File.WriteAllLines(preferences, new[] { destination.Text, mode.ToString(), indices[0].ToString(), indices[1].ToString() });
             }
             catch (Exception) { /* A read-only profile must not prevent a conversion. */ }
         }
@@ -363,7 +304,7 @@ namespace Cutroom
                 quality[i].ToolTip = mode == 0 ? VideoHints[i] : AudioHints[i];
             }
             quality[indices[mode]].IsChecked = true;
-            Find<TextBlock>("QualityLabel").Text = mode == 0 ? "Video quality" : "Audio bitrate";
+            Find<TextBlock>("QualityLabel").Text = mode == 0 ? "Resolution" : "Audio quality";
             UpdateGoLabel();
             changing = false;
             ResetStatus();
@@ -376,7 +317,7 @@ namespace Cutroom
             source.Text=incoming.Url;
             source.CaretIndex=source.Text.Length;
             if(incoming.Batch) ShowBatch();
-            else Message("Link from browser. Review the format and save folder before converting.", Accent);
+            else Message("Link from browser. Check the format and folder.", Accent);
         }
 
         internal void Receive(BrowserLink incoming)
@@ -419,10 +360,10 @@ namespace Cutroom
             }
         }
 
-        void ShowBatch(string incoming=null,ReviewExport[] exports=null)
+        void ShowBatch(string incoming=null,ReviewExport[] exports=null,bool withLogin=false)
         {
             if (cancel!=null || batch!=null) return;
-            var page=new BatchDialog(View,normalDestination ?? destination.Text,tools,incoming??(online?source.Text:linkText));
+            var page=new BatchDialog(View,destination.Text,tools,incoming??(online?source.Text:linkText));
             if (exports != null) page.ShowLocalExports(exports);
             batch=page;
             var host=Find<ContentControl>("BatchHost");
@@ -430,6 +371,7 @@ namespace Cutroom
             var main=Find<ScrollViewer>("Scroll");
             page.Back=delegate {
                 if(batch!=page || page.Busy)return;
+                page.Release();
                 batch=null;
                 screen.Visibility=Visibility.Collapsed;
                 host.Content=null;
@@ -440,33 +382,39 @@ namespace Cutroom
             host.Content=page.Panel;
             screen.Visibility=Visibility.Visible;
             screen.ScrollToTop();
+            if (withLogin) page.Preview(true);
         }
 
         void IdentifySite()
         {
             var info = online ? SocialLink.Parse(source.Text) : null;
             var batch=online ? CollectionLink.Parse(source.Text) : null;
+            collectionOnly=info==null ? batch : null;
             musicLink = online ? MusicPlaylist.ParseLink(source.Text) : null;
             Find<TextBlock>("SiteName").Text = musicLink != null ? musicLink.Provider : info!=null ? info.Site : batch!=null ? batch.Kind : "";
             Find<Border>("SitePill").Visibility = info==null && batch==null && musicLink==null ? Visibility.Collapsed : Visibility.Visible;
             Find<Button>("WatchVideo").Visibility = online && MediaNames.YouTube(source.Text) != null ? Visibility.Visible : Visibility.Collapsed;
-            Find<Button>("SignIn").Visibility = online && musicLink == null && (batch == null || info != null) ? Visibility.Visible : Visibility.Collapsed;
-            Find<Button>("KeepLocal").Visibility = !online && !String.IsNullOrWhiteSpace(source.Text) ? Visibility.Visible : Visibility.Collapsed;
+            var signIn=Find<Button>("SignIn");
+            signIn.Visibility = online && musicLink==null ? Visibility.Visible : Visibility.Collapsed;
+            bool group=collectionOnly!=null;
+            Find<TextBlock>("SignInText").Text=group ? "Sign in & preview" : "Sign in…";
+            AutomationProperties.SetName(signIn,group ? "Sign in and preview" : "Sign in for one video");
+            signIn.ToolTip=group ? "Choose a browser for one preview and download"
+                : "Sign in for one video using Firefox, Brave or Chrome.";
             UpdateGoLabel();
             if (musicLink != null)
-                Message("Review your " + musicLink.Provider + " playlist to open a saved copy or import its tracks.", Accent);
+                Message("Continue a saved review or import your track list.", Accent);
             if (batch!=null)
-                Message(info==null ? "Choose Channels & playlists to preview this collection." : "Convert saves one video. Choose Channels & playlists for the full list.", Accent);
+                Message(info==null ? "For private videos, choose Sign in & preview." : "For the full list, choose Channels & playlists.", Accent);
         }
 
         void SwitchSource(bool web)
         {
             if (online == web) return;
-            RestoreDestination();
             if (online) linkText = source.Text; else fileText = source.Text;
             online = web;
             source.Text = web ? linkText : fileText;
-            source.Tag = web ? "Video link or Spotify / Apple Music playlist" : "Drop a file here or browse this PC";
+            source.Tag = web ? "Paste a video or playlist link" : "Drop a video or audio file here";
             AutomationProperties.SetName(source, web ? "Video or music playlist link" : "Local media file");
             ResetStatus();
             IdentifySite();
@@ -511,7 +459,7 @@ namespace Cutroom
             try
             {
                 string value = Clipboard.GetText().Trim();
-                if (value.Length == 0) { Message("Copy a video link first, then click Paste.", Error); return; }
+                if (value.Length == 0) { Message("Copy a link first.", Error); return; }
                 source.Text = value;
                 source.Focus();
                 source.CaretIndex = value.Length;
@@ -559,39 +507,12 @@ namespace Cutroom
             AcceptFile(paths[0]);
         }
 
-        void RestoreDestination()
-        {
-            if (normalDestination == null) return;
-            destination.Text = normalDestination;
-            destination.ToolTip = normalDestination;
-            normalDestination = null;
-            Find<TextBlock>("SaveLabel").Text = "Save to";
-            Find<Button>("KeepLocal").Content = "Keep in Jellyfin…";
-            UpdateGoLabel();
-        }
-
-        internal void SetJellyfinDestination(string folder)
-        {
-            if (online || cancel != null || batch != null) return;
-            ReviewExport.CheckFile(source.Text.Trim().Trim('"'));
-            string selected = ReviewExport.CheckFolder(folder);
-            if (normalDestination == null) normalDestination = destination.Text;
-            destination.Text = selected;
-            destination.ToolTip = selected;
-            Find<TextBlock>("SaveLabel").Text = "Jellyfin staging folder";
-            Find<Button>("KeepLocal").Content = "Use normal folder";
-            UpdateGoLabel();
-            saved = null;
-            Message("Export a local copy here for Jellyfin to scan. Check the format and folder first.", Accent);
-        }
-
-        void ChangeFolder(bool forJellyfin = false)
+        void ChangeFolder()
         {
             try
             {
                 string folder = FolderPicker.Pick(View, destination.Text);
                 if (String.IsNullOrWhiteSpace(folder)) return;
-                if (forJellyfin || normalDestination != null) { SetJellyfinDestination(folder); return; }
                 destination.Text = folder;
                 destination.ToolTip = folder;
                 SaveSettings();
@@ -620,21 +541,22 @@ namespace Cutroom
             status.ToolTip = saved == null ? null : saved;
             Find<TextBlock>("RevealText").Text = saved == null ? "Open folder" : "Show file";
             AutomationProperties.SetName(Find<Button>("Reveal"), saved == null ? "Open output folder" : "Show file in Explorer");
-            if (View.IsLoaded && text != DefaultMessage)
+            if (View.IsLoaded && !String.IsNullOrEmpty(text))
                 View.Dispatcher.BeginInvoke(new Action(() => status.BringIntoView()));
         }
 
         void ResetStatus()
         {
             saved = null;
-            Message(DefaultMessage, Muted);
+            Message("", Muted);
         }
 
         void UpdateGoLabel()
         {
             string format = mode == 0 ? "MP4" : "MP3";
             goText.Text = cancel != null ? "Cancel" : musicLink != null ? "Review " + musicLink.Provider + " playlist" :
-                normalDestination != null ? "Export " + format + " for Jellyfin" : "Convert to " + format;
+                collectionOnly!=null ? "Open " + collectionOnly.Kind.ToLowerInvariant() :
+                (online ? "Download " : "Convert to ") + format;
             AutomationProperties.SetName(go, goText.Text);
         }
 
@@ -677,13 +599,14 @@ namespace Cutroom
             if (cancel == null) return;
             cancel.Cancel();
             go.IsEnabled = false;
-            Report("Canceling and removing temporary files…", -1);
+            Report("Canceling…", -1);
         }
 
         async void StartOrCancel(bool withLogin = false)
         {
             if (cancel != null) { RequestStop(); return; }
             if (musicLink != null) { ShowPlaylistReview(); return; }
+            if (collectionOnly != null) { ShowBatch(withLogin:withLogin); return; }
             ResetStatus();
             Request request;
             try
@@ -691,7 +614,6 @@ namespace Cutroom
                 request = new Request {
                     Online = online, Source = online ? source.Text.Trim() : source.Text.Trim().Trim('"'),
                     Folder = destination.Text, Mp3 = mode == 1, Quality = Choices[mode][indices[mode]],
-                    JellyfinLocal = normalDestination != null,
                     Start = trim.IsChecked == true ? Request.ReadTime(start.Text) ?? 0 : 0,
                     End = trim.IsChecked == true ? Request.ReadTime(end.Text) : null
                 };
@@ -699,11 +621,6 @@ namespace Cutroom
             catch (InvalidOperationException ex) { Message(ex.Message, Error); return; }
             if (online && SocialLink.Parse(request.Source) == null)
             {
-                if (CollectionLink.Parse(request.Source)!=null)
-                {
-                    ShowBatch();
-                    return;
-                }
                 Message(SocialLink.Invalid, Error);
                 source.Focus();
                 source.SelectAll();
@@ -712,7 +629,7 @@ namespace Cutroom
             if (!online && String.IsNullOrEmpty(request.Source)) { Browse(); return; }
             if (request.End.HasValue && request.End.Value <= request.Start)
             {
-                Message("End time must come after the start time.", Error);
+                Message("Choose an end time after the start.", Error);
                 return;
             }
             if (withLogin)
@@ -722,14 +639,14 @@ namespace Cutroom
                 {
                     var prompt = new SignInDialog(View,SocialLink.Parse(request.Source),request.Format);
                     request.Login = prompt.Ask();
+                    if (prompt.CleanupPending) SignInDialog.PendingCleanup(View);
                     if (request.Login == null)
                     {
-                        if (prompt.CleanupPending) PendingCleanup();
-                        else Message("Sign-in canceled. No conversion started.", Muted);
+                        Message("Sign-in canceled.", Muted);
                         return;
                     }
                 }
-                catch (Exception) { Message("Couldn’t open sign-in. Your normal conversion options are still available.", Error); return; }
+                catch (Exception) { Message("Couldn’t open sign-in. Try again or download signed out.", Error); return; }
             }
             SaveSettings();
             var token = cancel = new CancellationTokenSource();
@@ -748,12 +665,12 @@ namespace Cutroom
                 });
                 string name = Path.GetFileName(saved);
                 if (name.Length > 51) name = name.Substring(0,41).TrimEnd() + "…" + Path.GetExtension(name);
-                Message((request.JellyfinLocal ? "Staged for Jellyfin  " : "Saved  ") + name, Accent);
+                Message("Saved  " + name, Accent);
             }
-            catch (OperationCanceledException) { Message("Conversion canceled.", Muted); }
+            catch (OperationCanceledException) { Message(online ? "Download canceled." : "Conversion canceled.", Muted); }
             catch (InvalidOperationException ex) { Message(ex.Message, Error); }
-            catch (PathTooLongException) { Message("The path is too long. Choose a shorter folder or file name.", Error); }
-            catch (UnauthorizedAccessException) { Message("Can’t write to this location. Choose a different folder.", Error); }
+            catch (PathTooLongException) { Message("Choose a shorter folder or file name.", Error); }
+            catch (UnauthorizedAccessException) { Message("Can’t save here. Choose another folder.", Error); }
             catch (IOException e) {
                 Message((e.HResult & 65535) == 112 || e.Message.Contains("disk space") ?
                     "Not enough disk space. Try a different folder." : "Couldn’t read or save the file. Check your folders and free disk space.", Error);
@@ -768,15 +685,10 @@ namespace Cutroom
                 if (request.Login != null)
                 {
                     request.Login.Dispose();
-                    if (request.Login.CleanupPending) PendingCleanup();
+                    if (request.Login.CleanupPending) SignInDialog.PendingCleanup(View);
                 }
                 if (closeAfter) View.Close();
             }
-        }
-
-        void PendingCleanup()
-        {
-            MessageBox.Show(View, "Close the separate Firefox window to clear the temporary sign-in. If it’s already closed, restart RipStream to retry cleanup. Until then the temporary profile may remain on this PC.", "RipStream", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         void Closing(object sender, CancelEventArgs args)
@@ -785,7 +697,7 @@ namespace Cutroom
             if (cancel != null)
             {
                 args.Cancel = true;
-                if (closeAfter || MessageBox.Show(View, "Cancel the conversion and close RipStream?", "RipStream",
+                if (closeAfter || MessageBox.Show(View, online ? "Cancel the download and close RipStream?" : "Cancel the conversion and close RipStream?", "RipStream",
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
                 {
                     if (cancel == null) { args.Cancel = false; SaveSettings(); return; }
@@ -812,32 +724,64 @@ namespace Cutroom
                 stack.Children.Add(new TextBlock { Text=text, FontSize=14, Foreground=Paint("#D5DBE5"),
                     TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,5,0,16), LineHeight=21 });
             };
-            section("Choose one source", "Paste a link from " + SocialLink.Platforms + ", or drop a file onto RipStream. Use videos you own or have permission to download.");
-            section("Browser extension", "The Open in RipStream extension can send links to this PC through the cutroom:// address type. Any site can ask to open a supported link. Review it here before starting a preview or download. Sign-in stays separate.");
+            section("Get started", "Paste a link from " + SocialLink.Platforms + ", or drop a file onto RipStream. Use videos you own or have permission to download.");
+            section("Browser extension", "Any site can ask to open a link in RipStream. Check the link before you start. You always choose when to sign in or download.");
             var browser = new Button { Name="LinkHandling", HorizontalAlignment=HorizontalAlignment.Left,
-                Style=(Style)View.FindResource(typeof(Button)), Margin=new Thickness(0,0,0,18) };
-            Action state=delegate {
-                string result=BrowserRegistration.Status();
-                browser.IsEnabled=result=="On" || result=="Off";
-                browser.Content=result=="On"?"Disable browser links":result=="Off"?"Enable browser links":"Browser links unavailable";
+                Style=(Style)View.FindResource(typeof(Button)) };
+            var linkHint = new TextBlock { FontSize=14, Foreground=Paint("#D5DBE5"),
+                TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,5,0,16) };
+            BrowserRegistration registration = null;
+            Action refreshLinks = delegate {
+                registration = BrowserRegistration.Read();
+                browser.IsEnabled = true;
+                switch (registration.Status)
+                {
+                    case BrowserRegistration.State.Off:
+                        browser.Content = "Enable browser links";
+                        linkHint.Text = "Use this copy of RipStream for your Windows account.";
+                        break;
+                    case BrowserRegistration.State.On:
+                        browser.Content = "Disable browser links";
+                        linkHint.Text = "Browser links open in this copy of RipStream.";
+                        break;
+                    case BrowserRegistration.State.OtherCopy:
+                        browser.Content = "Switch browser links…";
+                        linkHint.Text = "Close the previous copy before switching. You can switch even if its folder was moved or removed.";
+                        break;
+                    default:
+                        browser.IsEnabled = false;
+                        browser.Content = "Browser links unavailable";
+                        linkHint.Text = (registration.Status == BrowserRegistration.State.InUse
+                            ? "Another or unrecognized setting uses cutroom://. "
+                            : "Windows couldn’t read the browser link setting. ") +
+                            "Choose Copy link in the extension and paste it here.";
+                        break;
+                }
             };
-            state();
-            browser.Click+=delegate {
+            refreshLinks();
+            browser.Click += delegate {
                 try {
-                    if(BrowserRegistration.Status()=="On")BrowserRegistration.Disable();
-                    else BrowserRegistration.Enable();
-                } catch(Exception){MessageBox.Show(help,"Couldn’t change this Windows setting. You can still use Copy link in the extension.","RipStream");}
-                state();
+                    registration.Apply((previous, current) =>
+                        MessageBox.Show(help, "Switch browser links to this copy of RipStream?\n\nPrevious copy\n" + previous +
+                            "\n\nThis copy\n" + current, "Switch browser links", MessageBoxButton.YesNo,
+                            MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+                } catch (Exception) {
+                    MessageBox.Show(help,"Couldn’t change this Windows setting. Check the current status or use Copy link in the extension.","RipStream");
+                }
+                refreshLinks();
             };
             stack.Children.Add(browser);
-            section("Video links", "Choose one public video, Reel, Short or video post. The site name confirms the link format. RipStream checks access when you convert. If a share link fails, open the video and paste its full address. For multi-video posts, RipStream requests the first item.");
-            section("Channels & playlists", "Paste a public link and choose Preview. Select the recordings you want to save. Private and account-restricted items are unavailable. Use the same folder and format to skip finished files.");
-            section("Playlist review", "Paste a Spotify or Apple Music link to resume a local copy or import your track list. Find videos sends song titles and artists to MusicBrainz to look for YouTube links. You can also search in your browser. Accept or skip each match. Attach local recordings you have permission to convert, then review the MP3 queue and ordered M3U8 playlist.");
-            section("Watch now and Keep in Jellyfin", "Watch now opens YouTube for playback. Use Open on YouTube if playback is restricted. To keep a recording, choose Local file or review your attached tracks, select Keep in Jellyfin and choose a local staging folder. Check the output and click Export. Jellyfin can index the files when its library has access to that folder.");
-            section("Choose an output", "Single videos use H.264 MP4 with AAC sound when present. Select a resolution cap or Original for the highest available resolution. MP3 saves stereo audio. Both single-file formats are re-encoded.");
+            stack.Children.Add(linkHint);
+            section("Video links", "Paste a link and choose Download MP4 or Download MP3. If a short link fails, paste the full video address. For posts with several videos, RipStream takes the first one.");
+            section("Channels & playlists", "Choose Preview for a public list or Sign in & preview for private videos. Check the videos you want, then choose Download. Use the same folder and format to skip saved files.");
+            section("Playlist review", "Choose Review playlist to import tracks or reopen a saved review. Find matches sends titles and artists to MusicBrainz to find YouTube links. To export MP3s, accept a match, attach a file from your computer and choose Review MP3s.");
+            section("Watch now", "Watch now opens YouTube in the player or your default browser. If playback is restricted in the player, choose Open on YouTube.");
+            section("Local files", "Choose From file or drop a file here. Pick MP4 or MP3 and choose Convert. Your original stays in place.");
+            section("Format details", "MP4 uses H.264 video and AAC audio when available. Highest keeps the best available resolution. MP3 saves stereo audio. RipStream re-encodes single files in both formats.");
             section("Keep only a section", "Turn on Trim clip. Enter 1:15 and 2:00 to keep 45 seconds. Leave the end blank to keep the rest. Online videos download in full before trimming.");
-            section("Sign in for one video", "Try Convert first. If a site requires an account, set your options and choose Sign in & convert. Sign in on the site in a separate Firefox window, close that window and confirm. Only that temporary session is used. Signing in doesn’t guarantee access. If needed, save your own copy on the site and choose Local file.");
-            section("Shortcuts", "Ctrl+L selects the link. Ctrl+O opens a local file. Ctrl+Enter converts. Esc cancels a conversion.");
+            section("Sign in", "Check your account in Firefox, Brave or Chrome. After you confirm, the downloader can read cookies for all sites in that profile. To keep your usual profile separate, choose Separate Firefox and close the new window after signing in.");
+            section("Account access", "Approval covers one video or one preview and one download of the videos you select. Start within 15 minutes of previewing. Sites may restrict accounts that use download tools. Protected videos stay unavailable.");
+            section("Shortcuts", "Ctrl+L selects the link. Ctrl+O opens a local file. Ctrl+Enter starts the selected action. Esc cancels it.");
             var done = new Button { Content="Done", IsCancel=true, IsDefault=true, HorizontalAlignment=HorizontalAlignment.Right,
                 Width=100, Style=(Style)View.FindResource(typeof(Button)), Background=Accent, Foreground=Ink };
             done.Click += delegate { help.Close(); };

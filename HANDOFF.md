@@ -32,7 +32,6 @@ opens the releases page in your browser. It never runs the downloaded app.
 | [Browser extensions](Source/Browser/README.md) | If you move the app, use **F1** in the new copy to register browser links there. Load the new unpacked extension folder if the release includes extension changes. |
 | [Android](Source/Android/README.md) | Open the 0.4 APK in Files on a fresh Android 10+ ARM64 device. Its new signature cannot replace the original 0.3 handoff installation. Keep that installation intact if you have one. |
 | [macOS](Source/macOS/README.md) | Open the 0.2.1 DMG and drag RipStream to Applications on macOS 13+ (Apple silicon or Intel). The private beta exports local M4A and MP4 files. It has no Developer ID or notarization, so macOS may block the first launch. |
-| [Jellyfin](Jellyfin/README.md) | Server updates are separate and manual. Keep configuration, library files and state outside Git. |
 
 Windows preferences stay in `%LOCALAPPDATA%\Cutroom`. Keep each download
 folder's hidden `.cutroom-batch-v1.tsv` to retain its completion history.
@@ -49,7 +48,7 @@ See the [manual sources](Source/Manual/README.md) and the original
 
 ### Local development
 
-Launch the local development build at `Source\Windows\bin\RipStream.exe`. Choose **Playlist review…** and import [the ten-song example](Source/Windows/tests/fixtures/ten-songs.tsv) to compare recordings. The [Windows guide](Source/Windows/README.md#playlist-review) covers Spotify and Apple Music exports, Watch now and local Jellyfin staging.
+Launch the local development build at `Source\Windows\bin\RipStream.exe`. Choose **Playlist review…** and import [the ten-song example](Source/Windows/tests/fixtures/ten-songs.tsv) to compare recordings. The [Windows guide](Source/Windows/README.md#playlist-review) covers Spotify and Apple Music imports, Watch now and choosing an export folder for a playlist.
 
 <details>
 <summary>Original portable handoff instructions · applies only to the separate full archive</summary>
@@ -66,9 +65,9 @@ This is a portable snapshot from 14 December 2026. It contains the runnable test
 3. Open the **folder containing this README and AGENTS.md** as a project in Codex. Start a new chat there. Give Codex the prompt below, followed by the first change you want.
 4. Before editing, run `py -3.12 .\Verify.py` from this folder or ask Codex to do it. The verifier checks the listed files against the original snapshot. Changes to them will register as differences after editing. Extra files are ignored. If a file differs before any edits, compare against a fresh extraction.
 
-> Read AGENTS.md and README.md. Verify this RipStream handoff with Verify.py before editing. Read the README for the component we're changing, summarize the current state, and run the relevant local checks. Use the editable sources and keep existing app IDs, download history and browser links compatible. Tell me which tests need a physical device or live server.
+> Read AGENTS.md and README.md. Verify this RipStream handoff with Verify.py before editing. Read the README for the component we're changing, summarize the current state, and run the relevant local checks. Use the editable sources and keep existing app IDs, download history and browser links compatible. Tell me which tests need a physical device or a live link.
 
-The prebuilt Windows app, browser extension, Android APK and offline manual can be used without the developer tools. Python 3.12 or newer works for the verification script, manual and server tests. On machines without the Python launcher, use `python` if it points to the right version.
+The prebuilt Windows app, browser extension, Android APK and offline manual can be used without the developer tools. Python 3.12 or newer works for the verification script and manual generator. On machines without the Python launcher, use `python` if it points to the right version.
 
 ## Find the right files
 
@@ -77,7 +76,6 @@ The prebuilt Windows app, browser extension, Android APK and offline manual can 
 | Windows 1.6.0 | [Windows folder](Apps/Windows/) with tools, licenses and sample clip | [WPF and C#](Source/Windows/README.md) |
 | Android 0.3 beta | [ARM64 APK](Apps/Android/RipStream-Android-0.3.apk) | [Java, build scripts and dependency locks](Source/Android/README.md) |
 | Open in RipStream 1.1.0 | [Setup for Brave, Chrome, Edge or Firefox](Apps/Browser/Setup.txt) | [Manifest V3 folders and tests](Source/Browser/README.md) |
-| Jellyfin companion | [Offline subscription editor](Jellyfin/Subscriptions.html) | [Worker, Compose configuration and tests](Jellyfin/README.md) |
 | User manual | [Searchable HTML](Apps/RipStream%20User%20Manual.html) · [Printable PDF](Apps/RipStream%20User%20Manual.pdf) | [Text, layout, screenshots and generator](Source/Manual/README.md) |
 | Promo kit | [Announcement](Promo/Announcement-1920x1080.png) · [Square post](Promo/Social-1080x1080.png) | [Editable SVGs](Promo/Editable/) · [Captions and descriptions](Promo/Copy.md) |
 | Test evidence | [Results and remaining live checks](Verification/REPORT.md) | Test programs live alongside each project. |
@@ -116,8 +114,6 @@ The APK is already signed. You can install it, inspect the project, run tests an
 
 A signed build without the original key generates a different test key. An APK with a different signature cannot upgrade the existing app. Uninstalling can erase settings and completed-batch history. This test certificate is unsuitable for a store release.
 
-**Jellyfin.** The `Jellyfin` directory is the complete editable service. Keep it together when copying to a Docker host. From its directory run `py -3.12 -B -m unittest discover -s tests -v`. See the [server guide](Jellyfin/README.md) for Docker Compose v2, filesystem permissions, scheduling and the read-only media mount for Jellyfin. The included configuration has no subscriptions and leaves Watch Once cleanup off. Try one public upload in a separate test folder and review a dry run before considering deletion. Only completed files appear in the library. There is no in-player download button.
-
 **Manual and artwork.** Rebuild the HTML with `py -3.12 .\Source\Manual\build.py`. Open the new file in that directory and choose **Print manual** to export a PDF. Editable promo artwork lives under `Promo\Editable` with fonts documented in `Promo\Copy.md`.
 
 ## Give a tester the release
@@ -132,7 +128,7 @@ The resulting kit has the supplied builds, browser folders, sample, setup notes 
 
 ## Preserve compatibility
 
-The former Cutroom name remains in the Windows settings directory, `cutroom://` link protocol, batch journal and Android package ID. Renaming any of them requires a migration. Windows preferences, registry associations, Firefox sessions, saved files, Android history and Jellyfin state stay on their respective machines. The ZIP carries the software and defaults only. Before moving a live server, back up its configuration and state separately.
+The former Cutroom name remains in the Windows settings directory, `cutroom://` link protocol, batch journal and Android package ID. Renaming any of them requires a migration. Windows preferences, registry associations, Firefox sessions, saved files and Android history stay on their respective devices. The ZIP carries the software and defaults only.
 
 For source control, keep this original ZIP as the reference. The root ignore file keeps the supplied large binaries and local secrets out of new commits. A source-only checkout needs the matching `Apps` folder restored from the handoff for the tools and offline sample. Component license notices are included with the Windows tools and under `Source\Android\pack\notices`.
 

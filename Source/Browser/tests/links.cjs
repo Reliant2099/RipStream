@@ -10,7 +10,7 @@ for (const folder of ["Firefox","Brave"]){
  assert.equal(manifest.manifest_version,3);
  assert.equal(manifest.name,"Open in RipStream");
  assert.equal(manifest.action.default_title,manifest.name);
- assert.equal(manifest.version,"1.1.0");
+ assert.equal(manifest.version,require("../package.json").version);
  assert.match(manifest.description,/RipStream/);
  assert.deepEqual(manifest.permissions,["activeTab"]);
  for(const absent of ["background","host_permissions","content_scripts","optional_permissions","externally_connectable","web_accessible_resources"]){
@@ -51,12 +51,18 @@ for(const prefix of ["youtu.be/","youtube.com/watch?v=","music.youtube.com/watch
 }
 check("youtube.com/watch?v="+clip+"&list=RD"+clip,one);
 check("youtube.com/playlist?list="+pl+"&si=x",undefined,list);
+for (const id of ["WL","LL"]) {
+ const personal=yt+"playlist?list="+id;
+ check("youtube.com/playlist?list="+id+"&si=tracking",undefined,personal);
+ check("m.youtube.com/watch?v="+clip+"&list="+id+"&index=2",one,personal);
+}
 check("youtube.com/@Artist/streams",undefined,yt+"@Artist");
 check("youtube.com/%40caf%C3%A9/shorts",undefined,yt+"@caf%C3%A9");
 check("youtube.com/user/artist/videos",undefined,yt+"user/artist");
 check("studio.youtube.com/channel/"+channel+"/videos/upload?filter=private",undefined,yt+"channel/"+channel);
 check("studio.youtube.com/video/"+clip+"/edit",one);
 check("studio.youtube.com/playlist/"+pl+"/edit",undefined,list);
+check("studio.youtube.com/playlist/"+pl+"/videos?filter=private",undefined,list);
 check("facebook.com/foo/videos/title/12345/?reference=user","https://www.facebook.com/foo/videos/12345/");
 check("m.facebook.com/watch/?v=1234567&fbclid=foo","https://www.facebook.com/watch/?v=1234567");
 check("facebook.com/groups/sample/permalink/12345678","https://www.facebook.com/groups/sample/permalink/12345678/");
@@ -74,6 +80,9 @@ for(const bad of [null,undefined,"","file:///tmp.jpg","javascript:alert(0)", "ht
   "https://evil.org@youtube.com/@x","https://youtube.com:123/@x","https://youtube.com/@a%2fb",
   "https://youtube.com/@a%5cb", "https://youtube.com/@a%00", "https://youtube.com/@bad%","https://www.youtube.com/watch?v=undefined",
   one+"&v="+clip,list+"&list="+pl,yt+"playlist?list=RDMM",yt+"@example/live",yt+"c/../@foo",yt+"@a\n",
+  yt+"playlist?list=WLmore",yt+"playlist?list=LL%0A",yt+"playlist?list=WL&list=LL",yt+"playlist?list=ll",
+  "https://studio.youtube.com.example.org/video/"+clip+"/edit","https://studio.youtube.com/video/short/edit",
+  "https://studio.youtube.com/playlist/RD"+clip+"/edit","https://studio.youtube.com/playlist/"+pl+"/videos/more",
   "https://studio.youtube.com/channel/UCinvalid/videos","https://tiktok.com/@name/collection/foo%2Fbar-12345",
   "https://instagram.com/reel/audio","https://youtube.com/feed/subscriptions","https://x.com/profile",
   "https://www.facebook.com/","chrome://extensions", "https://localhost:1234/?v="+clip, "https://youtube.com/@"+"x".repeat(9000)]) {

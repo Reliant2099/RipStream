@@ -190,15 +190,14 @@ pre{font-size:13px;padding:13px}
 @media print{
 @page{size:auto;margin:14mm 16mm 16mm;@bottom-left{content:"RipStream    /    User manual";color:#53637b;font:9pt "Segoe UI",sans-serif}@bottom-right{content:counter(page) "   /   " counter(pages);color:#53637b;font:9pt "Segoe UI",sans-serif}}
 .printmap{display:block}#indexlist{columns:2;column-gap:30pt}#indexlist a{display:block;padding:2.5pt 0;font-size:9.7pt}#indexlist b{color:var(--mint);display:inline-block;width:22pt}
-#jellyfin{font-size:9pt;line-height:1.32}#jellyfin header{margin-bottom:8pt}#jellyfin header p{font-size:10pt}#jellyfin h2{font-size:12pt;margin:9pt 0 5pt}
-#jellyfin pre{margin:5pt 0;padding:5pt 8pt;font-size:8pt;line-height:1.35}#jellyfin pre code{line-height:1.35}#jellyfin .codehead{margin:6pt 0 0}
-#jellyfin .split{grid-template-columns:1.7fr 1fr}#jellyfin figure.wide{margin:2pt auto 5pt}#jellyfin .muted{font-size:8pt;line-height:1.25}
 :root,html[data-theme=day]{color-scheme:light;--bg:#fff;--bar:#fff;--edge:#c8ced6;--ink:#0e1c26;--body:#1b2834;--muted:#45576a;--mint:#006448;--blue:#19547c;--purple:#51378c;--gold:#7b4514;--surface:#f5f7f8;--code:#f4f6f7;--row:#eff3f6;--select:#e7f5ee;font-size:10pt}
 body{line-height:1.38;background:white}
 .top,aside,.skip,#pager,.cover,dialog,.zoom,.copy,.no-print,.wave,.hero:before,.resource,.primary,.arr{display:none!important}
 .shell,.container,main{display:block;max-width:none;padding:0;margin:0}
 html.js article,html.js article:not(.shown),article{display:block!important;margin:0;max-width:none;break-before:page}
 article:first-of-type{break-before:auto}
+#start h2{margin:9pt 0 5pt}#start .tasks a{padding:4pt 0}#start .setup{padding:8pt}
+#start #indexlist a{padding:1.8pt 0}
 article>header,.hero{border:none;border-bottom:1px solid var(--edge);background:none;padding:0 0 10pt;margin-bottom:12pt;display:block;border-radius:0;color:var(--ink)}
 .hero div,.hero p{width:100%;max-width:none}.hero .eyebrow,.eyebrow{margin:0 0 6pt;color:var(--mint);font-size:8pt}
 h1,.hero h1{font-size:24pt;color:var(--ink)}

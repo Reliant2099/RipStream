@@ -45,7 +45,7 @@ public class OwnerTest {
     Mock provider;
     static class Mock extends ContentProvider {
         File root;
-        boolean forcePipe;
+        boolean forcePipe, unknownSize;
         public boolean onCreate(){return true;}
         public String getType(Uri uri){return "application/octet-stream";}
         public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
@@ -53,7 +53,7 @@ public class OwnerTest {
         public int update(Uri uri,ContentValues v,String selection,String[] args){throw new UnsupportedOperationException();}
         public MatrixCursor query(Uri u,String[] cols,String sql,String[] args,String order) {
             MatrixCursor c=new MatrixCursor(cols); File f=new File(root,u.getLastPathSegment());
-            c.addRow(new Object[]{f.getName(),f.length()});return c;
+            c.addRow(new Object[]{f.getName(),unknownSize?null:f.length()});return c;
         }
         public ParcelFileDescriptor openFile(Uri u,String mode)throws FileNotFoundException{
             if(forcePipe){forcePipe=false;throw new FileNotFoundException("nonseekable");}

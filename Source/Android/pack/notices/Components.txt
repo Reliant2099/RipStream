@@ -2,15 +2,15 @@ RipStream Android preview
 Local test build for 64-bit ARM devices running Android 10 or later
 
 This package includes the following third-party components. Their notices
-and license terms remain in force. The build uses each artifact's official
-download URL and SHA-256 fingerprint listed in dependencies.lock.
+and license terms remain in force. The build uses pinned source and binary
+archives. See dependencies.lock and webp/Rebuild.ps1 for their URLs and hashes.
 
 Android wrapper, Python and media tools
 io.github.junkfood02.youtubedl-android 0.18.1
 Modules library, common and ffmpeg
 https://github.com/yausername/youtubedl-android/tree/0.18.1
 The wrapper is published under GPL-3.0. See GPL-3.0.txt.
-The ARM64 binaries are from the upstream AARs, including Python 3.12,
+The upstream ARM64 AARs include Python 3.12,
 QuickJS 2025-04-26 and FFmpeg 7.1.1 with GPL and version3 enabled.
 Native dependencies include x264 and LAME.
 https://github.com/yausername/youtubedl-android/blob/0.18.1/BUILD_PYTHON.md
@@ -19,6 +19,13 @@ https://github.com/python/cpython/tree/3.12
 https://bellard.org/quickjs/
 https://ffmpeg.org/legal.html
 https://www.videolan.org/developers/x264.html
+
+WebP 1.6.0 and SharpYUV
+RipStream replaced the five WebP shared libraries in the ARM64 FFmpeg
+archive with builds from Google's libwebp 1.6.0 source on 15 December 2026.
+The replacement uses Android NDK r30, API 29 and 16 KB load alignment.
+The WebP source is unchanged. See WebP.txt for source, license and patent
+grant, and pack/webp for the rebuild script and library hashes.
 
 yt-dlp
 The app resource res/raw/ytdlp replaces the wrapper's older bundled

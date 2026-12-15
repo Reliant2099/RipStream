@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Controls;
+using System.Windows.Shell;
 using System.Windows.Threading;
 
 class QueueView {
@@ -54,10 +55,106 @@ class QueueView {
               dialog.GetType().GetField("Panel",members).GetValue(dialog)==panel,"inline batch instance");
         list=Find<ListBox>("Rows");
         Check(list!=null && list.IsVisible && list.Items.Count==0,"no automatic preview");
-        Check(panel.FindName("SignInBatch")==null && panel.FindName("LoginAction")==null &&
-            Find<Button>("Scan").IsEnabled && Find<Button>("Scan").Content.ToString()=="Preview","public preview only");
+        Check(Find<Button>("SignInBatch").IsEnabled && Find<TextBlock>("LoginAction").Text=="Sign in & preview" &&
+            Find<Button>("Scan").IsEnabled && Find<Button>("Scan").Content.ToString()=="Preview","separate public and account previews");
+        Check(!Find<TextBlock>("BatchStatus").IsVisible && Find<RadioButton>("Keep").ToolTip.ToString().Contains("MKV") &&
+            Find<RadioButton>("Compatible").ToolTip.ToString().Contains("H.264"),"empty queue keeps format details in tooltips");
         Find<TextBox>("BatchSource").Text="https://www.youtube.com/@RipStreamExample";
         Idle();
+    }
+    static void CheckSignIn() {
+        var link=app.GetType("Cutroom.CollectionLink").GetMethod("Parse").Invoke(null,
+            new object[]{"https://www.youtube.com/playlist?list=PL0123456789abcdef"});
+        var type=app.GetType("Cutroom.SignInDialog");
+        var prompt=Activator.CreateInstance(type,new object[]{view,link});
+        foreach (RadioButton option in ((Grid)type.GetField("browsers",members).GetValue(prompt)).Children)
+            if (option.Name=="ChooseSeparate") option.IsChecked=true;
+        var window=(Window)type.GetField("dialog",members).GetValue(prompt);
+        var chrome=WindowChrome.GetWindowChrome(window);
+        var close=Child<Button>((DependencyObject)window.Content);
+        Check(chrome!=null && chrome.CaptionHeight>0 && !chrome.UseAeroCaptionButtons &&
+            window.Background==view.Background && close!=null && close.Style==MainField<Button>("Exit").Style &&
+            WindowChrome.GetIsHitTestVisibleInChrome(close) && System.Windows.Automation.AutomationProperties.GetName(close)=="Close sign-in",
+            "sign-in uses the app's dark, draggable caption with an accessible close button");
+        var session=type.GetField("session",members);
+        var proceed=(Button)type.GetField("proceed",members).GetValue(prompt);
+        var cancel=(Button)type.GetField("cancel",members).GetValue(prompt);
+        // Redirect the built app's session root in this isolated .NET Framework test
+        // process before creating any fixtures. Never press the Firefox action.
+        var root=session.FieldType.GetField("Root",BindingFlags.NonPublic|BindingFlags.Static);
+        var isolated=Path.Combine(work,"test-login","Cutroom","OneTime");
+        root.SetValue(null,isolated);
+        Check((string)root.GetValue(null)==isolated,"test-only sign-in directory");
+        var browsers=(Grid)type.GetField("browsers",members).GetValue(prompt);
+        var consent=(TextBlock)type.GetField("consent",members).GetValue(prompt);
+        var timer=(DispatcherTimer)type.GetField("poll",members).GetValue(prompt);
+        Check(session.GetValue(prompt)==null && browsers.Children.Count==4 && proceed.Content.ToString().StartsWith("Open "),
+            "opening the playlist prompt waits for a browser choice");
+        var profileType=app.GetType("Cutroom.BrowserProfile");
+        var profileList=typeof(System.Collections.Generic.List<>).MakeGenericType(profileType);
+        var choice=type.GetField("choice",members);
+        foreach (RadioButton button in browsers.Children) {
+            button.IsChecked=true;
+            string browser=button.Content.ToString();
+            if (browser=="Separate Firefox") {
+                Check(session.GetValue(prompt)==null && choice.GetValue(prompt)==null &&
+                    (string)proceed.Content=="Open Firefox" && consent.Text.Contains("temporary profile"),
+                    "separate Firefox has its own one-time confirmation");
+                continue;
+            }
+            Check((string)proceed.Content=="Open "+browser && consent.Text.Contains("all sites") &&
+                consent.Text.Contains(browser) && choice.GetValue(prompt)==null && session.GetValue(prompt)==null,
+                browser+" selected without opening a tab or retaining the previous profile");
+            var items=(System.Collections.IList)Activator.CreateInstance(profileList);
+            foreach (string name in new[]{"Sample","Second"}) {
+                var profile=Activator.CreateInstance(profileType,members,null,
+                    new object[]{button.Tag,Path.Combine(work,name)},null);
+                items.Add(profile);
+            }
+            Check(!(bool)Call(prompt,"OfferProfiles",items) && !proceed.IsEnabled,
+                browser+" waits for a profile choice");
+            var profiles=(StackPanel)type.GetField("profiles",members).GetValue(prompt);
+            ((RadioButton)profiles.Children[1]).IsChecked=true;
+            Check(proceed.IsEnabled && choice.GetValue(prompt)==items[1] && session.GetValue(prompt)==null,
+                browser+" uses only the selected profile");
+            Call(prompt,"ConfirmTab");
+            Check(!timer.IsEnabled && (string)proceed.Content=="Preview with account" &&
+                !(bool)type.GetField("accepted",members).GetValue(prompt) && profiles.Children.Count==0,
+                browser+" waits for confirmation without polling for browser exit");
+        }
+        using (var missing=(IDisposable)Activator.CreateInstance(session.FieldType,new object[]{link})) {
+            session.SetValue(prompt,missing);
+            proceed.IsEnabled=false;
+            Call(prompt,"CheckWindow");
+            Check(session.GetValue(prompt)==null && proceed.IsEnabled && (string)proceed.Content=="Retry sign-in",
+                "Firefox closing without a session offers a fresh sign-in");
+        }
+        using (var ready=(IDisposable)Activator.CreateInstance(session.FieldType,new object[]{link})) {
+            var profile=(string)session.FieldType.GetField("profile",members).GetValue(ready);
+            File.WriteAllText(Path.Combine(profile,"cookies.sqlite"),"synthetic marker");
+            session.SetValue(prompt,ready);
+            using (File.Create(Path.Combine(profile,"parent.lock"))) {
+                timer.Start();
+                Call(prompt,"Advance");
+                Check(timer.IsEnabled && (string)proceed.Content=="Check again" &&
+                      !(bool)type.GetField("accepted",members).GetValue(prompt),
+                      "manual check explains a locked profile and keeps polling");
+            }
+            Call(prompt,"Advance");
+            Check(!timer.IsEnabled,"manual recheck notices Firefox released the temporary profile");
+            Check(proceed.IsEnabled && (string)proceed.Content=="Preview with account" &&
+                !(bool)type.GetField("accepted",members).GetValue(prompt),
+                "a saved session still needs explicit confirmation to preview the playlist");
+            Guard.Offscreen(window);
+            try {
+                window.Loaded+=delegate { cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); };
+                Check(Call(prompt,"Ask")==null && session.GetValue(prompt)==null && !Directory.Exists(profile),
+                    "cancel declines access and clears the temporary session");
+            } finally { Guard.Offscreen(view); }
+        }
+        Idle();
+        Check(Guard.OneWindow && list.Items.Count==0 && dialog.GetType().GetField("active",members).GetValue(dialog)==null &&
+              !Find<Button>("StartBatch").IsEnabled,"cancel leaves the queue idle");
     }
     static void Back() {
         Guard.Click(panel,"CloseBatch");
@@ -125,13 +222,14 @@ class QueueView {
         Find<ProgressBar>("BatchBar").Value=30;
         Idle();
         Check(!Find<CheckBox>("PickAll").IsEnabled,"select-all locked");
+        Check(!Find<Button>("SignInBatch").IsEnabled,"sign-in unavailable during download");
         Check(!Child<CheckBox>(Row(1)).IsEnabled && Child<CheckBox>(Row(1)).IsChecked==true,"working checkbox locked without changing selection");
         Check(!Child<CheckBox>(Row(2)).IsEnabled && Child<CheckBox>(Row(2)).IsChecked==false,"skipped item stays locked");
     }
     static void Finish() {
         for (int i=0;i<list.Items.Count;i++) if(i!=2)
             Call(list.Items[i],"Set",i==3?"Failed":"Saved",i==3?"Sample failure":"Sample status");
-        Find<TextBlock>("BatchStatus").Text="Finished. Hover over Failed for the reason.";
+        Find<TextBlock>("BatchStatus").Text="2 saved · 1 failed. Hover over Failed for details.";
         Call(dialog,"End");
         Idle();
     }
@@ -146,7 +244,7 @@ class QueueView {
             view=(Window)desk.GetType().GetField("View",members).GetValue(desk);
             Guard.Offscreen(view);
             Check(view.Title=="RipStream","main window title");
-            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.1.0","release assembly identity");
+            Check(app.GetName().Name=="RipStream" && app.GetName().Version.ToString()=="1.6.3.0","release assembly identity");
             Check(MainField<TextBlock>("Destination").Text.EndsWith(@"\RipStream"),"fresh default destination");
             Check(MainField<Button>("Help").ToolTip.ToString().Contains("RipStream"),"help branding");
             view.Show();
@@ -160,7 +258,10 @@ class QueueView {
             MainField<TextBox>("EndTime").Text="1:24";
             Idle();
             OpenBatch();
+            CheckSignIn();
             Load(4);
+            Check(Find<TextBlock>("BatchStatus").IsVisible && Find<TextBlock>("BatchStatus").Text.Contains("Sign in & preview"),
+                "private entries surface the account preview action");
             Check(Child<CheckBox>(Row(1)).IsEnabled && !Child<CheckBox>(Row(2)).IsEnabled,"valid preview selection");
             Capture("ready");
             list.SelectedIndex=1;
@@ -204,6 +305,9 @@ class QueueView {
             Capture("long-done");
             Find<RadioButton>("BatchAudio").IsChecked=true;
             Find<RadioButton>("Compatible").IsChecked=true;
+            Check(Find<RadioButton>("Compatible").Content.ToString()=="MP3" &&
+                Find<RadioButton>("Compatible").ToolTip.ToString().Contains("320 kbps") &&
+                Find<RadioButton>("Keep").ToolTip.ToString().Contains("Opus"),"audio tooltips follow the selected format");
             Back();
             view.Close();
             context.Shutdown();

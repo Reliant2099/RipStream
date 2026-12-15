@@ -1,0 +1,159 @@
+"""Offline release checks. No private keys, media files, or GitHub account required."""
+import hashlib
+import json
+import re
+from pathlib import Path
+import tempfile
+import unittest
+
+import catalog
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.data = catalog.read(catalog.INDEX / "catalog.json")
+
+    def test_separate_feeds(self):
+        catalog.validate(self.data)
+        for channel, source in (("preview", "versions.json"), ("stable", "stable.json")):
+            catalog.verify_feed(catalog.read(catalog.INDEX / source), self.data[channel])
+        self.assertEqual({"schema": 1}, catalog.version_list({}))
+
+    def test_wrong_feed_number_types(self):
+        records = self.data["preview"]
+        feed = catalog.version_list(records)
+        with self.assertRaises(ValueError):
+            catalog.verify_feed(dict(feed, schema=True), records)
+        feed["android"]["build"] = float(feed["android"]["build"])
+        with self.assertRaises(ValueError):
+            catalog.verify_feed(feed, records)
+
+    def template(self, folder):
+        cards = []
+        for key, row in self.data["preview"].items():
+            if key in ("windows", "android"):
+                cards.append({"id": key, "guide": catalog.source_guide(key)})
+            else:
+                cards.append({"id": key, "filename": row["filename"], "version": "1 · OS · 1 KB",
+                              "steps": ["Install ./" + row["filename"]]})
+        for file in (*catalog.STATIC, "index.html"):
+            (folder / file).touch()
+        (folder / "site.js").write_text("const builds = " + json.dumps(cards) +
+                                       '; const url = build.guide || release + build.tag + "/" + build.filename;')
+
+    def test_public_output_and_partial_rollout(self):
+        records = self.data["preview"]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            self.template(folder)
+            old = records["linux"]["filename"]
+            records["linux"].update(version="1.2.3", tag="linux-1.2.3",
+                                    filename="RipStream-Linux-1.2.3-amd64.deb")
+            catalog.validate(self.data)
+            out = folder / "out"
+            catalog.render(self.data, out, folder)
+            js = (out / "site/site.js").read_text(encoding="utf-8")
+            self.assertNotIn(old, js)
+            self.assertIn("Install ./RipStream-Linux-1.2.3-amd64.deb", js)
+            links = (out / "preview/downloads.md").read_text(encoding="utf-8")
+            sums = (out / "preview/SHA256SUMS.txt").read_text()
+            self.assertEqual(3, len(sums.splitlines()))
+            for key in ("windows", "android"):
+                self.assertIn(catalog.source_guide(key), links)
+                self.assertIn(catalog.source_guide(key), js)
+            for key in ("linux", "macos", "extension"):
+                record = records[key]
+                self.assertIn("/releases/download/" + record["tag"] + "/" + record["filename"], links)
+                self.assertIn(record["sha256"] + "  " + record["filename"], sums)
+            self.assertNotRegex(links + sums + js, r"(?i)RipStream-Testers|\.apk|RipStream-Windows-")
+            catalog.verify_feed(catalog.read(out / "preview/versions.json"), records)
+
+    def test_reject_legacy_site_and_download_on_source_tab(self):
+        for original, replacement in [('build.tag + "/" + ', ''),
+                                      ('"id": "android"', '"id": "android", "filename": "bad.apk"'),
+                                      ('"id": "windows"', '"id": "windows", "download": "bad.zip"'),
+                                      ('const url', '/* RipStream-Testers */ const url')]:
+            with self.subTest(original=original), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                self.template(folder)
+                script = folder / "site.js"
+                script.write_text(script.read_text().replace(original, replacement))
+                with self.assertRaises(ValueError):
+                    catalog.render(self.data, folder / "out", folder)
+
+    def test_verify_only_public_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for key in ("linux", "macos", "extension"):
+                record = self.data["preview"][key]
+                data = key.encode()
+                record.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+                (folder / record["filename"]).write_bytes(data)
+            catalog.validate(self.data)
+            catalog.verify_files(self.data, [folder])
+            file = folder / self.data["preview"]["linux"]["filename"]
+            file.write_bytes(b"other")
+            with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                catalog.verify_files(self.data, [folder])
+
+    def test_partial_promotion(self):
+        self.data["stable"] = {"macos": dict(self.data["preview"]["macos"])}
+        catalog.validate(self.data)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "generated"
+            catalog.render(self.data, out)
+            self.assertEqual({"macos", "schema"}, set(catalog.read(out / "stable/versions.json")))
+            links = (out / "stable/downloads.md").read_text()
+            self.assertIn(self.data["stable"]["macos"]["tag"], links)
+            self.assertNotIn("linux-", links)
+            with self.assertRaises(FileExistsError):
+                catalog.render(self.data, out)
+
+    def test_unsafe_records(self):
+        for field, value in (("tag", "windows-12"), ("version", "2.0"), ("release", "../test"),
+                             ("release", "stable-1"), ("url", "https://example.invalid/"),
+                             ("sha256", "g" * 64), ("bytes", -1), ("filename", "RipStream-Android-0.4-unsigned-arm64.apk"),
+                             ("filename", "RipStream-../test"), ("build", True), ("build", 2**31)):
+            with self.subTest(field=field, value=value):
+                edited = json.loads(json.dumps(self.data))
+                edited["preview"]["android"][field] = value
+                with self.assertRaises(ValueError):
+                    catalog.validate(edited)
+        with self.assertRaises(ValueError):
+            catalog.unique([("example", 1), ("example", 2)])
+
+    def test_tampered_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = {"filename": "sample", "bytes": 3, "sha256": "0" * 64}
+            folder = Path(tmp)
+            (folder / "sample").write_bytes(b"abc")
+            with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+                catalog.verify_files({"preview": {"linux": record}}, [folder])
+
+    def test_destinations_match_public_tabs(self):
+        for platform, path in {
+            "windows": "Windows/ReleaseCheck.cs",
+            "macos": "macOS/Sources/RipStreamCore/MacUpdates.swift",
+            "android": "Android/project/app/src/main/java/app/cutroom/phone/AppUpdates.java",
+        }.items():
+            src = (catalog.ROOT / "Source" / path).read_text(encoding="utf-8")
+            self.assertIn("https://reliant2099.github.io/RipStream-Site/#" + platform, src)
+            self.assertNotIn("github.com/Reliant2099/RipStream/releases", src)
+            self.assertIn("RipStream-Updates/main/versions.json", src)
+
+    def test_windows_identity(self):
+        src = catalog.ROOT / "Source/Windows"
+        assembly = (src / "Cutroom.cs").read_text(encoding="utf-8")
+        version = re.search(r'AssemblyVersion\("([0-9.]+)\.0"\)', assembly).group(1)
+        self.assertIn(f'version="{version}.0"', (src / "app.manifest").read_text())
+        self.assertIn("RipStream " + version, (src / "Components.txt").read_text(encoding="utf-8"))
+
+    def test_only_desktop_mobile_and_browser(self):
+        self.assertEqual(set(self.data["preview"]), {"windows", "linux", "macos", "extension", "android"})
+        self.data["preview"]["service"] = {}
+        with self.assertRaises(ValueError):
+            catalog.validate(self.data)
+
+
+if __name__ == "__main__":
+    unittest.main()

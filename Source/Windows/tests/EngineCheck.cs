@@ -108,7 +108,8 @@ namespace Cutroom
             Require(convert.Title == stem, "Wrong title: " + convert.Title);
             Require(file == exp, "Wrong output filename: " + file + ", expected " + exp);
             Require(Hash(job.Source) == srcHash, "Source modified");
-            Require(phases.Any(p => p.Contains("Converting")) && phases.First().Contains("source") && phases.Last().Contains("finished"), "Missing phases");
+            Require(phases.First()=="Checking file…" && phases.Any(p => p=="Converting to "+job.Format) &&
+                phases.Last()=="Verifying file…", "Missing phases");
             Require(values.All(v => v == -1 || (v >= 0 && v <= 100)) && values.Any(v => v > 0), "Missing or invalid progress: " + String.Join(",", values));
             string info = Tool("ffprobe", "-v", "error", "-show_entries",
                 "stream=codec_type,codec_name,bit_rate,pix_fmt,width,height,sample_rate,channels:format=duration",
@@ -186,7 +187,7 @@ namespace Cutroom
                             }
                         });
                     }
-                    if (when == "verify" && phase.Contains("finished")) cts.Cancel();
+                    if (when == "verify" && phase.Contains("Verifying")) cts.Cancel();
                 }, Tools);
                 var watch = Stopwatch.StartNew();
                 try { conversion.Run(); throw new Exception("Cancellation did not stop export"); }
@@ -237,8 +238,17 @@ namespace Cutroom
             Check("platform-specific link errors and silent video hints", delegate {
                 Require(Conversion.DownloadError("Instagram sent an empty media response", "Instagram",false).Contains("restricted"), "access hint");
                 Require(Conversion.DownloadError("private video", "Facebook",false).Contains("Facebook"), "site label");
-                Require(Conversion.DownloadError("login required", "YouTube",false).Contains("Sign in & convert"), "sign-in hint");
-                Require(Conversion.DownloadError("login required", "YouTube",false, batch:true).Contains("publicly available"), "batch offers public recordings only");
+                Require(Conversion.DownloadError("login required", "YouTube",false).Contains("Choose Sign in"), "sign-in hint");
+                Require(Conversion.DownloadError("login required", "YouTube",false, batch:true).Contains("Sign in & preview"), "batch sign-in hint");
+                Require(Conversion.DownloadError("private video", "YouTube",false,true,true).Contains("this sign-in"), "signed-in batch access denied");
+                Require(Conversion.DownloadError("The provided YouTube account cookies are no longer valid", "YouTube",false,true).Contains("expired"), "expired sign-in");
+                string missing=Conversion.DownloadError("could not find firefox cookies database in sensitive-path", "YouTube",false,true);
+                Require(missing.Contains("Firefox") && !missing.Contains("sensitive-path"), "missing session and no private paths");
+                foreach (var warning in new[]{"Could not copy Chrome cookie database", "failed to decrypt with DPAPI",
+                    "could not find brave cookies database", "database is locked"}) {
+                    var blocked=Conversion.DownloadError(warning+" in sensitive-path","YouTube",false,true);
+                    Require(blocked.Contains("Separate Firefox") && !blocked.Contains("sensitive-path"), "browser session unavailable");
+                }
                 Require(Conversion.DownloadError("login required", "Instagram",false,true).Contains("this sign-in"), "do not prompt again");
                 Require(Conversion.DownloadError("Requested format is not available", "Instagram",true).Contains("audio"), "audio hint");
                 Require(Conversion.DownloadError("no video", "X",false).Contains("No video"), "missing attachment");

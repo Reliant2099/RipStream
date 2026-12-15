@@ -67,12 +67,14 @@ namespace Cutroom
             string host = m.Groups[1].Value.ToLowerInvariant();
             string path = m.Groups[2].Value;
             if (path.EndsWith("/", StringComparison.Ordinal)) path = path.Substring(0, path.Length - 1);
+            string[] pieces = path.Split('/');
             if (host=="studio.youtube.com")
             {
+                if (pieces.Length==3 && pieces[0]=="playlist" && (pieces[2]=="edit" || pieces[2]=="videos"))
+                    return YouTubePlaylist(pieces[1]);
                 var studio=Regex.Match(path,@"\Achannel/(UC[A-Za-z0-9_-]{22})(?:/videos(?:/[a-z_-]{1,24})?)?\z");
                 return studio.Success ? new CollectionLink("YouTube","Channel",YouTubeRoot+"channel/"+studio.Groups[1].Value) : null;
             }
-            string[] pieces = path.Split('/');
             if (pieces.Length > 3) return null;
             try
             {
@@ -102,6 +104,15 @@ namespace Cutroom
             catch (UriFormatException) { return null; }
         }
 
+        static CollectionLink YouTubePlaylist(string id)
+        {
+            // Watch Later and Liked videos are exact IDs. Keep automatic mixes
+            // and other personalized feeds outside the accepted playlist forms.
+            if (id == null || !Matches(id, @"WL|LL|(?:PL|UU|FL|UL|TL|PU|OLAK5uy_|EC|VL|HL|MPREb_)[A-Za-z0-9_-]{6,164}"))
+                return null;
+            return new CollectionLink("YouTube","Playlist",YouTubeRoot + "playlist?list=" + id);
+        }
+
         static CollectionLink YouTube(string host, string[] parts, string query)
         {
             bool shortHost = host == "youtu.be" || host == "www.youtu.be";
@@ -120,12 +131,7 @@ namespace Cutroom
                     if (id != null) return null;
                     id = Uri.UnescapeDataString(field.Substring(5));
                 }
-                // Reject automatic radio mixes and personalized feeds. Playlist
-                // IDs also include legacy, uploads and music-album variants.
-                if (id == null || id.StartsWith("RD",StringComparison.OrdinalIgnoreCase) ||
-                    !Matches(id, @"(?:PL|UU|FL|UL|TL|PU|OLAK5uy_|EC|VL|HL|MPREb_)[A-Za-z0-9_-]{6,164}"))
-                    return null;
-                return new CollectionLink("YouTube","Playlist",YouTubeRoot + "playlist?list=" + id);
+                return YouTubePlaylist(id);
             }
             if (!regular) return null;
 

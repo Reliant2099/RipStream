@@ -24,7 +24,7 @@ static class UpdateView
         Func<Task<string>> feed = delegate {
             if (++count == 1) throw new IOException();
             if (count == 2) return Task.FromResult("{\"schema\":1}");
-            return Task.FromResult("{\"schema\":1,\"windows\":{\"build\":4,\"version\":\"1.6.2\",\"tag\":\"windows-1.6.2\"}}");
+            return Task.FromResult("{\"schema\":1,\"windows\":{\"build\":6,\"version\":\"1.6.4\",\"tag\":\"windows-1.6.4\"}}");
         };
         Activator.CreateInstance(assembly.GetType("Cutroom.UpdateBar"), BindingFlags.NonPublic|BindingFlags.Instance,
             null,new object[]{view,Path.Combine(root,"updates.json"), feed, new Action<string>(url=>opened=url)},null);
@@ -41,18 +41,18 @@ static class UpdateView
         wait("Retry update check");
         if (opened != null) throw new Exception("Automatic browser launch");
         Guard.Click(view,"Releases");
-        if (opened != "https://github.com/Reliant2099/RipStream/releases") throw new Exception("Recovery page");
+        if (opened != "https://reliant2099.github.io/RipStream-Site/#windows") throw new Exception("Recovery page");
         opened = null;
         Guard.Click(view,"UpdateApp");
         wait("No Windows release");
         Guard.Click(view,"UpdateApp");
-        wait("Update to 1.6.2 ↗");
+        wait("View update 1.6.4 ↗");
         if (opened != null) throw new Exception("Automatic navigation");
         Guard.Click(view,"UpdateApp");
-        if (opened != "https://github.com/Reliant2099/RipStream/releases/tag/windows-1.6.2" || count!=3)
+        if (opened != "https://reliant2099.github.io/RipStream-Site/#windows" || count!=3)
             throw new Exception("Update did not open the exact release");
         view.Close();
         app.Shutdown();
-        Console.WriteLine("PASS launch, retry, empty feed, update button and private release routing");
+        Console.WriteLine("PASS launch, retry, empty feed, update button and Windows download page routing");
     }
 }

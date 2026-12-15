@@ -19,13 +19,16 @@ internal static class Inspect
             Directory.CreateDirectory(dir);
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             var desk = new Desk(null,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tools"));
+            desk.Find<TextBlock>("Destination").Text=@"C:\Media\RipStream";
             var root = desk.Find<Grid>("Shell");
             int w = (int)desk.View.Width, h = (int)desk.View.Height;
             Render(root,w,h,"main");
             var brand = desk.Find<Viewbox>("Brand");
             MakeIcon((FrameworkElement)brand.Child);
             desk.Find<RadioButton>("FileMode").IsChecked=true;
+            desk.Find<TextBox>("Source").Text=@"C:\Media\Walking the Tide Pools.mp4";
             desk.Find<RadioButton>("Audio").IsChecked=true;
+            desk.Find<RadioButton>("Q3").IsChecked=true;
             desk.Find<CheckBox>("Trim").IsChecked=true;
             desk.Find<TextBox>("StartTime").Text="1:15";
             desk.Find<TextBox>("EndTime").Text="2:00";
@@ -44,14 +47,14 @@ internal static class Inspect
         root.Arrange(new Rect(0,0,w,h));
         root.UpdateLayout();
         root.Dispatcher.Invoke(DispatcherPriority.ContextIdle, new Action(delegate{}));
-        File.WriteAllBytes(Path.Combine(dir,name+".png"),Png(root,w,h));
+        File.WriteAllBytes(Path.Combine(dir,name+".png"),Png(root,w,h,2));
         var scroller=(ScrollViewer)root.FindName("Scroll");
         Console.WriteLine(name + " " + w+"x"+h + " scroll=" + scroller.ScrollableHeight + " width=" + root.ActualWidth);
     }
 
-    static byte[] Png(Visual target, int width, int height)
+    static byte[] Png(Visual target, int width, int height, int scale=1)
     {
-        var pixels=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+        var pixels=new RenderTargetBitmap(width*scale,height*scale,96*scale,96*scale,PixelFormats.Pbgra32);
         pixels.Render(target);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(pixels));

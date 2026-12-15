@@ -1,5 +1,7 @@
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const here=__dirname, target=path.resolve(process.argv[2]||path.join(here,'RipStream User Manual.html'));
+const output=path.resolve(process.argv[3]||here);
+fs.mkdirSync(output,{recursive:true});
 const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.RIPSTREAM_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',headless:true,args:['--no-first-run','--disable-background-networking','--disable-sync']});
@@ -12,10 +14,19 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.goto(pathToFileURL(target).href);
  assert.equal(await p.title(),'RipStream user manual');assert.equal(p.url(),pathToFileURL(target).href);assert.equal(await p.locator('article:visible h1').textContent(),'RipStream user manual');
- assert.equal(await p.locator('main article').count(),14);
- assert.equal(await p.locator('nav a[href="#review"]').count(),1);
- if(width===1440||width===390)await p.screenshot({path:path.join(here,'home'+width+'.png')});
+ const chapters=['start','setup','first','formats','convert','batch','review','signin','browser','android','uploads','linux','controls','help'];
+ assert.deepEqual(await p.locator('main > article').evaluateAll(els=>els.map(e=>e.id)),chapters);
+ assert.equal(await p.locator('body > dialog#viewer').count(),1);
+ assert.match(await p.locator('#start').innerText(),/Windows and Android are available as source only/);
+ assert.match(await p.locator('#setup').textContent(),/locally built installer/);
+ assert.match(await p.locator('#android').textContent(),/locally built, signed APK/);
+ assert.doesNotMatch(await p.locator('main').textContent(),/invited GitHub account/i);
+ assert.match(await p.locator('#setup').textContent(),/RipStream-Setup-1\.6\.3-x64\.exe/);
+ assert.match(await p.locator('#convert').textContent(),/Choose folder….*Save to/);
+ assert.match(await p.locator('#review').textContent(),/Review MP3s.*Choose folder…/);
+ if(width===1440||width===390)await p.screenshot({path:path.join(output,'home'+width+'.png')});
  const items=await p.locator('nav a').evaluateAll(els=>els.map(e=>e.hash));
+ assert.deepEqual(items,chapters.map(id=>'#'+id));
  const go=async hash=>{
    if(width<=925)await p.locator('#menu').click();
    await p.locator('nav a[href="'+hash+'"]').click();await p.locator(hash+'.shown').waitFor();
@@ -23,7 +34,11 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  await p.locator('#start .primary').click();await p.locator('#first.shown').waitFor();
  if(width===1440){
  const [file]=await Promise.all([p.waitForEvent('download'),p.locator('a[download]').click()]);assert.equal(digest(await file.path()),digest(path.join(here,'sample.mp4')));}
- await p.locator('#first .shot').click();assert(await p.locator('#viewer').isVisible());await p.keyboard.press('Escape');assert.equal(await p.locator('#viewer').isVisible(),false);
+ await p.locator('#first .shot img').evaluate(img=>img.decode());
+ await p.locator('#first .shot').click();
+ await p.locator('#viewer[open]').waitFor({state:'visible'});
+ await p.keyboard.press('Escape');
+ await p.locator('#viewer').waitFor({state:'hidden'});
  await p.locator('#query').fill('firefox');await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
  assert(await p.locator('#results').isHidden());
  await p.locator('#query').fill('zzzzz');assert.match(await p.locator('#results').innerText(),/No match/);await p.keyboard.press('Escape');
@@ -35,10 +50,16 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
      const page=document.querySelector('.shown');await Promise.all(Array.from(page.querySelectorAll('img')).map(im=>im.decode()));
      return [document.documentElement.scrollWidth-window.innerWidth,document.querySelectorAll('article.shown').length, page.getBoundingClientRect().width, page.textContent.trim().length,Array.from(page.querySelectorAll('a[href^="#"]')).filter(a=>!document.getElementById(a.hash.substring(1))).length];
    });if(health[0]>1||health[1]!==1||health[2]<220||health[3]<100||health[4])throw Error('layout '+width+' '+item+' '+JSON.stringify(health));
-   if((width===1440&&['#batch','#android','#jellyfin'].includes(item))||(width===390&&item==='#first'))await p.screenshot({path:path.join(here,item.substring(1)+width+'.png')});
+   if((width===1440&&['#batch','#android','#setup'].includes(item))||(width===390&&item==='#first'))await p.screenshot({path:path.join(output,item.substring(1)+width+'.png')});
  }
  assert.deepEqual(errors,[]);
- if(width===1440){await go("#start");await p.pdf({path:path.join(here,'proof.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true,tagged:true});}
+ if(width===1440){
+   await go("#start");
+   const pdf=await p.pdf({path:path.join(output,'proof.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true,tagged:true});
+   // Chrome writes a page dictionary for each printed sheet. Catch chapter spillover.
+   const pages=pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[];
+   assert.equal(pages.length,items.length,'Expected one A4 page per manual chapter');
+ }
  console.log('PASS',width,height,'all 14 chapters, search, menu, images, zoom, theme, no external requests or console errors');await ctx.close();
  }
  } finally {await browser.close()}

@@ -27,6 +27,15 @@
 }
 #ripstream button:hover { background: #444f60; }
 #ripstream button:disabled { opacity: 0.65; }
+#ripstream .source:checked { color: #79f2c2; background: #1b302c; border-color: #79f2c2; }
+#ripstream entry {
+    background: #1e222a;
+    color: #f5f7fa;
+    border: 1px solid #3b4250;
+    border-radius: 9px;
+    padding: 6px 14px;
+}
+#ripstream entry:focus { border-color: #79f2c2; }
 #ripstream .format {
     background: #1e222a;
     border: 1px solid #3b424e;

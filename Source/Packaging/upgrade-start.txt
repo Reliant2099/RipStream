@@ -1,0 +1,29 @@
+RipStream @VERSION@ for Windows x64 | Offline upgrade for existing users
+
+This unsigned test build needs Windows 10 or 11 x64, .NET Framework 4.8
+and an existing RipStream installation with the original four media tools.
+It includes no media tools, extensions or embedded player. Watch now opens
+your default browser. Read Privacy.md before using online features.
+
+1. Verify the ZIP against a trusted SHA-256. Close RipStream and keep your
+   previous folder for rollback. Extract the ZIP into a new empty folder.
+   Use local drives outside synced or redirected folders for both copies.
+2. Open PowerShell in the new RipStream folder beside RipStream.exe.
+   Replace the example path with the old folder containing RipStream.exe.
+
+   .\Copy-Tools.ps1 -PreviousFolder 'C:\Old release\RipStream'
+
+   Allow about 350 MB for the local copy. The helper verifies all four
+   tools and their notices before copying. The component guide retains the
+   old tool bundle's version. No settings, cookies or media are copied.
+   The helper runs no downloaded programs and needs no network access.
+   If Windows blocks the script, a checksum differs or tools already exists,
+   stop and keep using the old installation. Do not bypass local policy.
+3. After the helper reports success, open the new RipStream.exe. Choose
+   Local file, select Samples\Sample clip.mp4 and save an MP3 in an empty
+   folder. Play the five-second tone. For browser links, press F1 and
+   confirm the switch after checking both paths.
+
+To roll back, disable browser links with F1 in this copy, close it and
+enable them again in the previous one. Keep %LOCALAPPDATA%\Cutroom and
+each output folder's .cutroom-batch-v1.tsv. Use only authorized media.

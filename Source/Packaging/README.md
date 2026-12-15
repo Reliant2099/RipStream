@@ -1,21 +1,63 @@
 # Packaging RipStream
 
+## Offline checks and local candidates
+
+Run from the checkout root. The first command requires Python 3.12 and Node 24. It runs the release metadata checks, extension handoff tests and a disposable manual build. The remaining options are independent. None of these commands uploads files, changes access, starts a hosted job or requests a signing key.
+
+```powershell
+py -3.12 -B Source/Packaging/verify_local.py
+py -3.12 -B Source/Packaging/verify_local.py --linux-engine
+py -3.12 -B Source/Packaging/verify_local.py --windows --player --browser-qa --upgrade
+py -3.12 -B Source/Packaging/verify_local.py --android --require-16k
+```
+
+- **Windows** needs the [local tools and WPF prerequisites](../Windows/README.md) and an interactive desktop. The wrapper verifies all four tool hashes, compiles fresh binaries, runs synthetic tests and reopens the resulting ZIP. It verifies each member, then runs the UI tests against the extracted EXE. Output goes under a new `dist/local/` folder. Only a successful run writes `SHA256SUMS.txt`. The Windows ZIP omits GitHub CLI and playlist developer tools. The adjacent extension ZIP includes setup instructions. The two submission archives are unsigned drafts.
+- **Optional extras** — `--player` uses a previously cached, checksum-verified WebView2 SDK. Without it, Watch now opens a browser. `--browser-qa` requires Playwright, Chrome and the [browser test variables](../Browser/README.md). Set `RIPSTREAM_TEST_BRAVE` for the real Brave test. The browser checks add a printable PDF to the Windows ZIP. The HTML manual is always included.
+- **Windows upgrade** — `--upgrade` adds a separate ZIP in `upgrade/` for a user who already has the verified tools. It omits media tools and the embedded player. Read [the upgrade instructions](upgrade-start.txt) before trying it. The included helper copies only known files into an empty tools location on a local, unsynced drive. Stop if local script policy blocks it. The automated check verifies the script against the local template before exercising it on disposable folders with a process-only policy override. Require the final success message from the check before using the kit.
+- **Android** needs a short path, JDK 17 in JAVA_HOME and the [verified dependency caches](../Android/README.md). This check creates an unsigned build and tests the 16 KB alignment of all native binaries. Run the [one-time WebP rebuild](../Android/pack/webp/README.md) before verification. The 0.5 build includes five rebuilt libraries. Keep signing separate from this verification run.
+- **Linux** needs FFmpeg and ffprobe. Windows uses the verified tools in Apps. GTK needs the native Linux environment. See the [DEB guide](../Linux/README.md).
+
+If you have a previously verified Windows ZIP and its independently recorded SHA-256, use the output directory printed by the successful build in place of `CANDIDATE`. Replace PREVIOUS_ZIP and TRUSTED_SHA256 with that file path and digest. The test checks the old ZIP against the supplied checksum and reruns the UI suite with its tools in a temporary copy of the upgrade.
+
+```powershell
+py -3.12 -B Source/Packaging/test_upgrade_kit.py CANDIDATE --previous-zip PREVIOUS_ZIP --previous-sha256 TRUSTED_SHA256
+```
+
+The [release catalog](../../updates/README.md) lists public downloads and the current feed versions. Keep local outputs out of that catalog. Check redistribution permissions, tool licenses, notices and the [privacy guide](../../PRIVACY.md) before sharing a build. Hosted jobs can consume billed minutes. Local checks are the default.
+
+## Windows setup wizard
+
+Use a complete, successful Windows candidate from the command above with both the player and the printable manual. Use the verified x64 [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1) compiler. The upstream installer has SHA-256 `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`. Check its digital signature from Pyrsys B.V. The [portable installation option](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm) can keep these build tools outside the checkout. The builder pins the compiler separately.
+
+Replace CANDIDATE with the completed build folder and supply the path to ISCC.exe. Use a fresh screenshot folder.
+
+```powershell
+py -3.12 -B Source/Packaging/setup.py CANDIDATE --compiler C:\Tools\Inno\ISCC.exe
+.\Source\Packaging\test_setup_ui.ps1 -InstallerPath CANDIDATE\setup\RipStream-Setup-1.6.3-x64.exe -OutputPath CANDIDATE\wizard
+```
+
+The first step verifies the ZIP, extracts the allowed files, draws the side panel, runs isolated install, repair and uninstall checks and emits a separate setup EXE and checksum. In trial builds, shortcuts stay under the test folder, Add/Remove Programs registration is off and protocol cleanup is excluded. The final wizard test uses a private desktop and cancels at the review stage. Try the real Windows Settings entry and protocol cleanup in a disposable account before wider distribution.
+
+### After installing the real setup EXE
+
+On Windows, from the checkout root, pass the **verified build folder** that supplied the installer. The account must own the installation. This check reads the Start menu links and uninstall entry, compares installed bytes, then runs the installed WPF window offscreen with a temporary settings file and the included sample. It uses FFprobe and FFmpeg to inspect and decode both outputs. It never installs, uninstalls or switches a browser registration.
+
+```powershell
+.\Source\Packaging\test_installed.ps1 -Candidate CANDIDATE
+```
+
+Expect a five-second stereo MP3 and a three-second H.264/AAC MP4 trimmed from 0:01 to 0:04. The test prints a temporary directory containing only its own test files.
+
 ## Build packages
 
-- [Windows](../Windows/README.md), [Mac](../macOS/README.md) and [Android](../Android/README.md) have separate build and signing instructions. Keep all signing material outside the repository and release archives. Use a fresh install for the ARM64 0.4 Android beta.
+- [Windows](../Windows/README.md), [Mac](../macOS/README.md) and [Android](../Android/README.md) have separate build and signing instructions. Keep all signing material outside the repository and release archives. Version 0.5 uses the same private signing certificate as 0.4.
 - The browser archive is a separate Windows companion. Run `node Source/Browser/tests/links.cjs` and `py -3.12 Source/Browser/package.py` from the checkout root. The script refuses to replace an existing archive. See the [browser guide](../Browser/README.md) for popup checks.
-- Run the [Linux and Docker test builds](https://github.com/Reliant2099/RipStream/actions/workflows/linux.yml) workflow on a reviewed revision. Choose desktop, docker or both. The [desktop build](../Linux/README.md) uses Ubuntu 24.04 amd64. The Docker ZIP uses CPython 3.13 to match the worker image. The workflow tests the extracted Compose project with an empty configuration and never starts polling. Fetch the selected artifacts within three days.
-- Linux and Docker ship compiled Python bytecode. Bytecode can be reverse engineered. Extension scripts, Docker build instructions and the local subscription editor are necessarily visible to recipients. Inspect each archive before sharing it.
+- The manual [Linux verification workflow](https://github.com/Reliant2099/RipStream/actions/workflows/linux.yml) checks build, installation, launch and removal on Ubuntu 24.04 amd64. It does not publish a package. For a local check, use the [desktop build guide](../Linux/README.md).
+- Linux ships compiled Python bytecode. Bytecode can be reverse engineered. Extension scripts are necessarily visible to recipients. Inspect each archive before sharing it.
 
 ## Public releases and private testing
 
-1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Keep the Windows ZIPs and Android APK in draft while redistribution is under review. Never upload signing keys, account data, media exports, server state or credentials. Workflow logs and build artifacts can also be visible to others.
+1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Keep Windows and Android binaries local while redistribution is under review. Never upload signing keys, account data, media exports or credentials. Workflow logs and build artifacts can also be visible to others.
 2. For a public preview, check the version, file list and SHA-256 before publishing. Verify the downloaded file while signed out. Only announce available builds in the [update feed](../../updates/README.md).
 3. Update the [product page](https://github.com/Reliant2099/RipStream-Site) separately. Set the release tag, filename, hash and instructions for each public download. Use a build guide for source-only platforms. Check device links, keyboard navigation, mobile layout and checksum copying.
-4. Keep the separate tester repository private. Check that anonymous requests for private and draft assets fail. For normal collaboration, use forks and pull requests in this project.
-
-## First preview
-
-[Linux and Docker build log](https://github.com/Reliant2099/RipStream/actions/runs/49451037576) · [Product page](https://reliant2099.github.io/RipStream-Site/)
-
-The Ubuntu runner passed 13 tests, installed the DEB, launched the desktop entry's command under Xvfb and converted a sample using the installed engine. The worker passed 30 tests, built on Linux amd64 and validated zero subscriptions. A physical Linux desktop, a live Jellyfin scan, subscription downloads and ARM Docker builds still need trials.
+4. Use [this template](tester-report.md) for bug reports. Review screenshots and logs for personal information before sharing. Keep test packages, private notes and signing credentials out of pull requests.
