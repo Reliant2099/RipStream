@@ -238,6 +238,7 @@ namespace Cutroom
                 Require(Conversion.DownloadError("Instagram sent an empty media response", "Instagram",false).Contains("restricted"), "access hint");
                 Require(Conversion.DownloadError("private video", "Facebook",false).Contains("Facebook"), "site label");
                 Require(Conversion.DownloadError("login required", "YouTube",false).Contains("Sign in & convert"), "sign-in hint");
+                Require(Conversion.DownloadError("login required", "YouTube",false, batch:true).Contains("publicly available"), "batch offers public recordings only");
                 Require(Conversion.DownloadError("login required", "Instagram",false,true).Contains("this sign-in"), "do not prompt again");
                 Require(Conversion.DownloadError("Requested format is not available", "Instagram",true).Contains("audio"), "audio hint");
                 Require(Conversion.DownloadError("no video", "X",false).Contains("No video"), "missing attachment");

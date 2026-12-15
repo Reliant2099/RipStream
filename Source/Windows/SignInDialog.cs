@@ -9,7 +9,6 @@ namespace Cutroom
     internal sealed class SignInDialog
     {
         readonly SocialLink link;
-        readonly CollectionLink collection;
         readonly string site;
         readonly Window dialog;
         readonly Button proceed, cancel;
@@ -33,15 +32,10 @@ namespace Cutroom
             };
         }
 
-        public SignInDialog(Window main, SocialLink target, string output) : this(main,target,output,null) {}
-        public SignInDialog(Window main, CollectionLink group) : this(main,null,null,group) {}
-
-        SignInDialog(Window main, SocialLink target, string output, CollectionLink group)
+        public SignInDialog(Window main, SocialLink target, string output)
         {
             link = target;
-            collection=group;
-            bool batch=group!=null;
-            site=batch ? group.Site : link.Site;
+            site = link.Site;
             format = output;
             var body = new StackPanel { Margin = new Thickness(26,22,26,24) };
             dialog = new Window {
@@ -53,30 +47,22 @@ namespace Cutroom
                 Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
             };
             var accent = (Brush)main.FindResource("Mint");
-            var summary = Copy(batch ? site+"   /   "+group.Kind+"   /   One batch" : site + "   /   " + format + "   /   One video",0);
+            var summary = Copy(site + "   /   " + format + "   /   One video",0);
             summary.Foreground = accent;
             summary.FontWeight = FontWeights.SemiBold;
             body.Children.Add(summary);
-            heading = new TextBlock { Text=batch?"Sign in for this "+group.Kind.ToLowerInvariant():"Sign in for this conversion", FontSize=23, FontWeight=FontWeights.SemiBold,
+            heading = new TextBlock { Text="Sign in for this conversion", FontSize=23, FontWeight=FontWeights.SemiBold,
                 Margin=new Thickness(0,5,0,0), TextWrapping=TextWrapping.Wrap };
             body.Children.Add(heading);
             note = Copy("A separate Firefox window will open " + new Uri(LoginSession.LoginUrl(site)).Host
-                + (batch?". Sign in with the account that can view these recordings, select the correct channel and close that window.":
-                ". Sign in there, complete any verification and close that window."),12);
+                + ". Sign in there, complete any verification and close that window.",12);
             body.Children.Add(note);
-            if (batch) {
-                var where=Copy(group.Url,8);
-                where.TextTrimming=TextTrimming.CharacterEllipsis;
-                where.MaxHeight=42; where.ToolTip=group.Url;
-                body.Children.Add(where);
-            }
             var box = new StackPanel();
             var label = Copy("One-time access",0);
             label.Foreground = accent;
             label.FontWeight = FontWeights.SemiBold;
             box.Children.Add(label);
-            box.Children.Add(Copy(batch?
-                "If you confirm, RipStream uses the sign-in cookies from this temporary window to preview this collection and download the titles you select. The profile is removed after one run, a link change, closing the window or 15 minutes waiting for a selection.":
+            box.Children.Add(Copy(
                 "If you confirm, RipStream’s downloader uses the sign-in cookies from this temporary window for one video. RipStream then deletes the temporary profile. Your regular Firefox profile stays separate.",5));
             body.Children.Add(new Border { Child=box, Background=BrushOf("#1E272C"), Padding=new Thickness(15,12,15,14), CornerRadius=new CornerRadius(10), Margin=new Thickness(0,16,0,0) });
             hint = Copy("Use this only for authorized downloads. Sites can restrict accounts for automated downloads. Protected media stays unavailable.",14);
@@ -103,12 +89,11 @@ namespace Cutroom
             if (session == null || session.IsOpen) return;
             poll.Stop();
             heading.Text = "Use this sign-in once?";
-            note.Text = collection!=null ? "Preview the recordings available to this account. Review the list before starting the download." :
-                "If you finished signing in to " + site + ", continue to convert the selected video to " + format
+            note.Text = "If you finished signing in to " + site + ", continue to convert the selected video to " + format
                 + ". If you didn’t finish, choose Cancel and start again.";
-            hint.Text = "Closing Firefox does not verify your account. The site will check access when you "+(collection==null?"convert.":"preview and download.");
+            hint.Text = "Closing Firefox does not verify your account. The site will check access when you convert.";
             hint.Foreground = BrushOf("#BFC9D6");
-            proceed.Content = collection!=null ? "Preview with account" : "Convert to " + format;
+            proceed.Content = "Convert to " + format;
             proceed.IsEnabled = true;
             dialog.Activate();
         }
@@ -124,7 +109,7 @@ namespace Cutroom
                         ShowError("Firefox is required for sign-in. Public links and local files still work without it.");
                         return;
                     }
-                    session = collection==null?new LoginSession(link):new LoginSession(collection);
+                    session = new LoginSession(link);
                     session.Launch();
                     heading.Text = "Finish in Firefox";
                     note.Text = "Use only this sign-in window for " + site + ". Enter any password or verification code on the site itself. Close that window when you’re done.";

@@ -12,8 +12,10 @@ namespace Cutroom
 {
     internal sealed class Request
     {
-        public bool Online, Mp3;
-        public string Source, Folder;
+        public bool Online, Mp3, ReviewedLocal;
+        public bool JellyfinLocal { get; set; }
+        public string Source, Folder, TrackTitle, Artist;
+        public int TrackNumber;
         public LoginSession Login = null;
         public int Quality;
         public double Start = 0;
@@ -52,6 +54,7 @@ namespace Cutroom
         readonly string tools;
         string stage;
         string audioCodec;
+        string localFormat;
         bool sourceAudio;
         public string Title { get; private set; }
 
@@ -78,15 +81,29 @@ namespace Cutroom
         public string Run(BatchStore library, string key, bool copyStreams, string entryTitle)
         {
             stop.ThrowIfCancellationRequested();
+            if (library != null && job.Login != null)
+                throw new InvalidOperationException("Sign-in is available for individual videos only.");
             if (library != null && (job.Start != 0 || job.End.HasValue))
                 throw new InvalidOperationException("Batch downloads use full recordings.");
             if (job.Start < 0 || (job.End.HasValue && job.End.Value <= job.Start))
                 throw new InvalidOperationException("End time must come after the start time.");
+            if (job.ReviewedLocal && (job.Online || library==null || !job.Mp3 || copyStreams || job.Login!=null))
+                throw new InvalidOperationException("Review exports require a local file and MP3 encoding.");
+            if (job.JellyfinLocal) {
+                if (job.Online || job.Login != null || library != null)
+                    throw new InvalidOperationException("Choose a local recording for Jellyfin.");
+                ReviewExport.CheckFolder(job.Folder);
+            }
             SocialLink link = job.Online ? SocialLink.Parse(job.Source) : null;
             if (job.Online && link == null) throw new InvalidOperationException(SocialLink.Invalid);
             string input = job.Source;
             if (String.IsNullOrEmpty(input))
                 throw new InvalidOperationException("Choose a file from this computer first.");
+            if (job.ReviewedLocal || job.JellyfinLocal)
+            {
+                input=ReviewExport.CheckFile(input);
+                localFormat=ReviewExport.Demuxer(input);
+            }
             if (!job.Online && !File.Exists(input))
                 throw new InvalidOperationException("That file is no longer available. Choose another file.");
             Tool("ffmpeg.exe");
@@ -103,12 +120,12 @@ namespace Cutroom
                 if (job.Online)
                 {
                     try { input = Download(link,library != null); }
-                    finally { if (library==null && job.Login != null) job.Login.Dispose(); }
+                    finally { if (job.Login != null) job.Login.Dispose(); }
                 }
                 else
                 {
                     input = Path.GetFullPath(input);
-                    Title = Path.GetFileNameWithoutExtension(input);
+                    Title = job.ReviewedLocal && !String.IsNullOrWhiteSpace(entryTitle) ? entryTitle : Path.GetFileNameWithoutExtension(input);
                 }
                 stop.ThrowIfCancellationRequested();
                 update("Checking the source file…", -1);
@@ -173,7 +190,6 @@ namespace Cutroom
                 "-o", "source.%(ext)s"
             };
             if (job.Login == null) list.Add("--no-cookies-from-browser");
-            else if (batch) job.Login.UseForBatchItem(link,list);
             else job.Login.UseFor(original,link,list);
             if (site == "Vimeo") list.Add("--check-formats");
             if (batch)
@@ -219,9 +235,7 @@ namespace Cutroom
                     throw new IOException("The drive is full. Choose another folder or free some space.");
                 if (batch && Regex.IsMatch(error,"HTTP Error 429|too many requests|rate.limit|content isn.t available, try again later",RegexOptions.IgnoreCase))
                     throw new IOException(site + " asked RipStream to slow down. Try the remaining files later.");
-                if(batch && job.Login!=null && Regex.IsMatch(error,@"cookies.*(?:expired|no longer valid)|unable to (?:load|extract).*cookies",RegexOptions.IgnoreCase))
-                    throw new IOException("The sign-in expired. Sign in and preview the collection again to resume.");
-                throw new InvalidOperationException(DownloadError(error, site, job.Mp3, job.Login != null));
+                throw new InvalidOperationException(DownloadError(error, site, job.Mp3, job.Login != null, batch));
             }
             if (String.IsNullOrWhiteSpace(saved))
                 throw new InvalidOperationException("No recorded video found on " + site + ". Choose a video post or a finished recording.");
@@ -233,7 +247,7 @@ namespace Cutroom
             return saved;
         }
 
-        internal static string DownloadError(string raw, string site, bool mp3, bool usedLogin = false)
+        internal static string DownloadError(string raw, string site, bool mp3, bool usedLogin = false, bool batch = false)
         {
             string error = raw.ToLowerInvariant();
             if (error.Contains("no space left") || error.Contains("disk full")) return "There isn’t enough disk space. Try a different folder.";
@@ -245,7 +259,8 @@ namespace Cutroom
                 error.Contains("confirm your age") || error.Contains("login") || error.Contains("log in") ||
                 error.Contains("logged-in") || error.Contains("cookies") || error.Contains("empty media response") ||
                 error.Contains("not granting access") || error.Contains("password") || error.Contains("blocked from accessing"))
-                return usedLogin ? site + " couldn’t grant access with this sign-in. Use a local copy of your own video."
+                return batch ? site + " restricted access. Choose a publicly available recording."
+                    : usedLogin ? site + " couldn’t grant access with this sign-in. Use a local copy of your own video."
                     : site + " restricted access. Try Sign in & convert if you have permission, or choose Local file.";
             if (error.Contains("requested format is not available") || error.Contains("no audio"))
                 return mp3 ? "No accessible audio track on " + site + ". Choose MP4 for a silent clip or use another video."
@@ -266,9 +281,10 @@ namespace Cutroom
         {
             double duration = -1;
             bool audio = false, video = false;
-            var args = new [] { "-v", "error", "-protocol_whitelist", "file", "-show_entries",
+            var args = new List<string> { "-v", "error", "-protocol_whitelist", "file", "-show_entries",
                 "stream=codec_type,codec_name:format=duration", "-of", "compact=p=0:nk=0", "-i", file };
-            int code = Runner.Run(Tool("ffprobe.exe"), args, stage, stop, line =>
+            if (!result && localFormat!=null) args.InsertRange(args.IndexOf("-i"),new[]{"-f",localFormat});
+            int code = Runner.Run(Tool("ffprobe.exe"), args.ToArray(), stage, stop, line =>
             {
                 if (line.Contains("codec_type=audio") && (!result || original || line.Contains(job.Mp3 ? "codec_name=mp3" : "codec_name=aac")))
                 {
@@ -318,6 +334,15 @@ namespace Cutroom
         void Encode(string source, string temp, double seconds)
         {
             var args = new List<string>(Encoder.Arguments(source, temp, job.Mp3, job.Quality));
+            if (localFormat!=null) args.InsertRange(args.IndexOf("-i"),new[]{"-f",localFormat});
+            if (job.ReviewedLocal)
+            {
+                int output=args.Count-1;
+                var tags = new List<string> { "-metadata", "title=" + (job.TrackTitle ?? Title) };
+                if (!String.IsNullOrWhiteSpace(job.Artist)) tags.AddRange(new[]{"-metadata","artist="+job.Artist});
+                if (job.TrackNumber>0) tags.AddRange(new[]{"-metadata","track="+job.TrackNumber.ToString(Inv)});
+                args.InsertRange(output,tags);
+            }
             if (job.Start > 0) args.InsertRange(args.IndexOf("-i"), new[] { "-ss", job.Start.ToString("0.###", Inv) });
             if (job.End.HasValue) args.InsertRange(args.IndexOf("-i") + 2,
                 new[] { "-t", (job.End.Value - job.Start).ToString("0.###", Inv) });

@@ -26,7 +26,7 @@
     el("address").hidden = false;
     el("hint").textContent = isVideo
       ? "Choose the format and save folder in RipStream. Sign in there if needed."
-      : "Preview the list and choose recordings in RipStream. Sign in there if needed.";
+      : "Preview public recordings in RipStream and choose which ones to save.";
     el("open").href = uri;
     el("choices").hidden = !(link.video && link.batch);
     el("actions").hidden = false;

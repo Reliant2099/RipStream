@@ -1,0 +1,77 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Playlist reader" Width="660" Height="690" MinWidth="490" MinHeight="420"
+ WindowStartupLocation="CenterScreen" Background="#14171C" Foreground="#F5F7FA"
+ FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="TextBlock">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="Foreground" Value="#BAC6D6"/>
+   <Setter Property="Margin" Value="0,5,0,12"/>
+  </Style>
+  <Style x:Key="Field" TargetType="Control">
+   <Setter Property="Background" Value="#202630"/>
+   <Setter Property="Foreground" Value="#F5F7FA"/>
+   <Setter Property="BorderBrush" Value="#526172"/>
+   <Setter Property="Padding" Value="9,7"/>
+   <Setter Property="Margin" Value="0,5,0,0"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#F5F7FA"/>
+   <Setter Property="Background" Value="#344052"/>
+   <Setter Property="Padding" Value="15,8"/>
+   <Setter Property="Margin" Value="0,0,8,5"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5"
+      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+   <Setter Property="BorderBrush" Value="Transparent"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="White"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
+   </Style.Triggers>
+  </Style>
+ </Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="26,21">
+   <TextBlock Text="Playlist reader" FontSize="25" FontWeight="SemiBold"/>
+   <TextBlock Style="{StaticResource Hint}" Text="Copy the titles, artists and available durations from a playlist you own. The reader keeps the list in memory until you change the link or close this window."/>
+   <TextBlock Text="Spotify or Apple Music playlist link" FontWeight="SemiBold"/>
+   <TextBox Name="Link" Style="{StaticResource Field}" MaxLength="4096" IsUndoEnabled="False"
+    CaretBrush="#79F2C2" AutomationProperties.Name="Spotify or Apple Music playlist link"/>
+   <StackPanel Name="SpotifyPanel" Visibility="Collapsed" Margin="0,13,0,0">
+    <TextBlock Text="Spotify client ID" FontWeight="SemiBold"/>
+    <TextBox Name="ClientId" Style="{StaticResource Field}" IsUndoEnabled="False"
+     CaretBrush="#79F2C2" AutomationProperties.Name="Spotify client ID"/>
+    <TextBlock Style="{StaticResource Hint}" Text="In your Spotify developer app, register http://127.0.0.1:8000/callback and use the public client ID here. Personal apps require Premium for the app owner. Sign in with Spotify in your browser. Never enter a secret."/>
+   </StackPanel>
+   <StackPanel Name="ApplePanel" Visibility="Collapsed" Margin="0,13,0,0">
+    <TextBlock Text="Apple Music developer token" FontWeight="SemiBold"/>
+    <PasswordBox Name="AppleToken" Style="{StaticResource Field}" CaretBrush="#79F2C2" AutomationProperties.Name="Apple Music developer token"/>
+    <TextBlock Style="{StaticResource Hint}" Text="Use a signed developer token for a shared catalog playlist. A subscription alone does not provide API access. Keep your signing key and Apple password out of this field."/>
+   </StackPanel>
+   <Border Background="#202630" CornerRadius="6" Padding="13" Margin="0,10,0,13">
+    <CheckBox Name="Consent" Foreground="#F5F7FA" HorizontalContentAlignment="Stretch">
+     <TextBlock Margin="6,0,0,0" Text="I own this playlist and agree to contact the selected service to read it. Spotify also checks my user ID and asks for permission to read private playlists. Credentials stay in memory only."/>
+    </CheckBox>
+   </Border>
+   <WrapPanel>
+    <Button Name="Load" Content="Load playlist" Background="#79F2C2" Foreground="#0C2821" FontWeight="SemiBold"/>
+    <Button Name="Cancel" Content="Cancel" IsEnabled="False"/>
+    <Button Name="OpenOriginal" Content="Open original"/>
+   </WrapPanel>
+   <TextBlock Name="Status" Foreground="#BBD4E6" Margin="0,6,0,10" AutomationProperties.LiveSetting="Polite"/>
+   <TextBlock Name="Result" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,0,8"/>
+   <Button Name="CopyTracks" Content="Copy tracks" HorizontalAlignment="Left" IsEnabled="False"/>
+   <TextBlock Style="{StaticResource Hint}" Text="Copy uses the Windows clipboard. Clipboard history or sync may retain the text."/>
+   <Separator Background="#394454" Margin="0,3,0,7"/>
+   <TextBlock Style="{StaticResource Hint}" Text="Without developer access, use a Spotify account data export, an Apple Music or iTunes text export, or a local list with a tab between each title and artist."/>
+  </StackPanel>
+ </ScrollViewer>
+</Window>

@@ -1,4 +1,46 @@
-# RipStream • Project handoff
+# RipStream
+
+**[Download the Windows app](https://github.com/Reliant2099/RipStream/releases/latest)** · [All versions](https://github.com/Reliant2099/RipStream/releases) · [Mac test build](Source/macOS/README.md)
+
+Sign in to GitHub with an account that has access to this private repository.
+On the release page, download the **RipStream-Windows-x64** ZIP under **Assets**.
+GitHub's automatically generated source archives contain code only.
+
+## Keeping your apps up to date
+
+Choose **Watch → Custom → Releases** on this repository for release notifications.
+Each release lists the platforms it updates. Installing an update is manual.
+
+| Platform | How to update |
+| --- | --- |
+| [Windows x64](Source/Windows/README.md) | Exit RipStream. Extract the entire release ZIP into a new folder. Open `RipStream\RipStream.exe` and test **Local file** with the sample under `Samples`. Keep the previous folder until the new one works. |
+| [Browser extensions](Source/Browser/README.md) | If you move the app, use **F1** in the new copy to register browser links there. Load the new unpacked extension folder if the release includes extension changes. |
+| [Android](Source/Android/README.md) | The beta source is here. For an installed beta, wait for a newer APK signed with the original key. Keep the existing app installed to preserve its data. |
+| [macOS](Source/macOS/README.md) | Early native app for local M4A and MP4 exports. A manual build produces one test app for Apple silicon and Intel. |
+| [Jellyfin](Jellyfin/README.md) | Server updates are separate and manual. Keep configuration, library files and state outside Git. |
+
+Windows preferences stay in `%LOCALAPPDATA%\Cutroom`. Keep each download
+folder's hidden `.cutroom-batch-v1.tsv` to retain its completion history.
+For a rollback, close the new app, reopen the previous one and register browser
+links there again if needed. No GitHub password or token belongs in RipStream.
+
+## Building from Git
+
+For Windows development, copy the release's complete `tools` folder into
+`Apps\Windows\tools` and its `Samples\Sample clip.mp4` into `Apps\Windows`.
+These files stay outside Git. Follow the [Windows build guide](Source/Windows/README.md).
+See the [manual sources](Source/Manual/README.md) and the original
+[verification report](Verification/REPORT.md) for background.
+
+### Local development
+
+Launch the local development build at `Source\Windows\bin\RipStream.exe`. Choose **Playlist review…** and import [the ten-song example](Source/Windows/tests/fixtures/ten-songs.tsv) to compare recordings. The [Windows guide](Source/Windows/README.md#playlist-review) covers Spotify and Apple Music exports, Watch now and local Jellyfin staging.
+
+<details>
+<summary>Original portable handoff instructions · applies only to the separate full archive</summary>
+
+The original archive also includes Apps, Verify.py, checksums and artwork. Links
+to those files below refer to the extracted archive.
 
 This is a portable snapshot from 14 December 2026. It contains the runnable test builds and the files needed to keep developing them. The source tree is ready to open as a folder in Codex. It carries no prior chat, account sessions, private media, build caches or Git history.
 
@@ -78,4 +120,6 @@ The resulting kit has the supplied builds, browser folders, sample, setup notes 
 The former Cutroom name remains in the Windows settings directory, `cutroom://` link protocol, batch journal and Android package ID. Renaming any of them requires a migration. Windows preferences, registry associations, Firefox sessions, saved files, Android history and Jellyfin state stay on their respective machines. The ZIP carries the software and defaults only. Before moving a live server, back up its configuration and state separately.
 
 For source control, keep this original ZIP as the reference. The root ignore file keeps the supplied large binaries and local secrets out of new commits. A source-only checkout needs the matching `Apps` folder restored from the handoff for the tools and offline sample. Component license notices are included with the Windows tools and under `Source\Android\pack\notices`.
+
+</details>
 

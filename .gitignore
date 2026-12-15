@@ -1,5 +1,11 @@
 # Supplied release, evidence and generated artifacts
 /Apps/
+/RipStream-Windows-*/
+/RipStream-Source-*/
+/dist/
+/Source/macOS/.build/
+/Source/macOS/.swiftpm/
+/Source/macOS/dist/
 /SHA256SUMS.txt
 /Verification/*.png
 *.zip
@@ -17,6 +23,13 @@ Thumbs.db
 # Local secrets and per-installation data
 .env
 .env.local
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.der
+*.credentials
+*.token
 *.jks
 *.p12
 *.keystore

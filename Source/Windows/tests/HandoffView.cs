@@ -143,25 +143,26 @@ class HandoffView
                     Verify(!Control<Button>(panel,"PasteBatch").IsVisible,"batch Paste hidden");
                     Verify(Control<TextBlock>(panel,"BatchSite").Text==expectedSite+"  ·  "+kind,"batch site and type");
                     Verify(Control<Button>(panel,"Scan").IsEnabled && Control<Button>(panel,"Scan").Content.ToString()=="Preview","preview awaits choice");
-                    Verify(Control<TextBlock>(panel,"LoginAction").Text=="Sign in & preview","no account session");
+                    Verify(panel.FindName("LoginAction")==null && panel.FindName("SignInBatch")==null,"no collection sign-in controls");
                     Verify(Control<ListBox>(panel,"Rows").Items.Count==0,"no batch results");
                     Verify(!Control<Button>(panel,"StartBatch").IsEnabled,"download disabled prior to preview");
                     Verify(!Control<ProgressBar>(panel,"BatchBar").IsVisible,"progress inactive");
                     Verify(Control<TextBlock>(panel,"BatchFolder").Text==output,"preserved batch folder");
                     var manager=desk.GetType().GetField("batch",Fields).GetValue(desk);
                     Verify(manager!=null && manager.GetType().GetField("active",Fields).GetValue(manager)==null,"no active scan or download");
-                    Verify(manager.GetType().GetField("account",Fields).GetValue(manager)==null,"no login session");
+                    Verify(Control<TextBlock>(panel,"BatchStatus").Text.Contains("public link"),"public preview guidance");
                     if(picture!=null)Capture(main,picture);
                     Guard.Click(panel,"CloseBatch");
                     Guard.Idle();
                     Verify(Guard.OneWindow && Guard.Panel()==null,"single window after back");
                     Verify(Control<TextBox>(main,"Source").IsVisible && Control<TextBox>(main,"Source").Text==normalized,"source restored");
                     Verify(Control<RadioButton>(main,"Audio").IsChecked==true && Control<RadioButton>(main,"Q3").IsChecked==true,"audio quality restored");
+                    Verify(!Control<Button>(main,"SignIn").IsVisible,"no sign-in shortcut for collection-only links");
                 } else {
                     Verify(main.OwnedWindows.Count==0,"single opened no modal");
                     Verify(Control<TextBlock>(main,"SiteName").Text==expectedSite,"platform detection");
                     Verify(Control<TextBlock>(main,"Status").Text.Contains("Link from browser"),"review message");
-                    Verify(Control<Button>(main,"Go").IsEnabled && Control<Button>(main,"SignIn").IsEnabled,"manual actions available");
+                    Verify(Control<Button>(main,"Go").IsEnabled && Control<Button>(main,"SignIn").IsVisible && Control<Button>(main,"SignIn").IsEnabled,"single-video manual actions available");
                     if(picture!=null)Capture(main,picture);
                 }
             }

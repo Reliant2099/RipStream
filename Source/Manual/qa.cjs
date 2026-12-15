@@ -12,7 +12,8 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.goto(pathToFileURL(target).href);
  assert.equal(await p.title(),'RipStream user manual');assert.equal(p.url(),pathToFileURL(target).href);assert.equal(await p.locator('article:visible h1').textContent(),'RipStream user manual');
- assert.equal(await p.locator('main article').count(),13);
+ assert.equal(await p.locator('main article').count(),14);
+ assert.equal(await p.locator('nav a[href="#review"]').count(),1);
  if(width===1440||width===390)await p.screenshot({path:path.join(here,'home'+width+'.png')});
  const items=await p.locator('nav a').evaluateAll(els=>els.map(e=>e.hash));
  const go=async hash=>{
@@ -38,7 +39,7 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  }
  assert.deepEqual(errors,[]);
  if(width===1440){await go("#start");await p.pdf({path:path.join(here,'proof.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true,tagged:true});}
- console.log('PASS',width,height,'all 13 chapters, search, menu, images, zoom, theme, no external requests or console errors');await ctx.close();
+ console.log('PASS',width,height,'all 14 chapters, search, menu, images, zoom, theme, no external requests or console errors');await ctx.close();
  }
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

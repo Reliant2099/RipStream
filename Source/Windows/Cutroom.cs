@@ -93,18 +93,23 @@ namespace Cutroom
                 if (args.Length!=0 && incoming==null) return;
                 if(incoming!=null && LinkWindow.Forward(args[0]))return;
                 Task.Run((Action)LoginSession.CleanStale);
-                var app = new Application();
-                var converter = new Desk(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                RunWindow(incoming, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "Cutroom", "preferences.txt"), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools"));
-                converter.View.SourceInitialized+=delegate {LinkWindow.Listen(converter);};
-                if(incoming!=null) converter.OpenLink(incoming);
-                app.Run(converter.View);
             }
             catch (Exception e)
             {
                 MessageBox.Show("RipStream couldn’t start.\n\n" + e.GetBaseException().Message,
                     "RipStream", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        internal static void RunWindow(BrowserLink incoming, string preferencesPath, string toolsPath)
+        {
+            var app = new Application();
+            var converter = new Desk(preferencesPath, toolsPath);
+            converter.View.SourceInitialized += delegate { LinkWindow.Listen(converter); };
+            if (incoming != null) converter.OpenLink(incoming);
+            app.Run(converter.View);
         }
     }
 
@@ -179,6 +184,8 @@ namespace Cutroom
         readonly int[] indices = { 1, 1 };
         bool online = true, changing, closeAfter;
         string linkText = "", fileText = "", saved;
+        string normalDestination;
+        MusicPlaylistLink musicLink;
         int mode;
         double heightBeforeTrim, heightWithTrim;
         CancellationTokenSource cancel;
@@ -200,6 +207,7 @@ namespace Cutroom
             tools = toolsPath;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Cutroom.Main.xaml"))
                 View = (Window)XamlReader.Load(s);
+            View.DataContext = this;
             View.Height = Math.Min(View.Height, Math.Max(View.MinHeight, SystemParameters.WorkArea.Height - 16));
             View.Width = Math.Min(View.Width, Math.Max(View.MinWidth, SystemParameters.WorkArea.Width - 16));
             View.TaskbarItemInfo = new TaskbarItemInfo();
@@ -232,7 +240,7 @@ namespace Cutroom
             };
             link.Checked += delegate { SwitchSource(true); };
             file.Checked += delegate { SwitchSource(false); };
-            source.TextChanged += delegate { ResetStatus(); IdentifySite(); };
+            source.TextChanged += delegate { RestoreDestination(); ResetStatus(); IdentifySite(); };
             start.TextChanged += delegate { ResetStatus(); };
             end.TextChanged += delegate { ResetStatus(); };
             trim.Checked += delegate { ToggleTrim(true); };
@@ -256,6 +264,12 @@ namespace Cutroom
             Find<Button>("Reveal").Click += delegate { Reveal(); };
             Find<Button>("Help").Click += delegate { ShowHelp(); };
             Find<Button>("Collections").Click += delegate { ShowBatch(); };
+            Find<Button>("PlaylistReview").Click += delegate { ShowPlaylistReview(); };
+            Find<Button>("WatchVideo").Click += delegate { WatchNow.Show(View, source.Text); };
+            Find<Button>("KeepLocal").Click += delegate {
+                if (normalDestination == null) ChangeFolder(true);
+                else { RestoreDestination(); ResetStatus(); }
+            };
             Find<Button>("PendingLink").Click += delegate {
                 if(pending==null || cancel!=null || (batch!=null && batch.Busy))return;
                 if(batch!=null)batch.Back();
@@ -269,7 +283,6 @@ namespace Cutroom
             View.PreviewDrop += Drop;
             View.Closing += Closing;
             View.Loaded += delegate { if(batch==null)source.Focus(); };
-            View.Closed += delegate { if(batch!=null)batch.Release(); };
         }
 
         static void DrawWave(Canvas canvas)
@@ -333,7 +346,7 @@ namespace Cutroom
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(preferences));
-                File.WriteAllLines(preferences, new[] { destination.Text, mode.ToString(), indices[0].ToString(), indices[1].ToString() });
+                File.WriteAllLines(preferences, new[] { normalDestination ?? destination.Text, mode.ToString(), indices[0].ToString(), indices[1].ToString() });
             }
             catch (Exception) { /* A read-only profile must not prevent a conversion. */ }
         }
@@ -349,8 +362,7 @@ namespace Cutroom
             }
             quality[indices[mode]].IsChecked = true;
             Find<TextBlock>("QualityLabel").Text = mode == 0 ? "Video quality" : "Audio bitrate";
-            goText.Text = mode == 0 ? "Convert to MP4" : "Convert to MP3";
-            AutomationProperties.SetName(go,goText.Text);
+            UpdateGoLabel();
             changing = false;
             ResetStatus();
         }
@@ -384,40 +396,63 @@ namespace Cutroom
         {
             pending=null;
             Find<Button>("PendingLink").Visibility=Visibility.Collapsed;
-            if(incoming.Batch)ShowBatch(false,incoming.Url);
+            if(incoming.Batch)ShowBatch(incoming.Url);
             else { link.IsChecked=true; OpenLink(incoming); }
         }
 
-        void ShowBatch(bool withLogin=false,string incoming=null)
+        void ShowPlaylistReview()
+        {
+            if (cancel != null || batch != null) return;
+            try
+            {
+                string folder = Path.GetDirectoryName(preferences);
+                var review = new PlaylistReviewDialog(View, folder, musicLink);
+                review.View.ShowDialog();
+                if (review.Exports != null && review.Exports.Length > 0)
+                    ShowBatch(exports: review.Exports);
+            }
+            catch (Exception ex)
+            {
+                Message("Couldn’t open playlist review. " + ex.GetBaseException().Message, Error);
+            }
+        }
+
+        void ShowBatch(string incoming=null,ReviewExport[] exports=null)
         {
             if (cancel!=null || batch!=null) return;
-            var page=new BatchDialog(View,destination.Text,tools,incoming??(online?source.Text:linkText));
+            var page=new BatchDialog(View,normalDestination ?? destination.Text,tools,incoming??(online?source.Text:linkText));
+            if (exports != null) page.ShowLocalExports(exports);
             batch=page;
             var host=Find<ContentControl>("BatchHost");
             var screen=Find<ScrollViewer>("BatchScroll");
             var main=Find<ScrollViewer>("Scroll");
             page.Back=delegate {
                 if(batch!=page || page.Busy)return;
-                page.Release();
                 batch=null;
                 screen.Visibility=Visibility.Collapsed;
                 host.Content=null;
                 main.Visibility=Visibility.Visible;
-                Find<Button>("Collections").Focus();
+                Find<Button>(exports == null ? "Collections" : "PlaylistReview").Focus();
             };
             main.Visibility=Visibility.Collapsed;
             host.Content=page.Panel;
             screen.Visibility=Visibility.Visible;
             screen.ScrollToTop();
-            if (withLogin) View.Dispatcher.BeginInvoke(new Action(()=>{if(batch==page)page.Preview(true);}));
         }
 
         void IdentifySite()
         {
             var info = online ? SocialLink.Parse(source.Text) : null;
             var batch=online ? CollectionLink.Parse(source.Text) : null;
-            Find<TextBlock>("SiteName").Text = info!=null ? info.Site : batch!=null ? batch.Kind : "";
-            Find<Border>("SitePill").Visibility = info==null && batch==null ? Visibility.Collapsed : Visibility.Visible;
+            musicLink = online ? MusicPlaylist.ParseLink(source.Text) : null;
+            Find<TextBlock>("SiteName").Text = musicLink != null ? musicLink.Provider : info!=null ? info.Site : batch!=null ? batch.Kind : "";
+            Find<Border>("SitePill").Visibility = info==null && batch==null && musicLink==null ? Visibility.Collapsed : Visibility.Visible;
+            Find<Button>("WatchVideo").Visibility = online && MediaNames.YouTube(source.Text) != null ? Visibility.Visible : Visibility.Collapsed;
+            Find<Button>("SignIn").Visibility = online && musicLink == null && (batch == null || info != null) ? Visibility.Visible : Visibility.Collapsed;
+            Find<Button>("KeepLocal").Visibility = !online && !String.IsNullOrWhiteSpace(source.Text) ? Visibility.Visible : Visibility.Collapsed;
+            UpdateGoLabel();
+            if (musicLink != null)
+                Message("Review your " + musicLink.Provider + " playlist to open a saved copy or import its tracks.", Accent);
             if (batch!=null)
                 Message(info==null ? "Choose Channels & playlists to preview this collection." : "Convert saves one video. Choose Channels & playlists for the full list.", Accent);
         }
@@ -425,17 +460,17 @@ namespace Cutroom
         void SwitchSource(bool web)
         {
             if (online == web) return;
+            RestoreDestination();
             if (online) linkText = source.Text; else fileText = source.Text;
             online = web;
             source.Text = web ? linkText : fileText;
-            source.Tag = web ? SocialLink.Platforms : "Drop a file here or browse this PC";
-            AutomationProperties.SetName(source, web ? "Video link" : "Local media file");
+            source.Tag = web ? "Video link or Spotify / Apple Music playlist" : "Drop a file here or browse this PC";
+            AutomationProperties.SetName(source, web ? "Video or music playlist link" : "Local media file");
+            ResetStatus();
             IdentifySite();
             Find<Button>("Paste").Visibility = web ? Visibility.Visible : Visibility.Collapsed;
-            Find<Button>("SignIn").Visibility = web ? Visibility.Visible : Visibility.Collapsed;
             Find<Button>("Browse").Visibility = web ? Visibility.Collapsed : Visibility.Visible;
             Find<Shape.Path>("SourceIcon").Data = web ? linkIcon : Geometry.Parse("M5,2 H14 L20,8 V22 H5 Z M14,2 V8 H20 M9,13 H16 M9,17 H14");
-            ResetStatus();
             source.Focus();
             source.SelectAll();
         }
@@ -478,7 +513,7 @@ namespace Cutroom
                 source.Text = value;
                 source.Focus();
                 source.CaretIndex = value.Length;
-                if (SocialLink.Parse(value) == null && CollectionLink.Parse(value)==null) Message(SocialLink.Invalid, Error);
+                if (musicLink == null && SocialLink.Parse(value) == null && CollectionLink.Parse(value)==null) Message(SocialLink.Invalid, Error);
             }
             catch (System.Runtime.InteropServices.ExternalException) { Message("Can’t read the clipboard. Try Ctrl+V.", Error); }
         }
@@ -522,17 +557,45 @@ namespace Cutroom
             AcceptFile(paths[0]);
         }
 
-        void ChangeFolder()
+        void RestoreDestination()
+        {
+            if (normalDestination == null) return;
+            destination.Text = normalDestination;
+            destination.ToolTip = normalDestination;
+            normalDestination = null;
+            Find<TextBlock>("SaveLabel").Text = "Save to";
+            Find<Button>("KeepLocal").Content = "Keep in Jellyfin…";
+            UpdateGoLabel();
+        }
+
+        internal void SetJellyfinDestination(string folder)
+        {
+            if (online || cancel != null || batch != null) return;
+            ReviewExport.CheckFile(source.Text.Trim().Trim('"'));
+            string selected = ReviewExport.CheckFolder(folder);
+            if (normalDestination == null) normalDestination = destination.Text;
+            destination.Text = selected;
+            destination.ToolTip = selected;
+            Find<TextBlock>("SaveLabel").Text = "Jellyfin staging folder";
+            Find<Button>("KeepLocal").Content = "Use normal folder";
+            UpdateGoLabel();
+            saved = null;
+            Message("Export a local copy here for Jellyfin to scan. Check the format and folder first.", Accent);
+        }
+
+        void ChangeFolder(bool forJellyfin = false)
         {
             try
             {
                 string folder = FolderPicker.Pick(View, destination.Text);
                 if (String.IsNullOrWhiteSpace(folder)) return;
+                if (forJellyfin || normalDestination != null) { SetJellyfinDestination(folder); return; }
                 destination.Text = folder;
                 destination.ToolTip = folder;
                 SaveSettings();
                 ResetStatus();
             }
+            catch (InvalidOperationException ex) { Message(ex.Message, Error); }
             catch (Exception) { Message("Couldn’t choose that folder. Try another location.", Error); }
         }
 
@@ -565,6 +628,14 @@ namespace Cutroom
             Message(DefaultMessage, Muted);
         }
 
+        void UpdateGoLabel()
+        {
+            string format = mode == 0 ? "MP4" : "MP3";
+            goText.Text = cancel != null ? "Cancel" : musicLink != null ? "Review " + musicLink.Provider + " playlist" :
+                normalDestination != null ? "Export " + format + " for Jellyfin" : "Convert to " + format;
+            AutomationProperties.SetName(go, goText.Text);
+        }
+
         void SetBusy(bool busy)
         {
             var form = Find<StackPanel>("Form");
@@ -573,8 +644,7 @@ namespace Cutroom
             go.IsEnabled = true;
             go.Background = busy ? Paint("#37414E") : Accent;
             go.Foreground = busy ? Brushes.White : Ink;
-            goText.Text = busy ? "Cancel" : mode == 0 ? "Convert to MP4" : "Convert to MP3";
-            AutomationProperties.SetName(go,goText.Text);
+            UpdateGoLabel();
             Find<Shape.Path>("GoIcon").Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
             Find<Grid>("Rest").Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
             Find<StackPanel>("Running").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -611,6 +681,7 @@ namespace Cutroom
         async void StartOrCancel(bool withLogin = false)
         {
             if (cancel != null) { RequestStop(); return; }
+            if (musicLink != null) { ShowPlaylistReview(); return; }
             ResetStatus();
             Request request;
             try
@@ -618,6 +689,7 @@ namespace Cutroom
                 request = new Request {
                     Online = online, Source = online ? source.Text.Trim() : source.Text.Trim().Trim('"'),
                     Folder = destination.Text, Mp3 = mode == 1, Quality = Choices[mode][indices[mode]],
+                    JellyfinLocal = normalDestination != null,
                     Start = trim.IsChecked == true ? Request.ReadTime(start.Text) ?? 0 : 0,
                     End = trim.IsChecked == true ? Request.ReadTime(end.Text) : null
                 };
@@ -627,7 +699,7 @@ namespace Cutroom
             {
                 if (CollectionLink.Parse(request.Source)!=null)
                 {
-                    ShowBatch(withLogin);
+                    ShowBatch();
                     return;
                 }
                 Message(SocialLink.Invalid, Error);
@@ -674,7 +746,7 @@ namespace Cutroom
                 });
                 string name = Path.GetFileName(saved);
                 if (name.Length > 51) name = name.Substring(0,41).TrimEnd() + "…" + Path.GetExtension(name);
-                Message("Saved  " + name, Accent);
+                Message((request.JellyfinLocal ? "Staged for Jellyfin  " : "Saved  ") + name, Accent);
             }
             catch (OperationCanceledException) { Message("Conversion canceled.", Muted); }
             catch (InvalidOperationException ex) { Message(ex.Message, Error); }
@@ -757,7 +829,9 @@ namespace Cutroom
             };
             stack.Children.Add(browser);
             section("Video links", "Choose one public video, Reel, Short or video post. The site name confirms the link format. RipStream checks access when you convert. If a share link fails, open the video and paste its full address. For multi-video posts, RipStream requests the first item.");
-            section("Channels & playlists", "Preview public recordings or choose Sign in & preview for your own private and unlisted videos. Select the correct account in Firefox. Only titles the site returns can appear. If any are missing, put them in a private playlist and preview that link. A sign-in lasts for one batch. Repeat the same folder and format to skip finished files.");
+            section("Channels & playlists", "Paste a public link and choose Preview. Select the recordings you want to save. Private and account-restricted items are unavailable. Use the same folder and format to skip finished files.");
+            section("Playlist review", "Paste a Spotify or Apple Music link to resume a local copy or import your track list. Find videos sends song titles and artists to MusicBrainz to look for YouTube links. You can also search in your browser. Accept or skip each match. Attach local recordings you have permission to convert, then review the MP3 queue and ordered M3U8 playlist.");
+            section("Watch now and Keep in Jellyfin", "Watch now opens YouTube for playback. Use Open on YouTube if playback is restricted. To keep a recording, choose Local file or review your attached tracks, select Keep in Jellyfin and choose a local staging folder. Check the output and click Export. Jellyfin can index the files when its library has access to that folder.");
             section("Choose an output", "Single videos use H.264 MP4 with AAC sound when present. Select a resolution cap or Original for the highest available resolution. MP3 saves stereo audio. Both single-file formats are re-encoded.");
             section("Keep only a section", "Turn on Trim clip. Enter 1:15 and 2:00 to keep 45 seconds. Leave the end blank to keep the rest. Online videos download in full before trimming.");
             section("Sign in for one video", "Try Convert first. If a site requires an account, set your options and choose Sign in & convert. Sign in on the site in a separate Firefox window, close that window and confirm. Only that temporary session is used. Signing in doesn’t guarantee access. If needed, save your own copy on the site and choose Local file.");

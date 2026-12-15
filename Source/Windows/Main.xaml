@@ -316,10 +316,16 @@
          <TextBlock Name="SiteName" Foreground="{StaticResource Mint}" FontSize="13" FontWeight="SemiBold"/>
         </Border>
         <Path Name="SourceIcon" Style="{StaticResource Stroke}" Margin="0,0,12,0" Stroke="#A8B3C0" Data="M9,15 L15,9 M10,7 L13,4 C18,-1 25,6 20,11 L17,14 M14,17 L11,20 C6,25 -1,18 4,13 L7,10"/>
-        <TextBox Name="Source" Tag="YouTube, Facebook, Instagram, TikTok, X or Vimeo" MaxLength="8192" AutomationProperties.Name="Video link"/>
+        <TextBox Name="Source" Tag="Video link or Spotify / Apple Music playlist" MaxLength="8192" AutomationProperties.Name="Video or music playlist link"/>
        </DockPanel>
       </Border>
-      <TextBlock Text="Output format" Style="{StaticResource Label}" Margin="0,24,0,11"/>
+      <DockPanel Margin="0,20,0,10">
+       <Button Name="PlaylistReview" DockPanel.Dock="Right" Style="{StaticResource Link}"
+               Content="Playlist review…" ToolTip="Import a track list, review matches and queue local files for MP3 export"/>
+       <Button Name="WatchVideo" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="0,0,16,0"
+               Visibility="Collapsed" Content="Watch now" ToolTip="Play this video on YouTube without converting it"/>
+       <TextBlock Text="Output format" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+      </DockPanel>
       <Grid>
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
        <RadioButton Name="Video" IsChecked="True" GroupName="Format" Style="{StaticResource Format}" AutomationProperties.Name="MP4 video">
@@ -377,7 +383,11 @@
         </DockPanel>
        </Border>
       </Grid>
-      <TextBlock Text="Save to" Style="{StaticResource Label}" Margin="0,21,0,10"/>
+      <DockPanel Margin="0,19,0,9">
+       <Button Name="KeepLocal" DockPanel.Dock="Right" Style="{StaticResource Link}" Visibility="Collapsed"
+               Content="Keep in Jellyfin…" ToolTip="Choose a local staging folder for a recording you have permission to keep"/>
+       <TextBlock Name="SaveLabel" Text="Save to" Style="{StaticResource Label}"/>
+      </DockPanel>
       <Border Style="{StaticResource Well}" Height="51" Padding="15,0,8,0">
        <DockPanel>
         <Button DockPanel.Dock="Right" Name="Change" Content="Change…" VerticalAlignment="Center" Height="35" Margin="12,0,0,0" AutomationProperties.Name="Choose output folder"/>

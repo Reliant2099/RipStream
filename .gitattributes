@@ -1,0 +1,7 @@
+*.swift text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.plist text eol=lf
+*.mp4 binary
+*.png binary
+Source/Android/project/app/src/main/res/raw/ytdlp binary

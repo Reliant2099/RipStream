@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Open in RipStream",
   "version": "1.1.0",
-  "description": "Open the current video, channel or playlist in RipStream for Windows. Sign in and choose what to download in the desktop app.",
+  "description": "Open a video in RipStream for Windows or preview a public channel or playlist and choose which recordings to save.",
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

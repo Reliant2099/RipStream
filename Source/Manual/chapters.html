@@ -67,7 +67,7 @@
 <!--chapter Windows|batch|list|Channels & playlists|Save a channel or playlist|Pick all available recordings or just a few. Each selected title becomes a separate video file or audio track.|batch queue playlist entire channel save all download audio tracks multiple YouTube videos resume repeat duplicates stop-->
 <div class="split"><div><h2>Build the queue</h2><ol class="steps">
 <li>Open <b>Channels &amp; playlists</b>. It replaces the converter page in the same window. <b>Back</b> restores your earlier settings.</li>
-<li>Paste a channel or playlist. Select <b>Preview</b> for public recordings or <a href="#signin"><b>Sign in &amp; preview</b></a> for your account. Large previews take time.</li>
+<li>Paste a public channel or playlist link and select <b>Preview</b>. RipStream reads the list without signing in. Large previews take time.</li>
 <li>All eligible rows start checked. Use the header checkbox to clear the list, then recheck only the titles you need. Check the count before downloading.</li>
 <li>Choose <b>Videos</b> or <b>Audio tracks</b>, then the <a href="#formats">format</a>. Check free space and <b>Save to</b>. Click the button showing the number of downloads.</li>
 </ol></div>@@shots/preview|A sample channel preview. Checkboxes control which titles will be saved.@@</div>
@@ -79,21 +79,33 @@
 <p>Choose <b>Stop download</b> to keep finished files. Preview the same link again, choose the same folder and format, then restart. Completed, unchanged files are skipped. An unfinished recording starts over.</p>
 <p><b>Open folder</b> shows the collection subfolder. Repeated video IDs appear once. Different videos with the same title get numbered filenames.</p></div>@@shots/queue|Downloading a selection. A skipped title stays out of the queue.@@</div>
 
-<!--chapter Windows|signin|lock|Private links|Use a temporary sign-in|Use Firefox when you have permission to view a recording and the normal signed-out download cannot reach it.|private unlisted sign in login account firefox password cookies access session youtube studio owner authorization-->
-<h2>Choose the correct sign-in button</h2>
-<table class="three"><thead><tr><th>For</th><th>Start with</th><th>Before opening Firefox</th></tr></thead><tbody>
-<tr><td>One recording</td><td>Sign in &amp; convert</td><td>Paste its direct link. Set the format, quality, trim points and folder first.</td></tr>
-<tr><td>Channel or playlist</td><td>Sign in &amp; preview</td><td>Open <b>Channels &amp; playlists</b>. Supply the channel page, your YouTube Studio Content link or the private playlist URL.</td></tr>
-</tbody></table>
+<!--chapter Windows|review|note|Playlist review|Review a music playlist|In the Windows development build, open Playlist review to compare recordings and save the ones you choose. RipStream remembers your decisions.|Spotify Apple Music iTunes playlist export track import TSV JSON lyrics candidates match review watch now keep in Jellyfin M3U8-->
+<h2>Bring in a track list</h2>
+<p>Paste a Spotify or Apple Music playlist link. Choose a Spotify account-data playlist JSON or an Apple Music text export, or paste title, artist and optional duration in tab-separated columns. <b>Resume local copy</b> reopens the latest import for that link. Import again for changes. Older reviews remain available under <b>Switch or create playlist…</b>.</p>
+<p>Without a link, pasted rows append to the current list. <b>Find videos…</b> sends titles and artists to MusicBrainz for up to ten songs. It suggests available YouTube links without a developer account.</p>
+<div class="split"><div><h2>Check the recording</h2>
 <ol class="steps">
-<li>Choose <b>Open Firefox</b>. Use the separate window to sign in on the site and complete any verification. If you manage several channels, select the one that owns the recordings.</li>
+<li>Compare candidates by artist, title and duration. Check warnings for covers, live recordings and alternate edits. <b>Prefer lyric videos</b> breaks ties.</li>
+<li>Missing a video? Use <b>Search YouTube</b> in your browser and <b>Add candidate</b> to enter a result or your own details.</li>
+<li>Choose <b>Accept candidate</b> or <b>Skip track</b>. Unmatched tracks stay pending. Changing the accepted match clears the earlier attachment.</li>
+</ol></div>@@shots/review|Two artists share a song title. The candidate list flags the artist mismatch, cover and live version.@@</div>
+<h2>Watch now or export a local recording</h2>
+<p><b>Watch now</b> opens YouTube for playback. Use <b>Open on YouTube</b> if playback is restricted. To save MP3s, select an accepted match and attach a recording you own or have permission to convert. Choose <b>Review exports</b>, check the tracks and destination, then click <b>Export</b>.</p>
+<p>The MP3 tags use the accepted title, artist and original track number. The M3U8 playlist lists completed files in order. Retry with the same inputs and folder to skip finished exports.</p>
+<h2>Keep in Jellyfin</h2>
+<p>For a local recording or a queue of reviewed MP3s, <b>Keep in Jellyfin…</b> selects a local staging folder. Check the format and click <b>Export</b>. Jellyfin needs a library that can read and scan the completed files. The desktop app makes no server changes.</p>
+
+<!--chapter Windows|signin|lock|Private links|Sign in for one video|Use Firefox when you have permission to save a recording and the normal signed-out download cannot reach it.|private unlisted sign in login account firefox password cookies access session owner authorization-->
+<h2>Try the direct video link first</h2>
+<p>On the main screen, choose <b>Video link</b> and paste the address of one recording. Set the format, quality, trim points and folder. Try <b>Convert</b> first. Some unlisted videos are available to anyone with the link.</p>
+<h2>If the site asks you to sign in</h2>
+<ol class="steps">
+<li>Choose <b>Sign in &amp; convert</b>, then <b>Open Firefox</b>. Use the separate window to sign in on the site and complete any verification. If you manage several channels, select the one that owns the recording.</li>
 <li>Close that Firefox window <b>without signing out</b>. Leave RipStream open. Closing the window alone does not verify access.</li>
-<li>For one video, confirm <b>Convert to MP4</b> or <b>Convert to MP3</b>. For a collection, choose <b>Preview with account</b>, check the titles, choose the format and folder, then start the download. Preview only reads the list.</li>
+<li>Return to RipStream and confirm <b>Convert to MP4</b> or <b>Convert to MP3</b>. The sign-in applies to this conversion only.</li>
 </ol>
-<h2>If a private or unlisted title is missing</h2>
-<p>Try the direct link first. Some unlisted videos play signed out. If you own the recording, you can also put it in a private playlist and preview that link. RipStream checks channel tabs and the Uploads playlist when it can identify the channel, but the site can omit items or return private placeholders. A listed title may still fail.</p>
-<h2>How long the session lasts</h2>
-<p>A sign-in covers one conversion or one preview and batch run. Start the batch within 15 minutes. A running job can take longer. <b>End session</b>, a changed address, leaving the batch page, switching to <b>Public preview</b> or canceling ends the session. Sign in again to resume private items.</p>
+<h2>If you still can’t save a recording</h2>
+<p><a href="#batch">Channels &amp; playlists</a> always runs signed out. A private recording may be missing from the list or marked unavailable. If the site lets you export your own recording, save it to your PC and choose <b>Local file</b> to convert it.</p>
 <div class="note warn">{{lock}}<p>RipStream uses sign-in cookies from the temporary Firefox profile after you confirm. It keeps your normal browser profile separate. To finish cleanup after canceling, close the temporary Firefox window and reopen RipStream. Sites can restrict automated downloads. Use sign-in only when needed and protect the saved folder.</p></div>
 <!--chapter Browser & phone|browser|globe|Browser extension|Send a link from your browser|Open in RipStream passes a link to the Windows app for review. Downloads and sign-in stay in the desktop app.|extension addon brave chrome edge firefox developer mode load unpacked install browser links F1 pin setup-->
 <h2>Connect the Windows app</h2>
@@ -182,7 +194,7 @@ docker compose logs -f --tail=80 ripstream</code></pre>
 <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Focus the link field on the converter or collection page.</td></tr>
 <tr><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td>Choose one local video or audio file from the main converter.</td></tr>
 <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Start a main-page conversion. Check the destination first.</td></tr>
-<tr><td><kbd>Enter</kbd></td><td>In a main-page text field, convert. In the collection link field, preview a public list or focus the action button for an existing account session.</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>In a main-page text field, convert. In the collection link field, preview a public list.</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Cancel the current job. On an idle collection page, return to the converter.</td></tr>
 <tr><td><kbd>F1</kbd></td><td>Show help or enable and disable browser links for this Windows account.</td></tr>
 </tbody></table>
@@ -199,8 +211,8 @@ docker compose logs -f --tail=80 ripstream</code></pre>
 <details open><summary>The app cannot start a conversion tool</summary><p>Extract the whole archive. Check that <code>tools</code> is beside <code>RipStream.exe</code> and contains <code>ffmpeg.exe</code>, <code>ffprobe.exe</code>, <code>yt-dlp.exe</code> and <code>deno.exe</code>. If a security tool blocks a file, stop and verify your copy. Try the <a href="#first">offline sample</a> first.</p></details>
 <details><summary>Paste disappeared or the link fails</summary><p>Clear the field to restore Paste. On Windows, <kbd>Ctrl</kbd> + <kbd>L</kbd> then <kbd>Ctrl</kbd> + <kbd>V</kbd> replaces the link. Try the full video page address instead of a shortened share link. Check that the video plays and that the event has finished. If the site limits requests, wait before retrying.</p></details>
 <details><summary>The browser popup opens but Windows does not</summary><p>Use <b>Copy link</b> as a fallback. In RipStream press <b>F1</b> and enable browser links. If the app moved, update the registration. Check Developer mode for unpacked extensions. Firefox’s temporary version needs reloading after restart. Check for <b>Open browser link</b> in RipStream’s title bar.</p></details>
-<details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over a failed Windows row for details. Unavailable, deleted or still-live videos may be absent. Repeated IDs appear once. For a private title, check the account and channel, then try the <a href="#signin">signed-in preview</a> or a direct link. On Android, <a href="#uploads">import your files</a>.</p></details>
-<details><summary>A long job stopped or I ran out of space</summary><p>Keep the destination writable and allow space for temporary media. Shorten long Windows folder names. After freeing space, repeat the same batch with the same destination and format. Sign in again if required. The current title restarts and completed matches are skipped.</p></details>
+<details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over a failed Windows row for details. Private, deleted or still-live videos may be absent. Repeated IDs appear once. If one video requires a login, use its direct link and <a href="#signin">sign in for that video</a>. On Android, <a href="#uploads">import your files</a>.</p></details>
+<details><summary>A long job stopped or I ran out of space</summary><p>Keep the destination writable and allow space for temporary media. Shorten long Windows folder names. After freeing space, repeat the same batch with the same destination and format. The current title restarts and completed matches are skipped.</p></details>
 <details><summary>There is no sound or my editor rejects the video</summary><p>A silent video has no track to extract. Save it as MP4. For an incompatible downloaded file, use <b>Local file → MP4</b> on Windows or select <b>MP4 for editing</b> for the batch. Audio-only sources need MP3.</p></details>
 <details><summary>My phone will not install the APK or finish a download</summary><p>Check Android 10 or later and a 64-bit ARM processor. Verify that you have a compatible build and a matching signing certificate for updates. Leave Play Protect enabled. Allow space for both working and finished files. Try a short recording before a channel.</p></details>
 <details><summary>Jellyfin shows no new recordings</summary><p>First check the host folder and worker logs. A first check with zero recent uploads intentionally skips earlier recordings. Confirm the chosen channel tab, permissions and volume paths. If a complete file exists, run <b>Scan Library</b> in Jellyfin. Watch Once requires its own separate setup.</p></details>

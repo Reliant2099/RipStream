@@ -38,6 +38,8 @@ const title="Summer reflections • A live recording from the garden — YouTube
    const list="https://www.youtube.com/playlist?list=PL1234567890abcdef";
    assert.equal(await page.locator("#address").inputValue(),list);
    assert.equal(await page.locator("#kind").innerText(),"Playlist");
+   assert.match(await page.locator("#hint").innerText(),/Preview public recordings/);
+   assert.doesNotMatch(await page.locator("#hint").innerText(),/sign[ -]?in/i);
    assert.equal(await page.evaluate(()=>document.body.scrollWidth),376);
    await page.locator("body").screenshot({path:path.join(bin,dir+"-popup.png")});
    await page.locator("#copy").click();
@@ -45,6 +47,7 @@ const title="Summer reflections • A live recording from the garden — YouTube
    await page.locator("#open").click();
    assert.equal(await page.evaluate(()=>globalThis.handoff),"cutroom://open/?mode=batch&url="+encodeURIComponent(list));
    await page.locator("#video").click();
+   assert.match(await page.locator("#hint").innerText(),/Sign in there if needed/);
    await page.locator("#open").click();
    assert.equal(await page.evaluate(()=>globalThis.handoff),"cutroom://open/?mode=video&url="+encodeURIComponent("https://www.youtube.com/watch?v=clip0000001"));
    await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("blocked")};});

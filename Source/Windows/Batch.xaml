@@ -41,16 +41,10 @@
    <Border VerticalAlignment="Center" Background="#22423B" Width="38" Height="38" CornerRadius="10" Margin="0,0,13,0">
     <Path Style="{DynamicResource Stroke}" Stroke="#79F2C2" Width="22" Height="20" Data="M2 3 H21 M2 9 H14 M2 15 H10 M2 21 H10 M16 13 L23 17 16 21 Z"/>
    </Border>
-   <TextBlock Text="Channels and playlists" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/>
+   <TextBlock Name="PageTitle" Text="Channels and playlists" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/>
   </DockPanel>
   <StackPanel Grid.Row="1" Name="SourcePanel">
    <DockPanel Margin="0,0,0,8">
-    <Button Name="SignInBatch" DockPanel.Dock="Right" Style="{DynamicResource Link}" ToolTip="Use a temporary Firefox sign-in for one preview and download">
-     <StackPanel Orientation="Horizontal">
-      <Path Style="{DynamicResource Stroke}" Width="16" Height="16" Margin="0,1,8,0" Data="M12,3 A4,4 0 1 0 12,11 A4,4 0 1 0 12,3 M4,21 V19 C4,12.5 20,12.5 20,19 V21"/>
-      <TextBlock Name="LoginAction" Text="Sign in &amp; preview"/>
-     </StackPanel>
-    </Button>
     <TextBlock Text="Channel or playlist link" DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Label}"/>
     <TextBlock Name="BatchSite" Foreground="#79F2C2" Margin="16,0,8,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
    </DockPanel>
@@ -156,7 +150,8 @@
   <StackPanel Grid.Row="4" Margin="0,15,0,0">
    <DockPanel Margin="0,0,0,8">
     <TextBlock Name="Space" DockPanel.Dock="Right" FontSize="13" Foreground="#AEB8C7" VerticalAlignment="Center"/>
-    <TextBlock Text="Save to" Style="{DynamicResource Label}"/>
+    <Button Name="KeepInJellyfin" Visibility="Collapsed" DockPanel.Dock="Right" Margin="0,0,16,0" Content="Keep in Jellyfin…" Style="{DynamicResource Link}" ToolTip="Choose a local staging folder for reviewed MP3s"/>
+    <TextBlock Name="DestinationLabel" Text="Save to" Style="{DynamicResource Label}"/>
    </DockPanel>
    <Border Style="{DynamicResource Well}" Height="46" Padding="14,0,6,0">
     <DockPanel>

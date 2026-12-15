@@ -54,6 +54,8 @@ class QueueView {
               dialog.GetType().GetField("Panel",members).GetValue(dialog)==panel,"inline batch instance");
         list=Find<ListBox>("Rows");
         Check(list!=null && list.IsVisible && list.Items.Count==0,"no automatic preview");
+        Check(panel.FindName("SignInBatch")==null && panel.FindName("LoginAction")==null &&
+            Find<Button>("Scan").IsEnabled && Find<Button>("Scan").Content.ToString()=="Preview","public preview only");
         Find<TextBox>("BatchSource").Text="https://www.youtube.com/@RipStreamExample";
         Idle();
     }
@@ -76,7 +78,7 @@ class QueueView {
     }
     static void Load(int count) {
         var link=app.GetType("Cutroom.CollectionLink").GetMethod("Parse").Invoke(null,new object[]{"https://www.youtube.com/@RipStreamExample"});
-        index=Activator.CreateInstance(app.GetType("Cutroom.BatchIndex"),new object[]{link,null});
+        index=Activator.CreateInstance(app.GetType("Cutroom.BatchIndex"),new object[]{link});
         for (int i=0;i<count;i++)
             Call(index,"Add","{\"id\":\"test"+i.ToString("0000000")+"\",\"title\":\"Production notes "+(i+1)+"\",\"duration\":246,\"playlist_channel\":\"RipStream sample videos\",\"availability\":\""+(i==2?"private":"public")+"\"}");
         Call(dialog,"ShowIndex",index);

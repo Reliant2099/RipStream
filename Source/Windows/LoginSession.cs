@@ -6,7 +6,7 @@ using System.Threading;
 
 namespace Cutroom
 {
-    // One Firefox profile per approved video or batch, created by this process.
+    // One Firefox profile per approved video, created by this process.
     // No login data, session values or browser profile paths enter the preferences.
     internal sealed class LoginSession : IDisposable
     {
@@ -20,10 +20,6 @@ namespace Cutroom
 #endif
             "Cutroom", "OneTime");
         readonly string folder, profile, target, site;
-        readonly bool collection;
-        BatchIndex preview;
-        bool uploadsRead, selectionMade;
-        HashSet<string> available, selected;
         FileStream lease;
         Process window;
         bool approved, disposed;
@@ -72,16 +68,11 @@ namespace Cutroom
                 Guid.TryParseExact(Path.GetFileName(folder),"N",out key);
         }
 
-        public LoginSession(SocialLink link) : this(link==null?null:link.Site,link==null?null:link.Url,false) {}
-
-        public LoginSession(CollectionLink link) : this(link==null?null:link.Site,link==null?null:link.Url,true) {}
-
-        LoginSession(string service, string url, bool batch)
+        public LoginSession(SocialLink link)
         {
-            if (service == null || url == null) throw new ArgumentNullException("link");
-            collection=batch;
-            site = service;
-            target = url;
+            if (link == null || link.Site == null || link.Url == null) throw new ArgumentNullException("link");
+            site = link.Site;
+            target = link.Url;
             LoginUrl(site);
             if (!Path.IsPathRooted(Root)) throw new InvalidOperationException("The local sign-in folder is unavailable.");
             Directory.CreateDirectory(Root);
@@ -156,66 +147,14 @@ namespace Cutroom
 
         public void UseFor(SocialLink requested, SocialLink resolved, List<string> arguments)
         {
-            if (collection || !approved || requested == null || resolved == null || requested.Url != target ||
+            if (!approved || requested == null || resolved == null || requested.Url != target ||
                 requested.Site != site || resolved.Site != site || resolved.IsShare ||
                 (!requested.IsShare && resolved.Url != target) || !Ready() || Interlocked.Exchange(ref used,1) != 0)
                 throw new InvalidOperationException("Start a new sign-in for this video.");
-            Attach(arguments);
-        }
-
-        void Attach(List<string> arguments)
-        {
             // Pass only this fresh directory to the bundled tool's supported login feature.
             // No exports, default browser fallback or permanent cookie file.
             arguments.Add("--cookies-from-browser");
             arguments.Add("firefox:" + profile);
-        }
-
-        void RequireBatch(bool valid)
-        {
-            if (!collection || !approved || !valid || !Ready())
-                throw new InvalidOperationException("Sign in and preview this collection again.");
-        }
-
-        // The authenticated subprocess is scoped to one collection. Only the
-        // channel's own verified uploads list may supplement a channel scan.
-        internal void UseForPreview(BatchIndex index, string url, List<string> args)
-        {
-            RequireBatch(index!=null && index.Login==this && index.Link.Url==target && index.Link.Site==site &&
-                available==null && !selectionMade && (preview==null ? url==target :
-                preview==index && !uploadsRead && site=="YouTube" && index.Link.Kind=="Channel" &&
-                url!=null && url==index.UploadsUrl));
-            if (preview!=null) uploadsRead=true;
-            preview=index;
-            Attach(args);
-        }
-
-        internal void SealPreview(BatchIndex index)
-        {
-            RequireBatch(preview!=null && index==preview && available==null);
-            available=new HashSet<string>(StringComparer.Ordinal);
-            foreach (var row in index.Items)
-                if(row.Eligible) available.Add(row.Url);
-        }
-
-        internal void SelectItems(BatchIndex index, BatchItem[] entries)
-        {
-            RequireBatch(preview!=null && index==preview && available!=null && !selectionMade && entries!=null && entries.Length>0);
-            var urls=new HashSet<string>(StringComparer.Ordinal);
-            var members=new HashSet<BatchItem>(index.Items);
-            foreach (var row in entries)
-                if (row==null || !members.Contains(row) || !row.Eligible || !row.Selected ||
-                    !available.Contains(row.Url) || !urls.Add(row.Url))
-                    throw new InvalidOperationException("Select recordings from this preview only.");
-            selectionMade=true;
-            selected=urls;
-        }
-
-        internal void UseForBatchItem(SocialLink item, List<string> args)
-        {
-            RequireBatch(selectionMade && selected!=null && item!=null && item.Site==site && !item.IsShare && selected.Contains(item.Url));
-            selected.Remove(item.Url);
-            Attach(args);
         }
 
         // Only remove the precise directory we created. Never follow junctions.
@@ -277,8 +216,6 @@ namespace Cutroom
             if (disposed) return;
             disposed = true;
             approved = false;
-            preview=null;
-            available=selected=null;
             try
             {
                 if (window != null && !window.HasExited)

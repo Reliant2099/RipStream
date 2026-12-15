@@ -30,14 +30,11 @@ namespace Cutroom
         BatchIndex index;
         string parent,destination;
         CancellationTokenSource active;
-        LoginSession account;
-        readonly System.Windows.Threading.DispatcherTimer expiry=new System.Windows.Threading.DispatcherTimer {
-            Interval=TimeSpan.FromMinutes(15)
-        };
         bool groupChange,closeAfter;
         int selected,eligible;
+        bool Local { get { return index!=null && index.Local; } }
         readonly bool[] preference = {false,false};
-        const string Intro="Preview runs signed out. For your private or unlisted recordings, choose Sign in & preview.";
+        const string Intro="Preview a public link, then select the recordings you want to save.";
 
         T Find<T>(string id) where T:class { return (T)Panel.FindName(id); }
         Button ActionButton(string name) { return Find<Button>(name); }
@@ -50,6 +47,7 @@ namespace Cutroom
             View=owner;
             using (var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Cutroom.Batch.xaml"))
                 Panel=(Grid)XamlReader.Load(stream);
+            Panel.DataContext=this;
             source=Find<TextBox>("BatchSource");
             start=ActionButton("StartBatch");
             scan=ActionButton("Scan");
@@ -69,25 +67,9 @@ namespace Cutroom
             };
             source.TextChanged+=delegate{ Reset(); };
             scan.Click+=delegate{ Preview(); };
-            ActionButton("SignInBatch").Click+=delegate{
-                if(account==null) Preview(true);
-                else { Reset();Say("Session ended. Preview a public link or sign in again."); }
-            };
-            expiry.Tick+=delegate{
-                if (account!=null && active==null) { Reset(); Say("The preview session timed out. Sign in again to continue."); }
-            };
             start.Click+=delegate{ if (active!=null) Stop(); else Download(); };
-            ActionButton("ChooseBatch").Click+=delegate{
-                try {
-                    string chosen=FolderPicker.Pick(View,parent);
-                    if (!String.IsNullOrWhiteSpace(chosen)) {
-                        parent=chosen;
-                        RefreshFolder();
-                        ResetRows();
-                        Say("A separate folder is created for each channel or playlist.");
-                    }
-                } catch(Exception) { Say("Choose a different save folder.",true); }
-            };
+            ActionButton("ChooseBatch").Click+=delegate{ ChooseParent(false); };
+            ActionButton("KeepInJellyfin").Click+=delegate{ ChooseParent(true); };
             ActionButton("OpenBatch").Click+=delegate{
                 try {
                     string path=Directory.Exists(destination) ? destination : parent;
@@ -115,14 +97,14 @@ namespace Cutroom
             Reset();
         }
 
-        internal void FocusSource() { if(!Busy){source.Focus();source.SelectAll();} }
+        internal void FocusSource() { if(!Busy){if(Local)list.Focus();else {source.Focus();source.SelectAll();}} }
         internal void OnKey(KeyEventArgs e)
         {
             if(e.Key==Key.Escape) {
                 if(Busy) Stop(); else if(Back!=null)Back();
                 e.Handled=true;
             } else if(e.Key==Key.Enter && source.IsKeyboardFocused && !Busy) {
-                if(account==null)Preview();else start.Focus();
+                Preview();
                 e.Handled=true;
             } else if(e.Key==Key.L && Keyboard.Modifiers==ModifierKeys.Control) {
                 FocusSource(); e.Handled=true;
@@ -140,8 +122,6 @@ namespace Cutroom
             }
             return false;
         }
-        internal void Release() { EndAccount(); Back=null; }
-
         void Say(string message,bool error=false)
         {
             var block=Label("BatchStatus");
@@ -152,7 +132,6 @@ namespace Cutroom
 
         void Reset()
         {
-            EndAccount();
             index=null;list.ItemsSource=null;eligible=selected=0;
             var link=CollectionLink.Parse(source.Text);
             Label("BatchSite").Text=link==null ? "" : link.Site+"  ·  "+link.Kind;
@@ -167,25 +146,41 @@ namespace Cutroom
             Say(Intro);
         }
 
-        void EndAccount()
+        void ChooseParent(bool forJellyfin)
         {
-            expiry.Stop();
-            var prior=account;
-            account=null;
-            Label("LoginAction").Text="Sign in & preview";
-            ActionButton("SignInBatch").ToolTip="Use a temporary Firefox sign-in for one preview and download";
-            if(prior!=null) prior.Dispose();
+            if (Busy || (forJellyfin && !Local)) return;
+            try {
+                var chosen=FolderPicker.Pick(View,Local && destination==null ? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) : parent);
+                if (String.IsNullOrWhiteSpace(chosen)) return;
+                SetParent(chosen,forJellyfin);
+            } catch(InvalidOperationException ex) { Say(ex.Message,true); }
+            catch(Exception) { Say("Choose a different save folder.",true); }
         }
-
-        bool NeedsAccount {get {return index!=null && index.Login!=null && account!=index.Login;}}
+        internal void SetParent(string folder,bool forJellyfin)
+        {
+            if (Busy || (forJellyfin && !Local)) return;
+            parent=Local ? ReviewExport.CheckFolder(folder) : folder;
+            Label("DestinationLabel").Text=forJellyfin ? "Jellyfin staging folder" : "Save to";
+            RefreshFolder();
+            ResetRows();
+            Say(forJellyfin ? "Choose Export to stage MP3s here. To index them, add this folder to your Jellyfin Music library."
+                : Local ? "Choose Export to save your checked MP3s here." : "A separate folder is created for each channel or playlist.");
+        }
 
         void RefreshFolder()
         {
-            try { destination=index==null ? parent : index.Folder(parent); }
+            try {
+                if (Local) ReviewExport.CheckFolder(parent);
+                destination=index==null ? parent : index.Folder(parent);
+                if (Local) ReviewExport.CheckFolder(destination);
+            }
             catch(PathTooLongException) { destination=null; }
-            Label("BatchFolder").Text = destination ?? "Choose a shorter save folder";
+            catch(InvalidOperationException) { destination=null; }
+            Label("BatchFolder").Text = destination ?? (Local ? "Choose a local save folder" : "Choose a shorter save folder");
             Label("BatchFolder").ToolTip=destination;
             Label("Space").Text="";
+            ActionButton("OpenBatch").IsEnabled=!Local || destination!=null;
+            if (Local && destination==null) return;
             try {
                 var drive = new DriveInfo(Path.GetPathRoot(parent));
                 if (drive.IsReady) Label("Space").Text=(drive.AvailableFreeSpace/1073741824.0).ToString("N1")+" GB available";
@@ -195,6 +190,7 @@ namespace Cutroom
         BatchFormat Mode
         {
             get {
+                if (Local) return BatchFormat.MP3;
                 return audio.IsChecked==true ? (compatible.IsChecked==true?BatchFormat.MP3:BatchFormat.Audio)
                     : (compatible.IsChecked==true?BatchFormat.MP4:BatchFormat.Video);
             }
@@ -219,7 +215,7 @@ namespace Cutroom
                 "One original audio stream per title, without re-encoding. Usually M4A or Opus."
                 : "One stereo MP3 per title, encoded at 320 kbps. Recordings without sound are skipped.";
             ResetRows();
-            if (index!=null) Say(NeedsAccount ? "Sign in and preview again to run another batch." : "Run again in the same folder and format to skip finished files.");
+            if (index!=null) Say("Run again in the same folder and format to skip finished files.");
         }
         void ResetRows()
         {
@@ -233,23 +229,23 @@ namespace Cutroom
             all.IsChecked=eligible>0 && selected==eligible;
             all.IsEnabled=eligible>0 && active==null;
             if (active!=null)return;
-            start.IsEnabled=selected>0 && destination!=null && !NeedsAccount;
+            start.IsEnabled=selected>0 && destination!=null;
             bool music=audio.IsChecked==true;
             string quantity=selected==0 ? "" : selected.ToString("N0")+" ";
-            start.Content="Download "+quantity+(music?"audio track":"video")+(selected==1?"":"s");
+            start.Content=Local ? "Export "+quantity+"MP3"+(selected==1?"":"s") : "Download "+quantity+(music?"audio track":"video")+(selected==1?"":"s");
         }
 
         CancellationTokenSource Begin(bool scanning)
         {
             var op = active = new CancellationTokenSource();
-            foreach(string key in new[]{"SourcePanel","Modes","ChooseBatch","CloseBatch"})
+            foreach(string key in new[]{"SourcePanel","Modes","ChooseBatch","KeepInJellyfin","CloseBatch"})
                 Find<FrameworkElement>(key).IsEnabled=false;
             // Lock selection only. Disabling the ListBox applies a light system
             // background and prevents scrolling or reading item details.
             all.IsEnabled=false;
             progress.Visibility=Visibility.Visible;
             progress.Value=0;progress.IsIndeterminate=scanning;
-            start.Content=scanning?"Cancel preview":"Stop download";
+            start.Content=scanning?"Cancel preview":Local?"Stop export":"Stop download";
             start.Background=new SolidColorBrush(Color.FromRgb(58,66,80));
             start.Foreground=Brushes.White;
             start.IsEnabled=true;
@@ -258,7 +254,7 @@ namespace Cutroom
         void End()
         {
             active.Dispose();active=null;
-            foreach(string key in new[]{"SourcePanel","Modes","ChooseBatch","CloseBatch"})
+            foreach(string key in new[]{"SourcePanel","Modes","ChooseBatch","KeepInJellyfin","CloseBatch"})
                 Find<FrameworkElement>(key).IsEnabled=true;
             progress.Visibility=Visibility.Collapsed;progress.IsIndeterminate=false;
             start.Foreground=new SolidColorBrush(Color.FromRgb(12,40,33));
@@ -273,26 +269,12 @@ namespace Cutroom
             Say("Stopping… Completed files will stay in the folder.");
         }
 
-        internal async void Preview(bool withAccount=false)
+        async void Preview()
         {
-            if (active!=null)return;
+            if (active!=null || Local)return;
             var link=CollectionLink.Parse(source.Text);
             if (link==null) {Say("Paste a channel or playlist link. Individual videos and automatic mixes don’t work here.",true);source.Focus();return;}
             Reset();
-            if (withAccount)
-            {
-                try {
-                    var prompt=new SignInDialog(View,link);
-                    account=prompt.Ask();
-                    if (account==null) {
-                        Say(prompt.CleanupPending ? "Close the temporary Firefox window so RipStream can clean up." : "Sign-in canceled. No preview started.");
-                        return;
-                    }
-                    Label("LoginAction").Text="End session";
-                    ActionButton("SignInBatch").ToolTip="Remove this temporary profile and close the preview";
-                }
-                catch(Exception) { EndAccount();Say("Couldn’t start sign-in. Check Firefox and try again.",true);return; }
-            }
             var pending=Begin(true);
             Label("EmptyTitle").Text="Reading "+link.Site+"…";
             Label("EmptyHint").Text="Large channels can take a few minutes.";
@@ -302,15 +284,25 @@ namespace Cutroom
                     View.Dispatcher.BeginInvoke(new Action(()=>{
                         if(active==pending && !pending.IsCancellationRequested) Label("EmptyTitle").Text="Found "+count.ToString("N0")+" recordings…";
                     }));
-                },account));
+                }));
                 pending.Token.ThrowIfCancellationRequested();
                 ShowIndex(found);
-                if (account!=null) expiry.Start();
             }
             catch(OperationCanceledException){ Reset(); Say("Preview canceled."); }
             catch(InvalidOperationException ex) { Reset(); Say(ex.Message,true); }
             catch(Exception) { Reset(); Say("Couldn’t read this collection. Check the address, internet connection and tools folder.",true); }
             finally { End(); }
+        }
+
+        internal void ShowLocalExports(ReviewExport[] exports)
+        {
+            if (Busy) throw new InvalidOperationException("Wait for this batch to finish.");
+            var found=BatchIndex.FromLocal(exports);
+            Label("PageTitle").Text="Export reviewed tracks";
+            Find<FrameworkElement>("SourcePanel").Visibility=Visibility.Collapsed;
+            Find<FrameworkElement>("Modes").Visibility=Visibility.Collapsed;
+            ActionButton("KeepInJellyfin").Visibility=Visibility.Visible;
+            ShowIndex(found);
         }
 
         internal void ShowIndex(BatchIndex found)
@@ -332,22 +324,18 @@ namespace Cutroom
             Find<StackPanel>("Empty").Visibility=Visibility.Collapsed;
             Label("ListTitle").Text=index.Title;
             Label("ListTitle").ToolTip=index.Title;
-            scan.Content=account==null?"Refresh":"Public preview";
+            scan.Content="Refresh";
             RefreshFolder(); RefreshSelection();
             string counts=index.Items.Count>eligible ? (index.Items.Count-eligible)+" unavailable. " : "";
             if(index.Duplicates>0) counts+=index.Duplicates+" repeats removed. ";
-            if(account!=null) {
-                string note=index.Partial ? "The list may be incomplete. " : index.CheckedUploads ? "Also checked the channel’s uploads. " : "Account preview. ";
-                Say(note+counts+"Review the titles. If anything is missing, check your account or try a private playlist link.",index.Partial);
-            }
+            if(Local) Say(counts+"Export saves 320 kbps MP3s and an ordered M3U8 playlist. Completed tracks in this folder are reused.");
             else if(index.Partial) Say("The site returned a partial list. Refresh to retry or download the listed items. "+counts,true);
             else Say(counts+"One file per title. Repeat downloads in this folder skip completed files in the same format.");
         }
 
         async void Download()
         {
-            if (index==null || active!=null || destination==null || selected==0 || NeedsAccount) return;
-            expiry.Stop();
+            if (index==null || active!=null || destination==null || selected==0) return;
             var entries=index.Items.Where(i=>i.Selected && i.Eligible).ToArray();
             var mode=Mode;
             var path=destination;
@@ -371,12 +359,16 @@ namespace Cutroom
                             else Say(count+state+"  ·  "+item.Title);
                         }));
                     }));
-                string line=(summary.Stopped?"Stopped. ":"Finished. ")+summary.Saved+" saved, "+summary.Existing+" already on disk, "+summary.Failed+" failed.";
+                int unavailable = Local ? data.Items.Count - eligible : 0;
+                bool partial = Local && (summary.Message != null || summary.Failed > 0 || unavailable > 0);
+                string line=(summary.Stopped?"Stopped. ":partial?"Incomplete. ":"Finished. ")+summary.Saved+" saved, "+summary.Existing+" already on disk, "+summary.Failed+" failed.";
+                if (unavailable > 0) line += " " + unavailable + " unavailable.";
+                if (summary.Playlist!=null)
+                    line+=(partial?" Partial playlist · ":" Playlist · ")+summary.Playlist+".";
                 if (!String.IsNullOrWhiteSpace(summary.Message)) line+=" "+summary.Message;
                 else if (summary.Failed>0) line+=" Hover over Failed for the reason.";
-                if(account!=null) line+=" Session ended. Sign in again for another run.";
-                else if(summary.Stopped || summary.Failed>0) line+=" Download again to resume.";
-                Say(line,summary.Failed>0 || summary.Message!=null);
+                if(summary.Stopped || summary.Failed>0) line+=Local ? " Export again to resume." : " Download again to resume.";
+                Say(line,partial || summary.Failed>0 || summary.Message!=null);
             }
             catch(PathTooLongException){Say("Choose a shorter destination folder.",true);}
             catch(UnauthorizedAccessException){Say("Can’t write to this location. Choose a different folder.",true);}
@@ -386,9 +378,6 @@ namespace Cutroom
             finally
             {
                 foreach (var item in entries) if (item.Status=="Queued" || item.Status=="Working")item.Reset();
-                EndAccount();
-                if (data.Login!=null && data.Login.CleanupPending)
-                    Say(Label("BatchStatus").Text+" Restart RipStream to retry clearing the temporary profile.",true);
                 End();
             }
         }

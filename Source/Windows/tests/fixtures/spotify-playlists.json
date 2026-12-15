@@ -1,0 +1,18 @@
+{
+  "playlists": [
+    {
+      "name": "Window seat",
+      "items": [
+        { "track": { "trackName": "Harbor Lights", "artistName": "North Lantern" } },
+        { "track": { "trackName": "Night Ferry", "artistName": "Signal House" } },
+        { "track": { "trackName": "Harbor Lights", "artistName": "North Lantern" } }
+      ]
+    },
+    {
+      "name": "Rehearsal",
+      "items": [
+        { "track": { "trackName": "Harbor Lights (Live)", "artistName": "Signal House" } }
+      ]
+    }
+  ]
+}

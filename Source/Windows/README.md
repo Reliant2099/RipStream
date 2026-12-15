@@ -1,7 +1,7 @@
 # RipStream 1.6.0 for Windows x64
 
-The editable WPF project lives in `Source\Windows`. The prebuilt copy and
-its tools live in `Apps\Windows`. Build into this project to keep the
+The editable WPF project lives in `Source\Windows`. The original handoff
+supplies the tools and sample under `Apps\Windows`. Build into this project to keep the
 supplied release intact. The build needs Windows x64 with .NET Framework
 4.8, its C# compiler, PowerShell and an interactive Windows desktop. No
 SDK download or NuGet restore is needed. Extract the whole handoff to a
@@ -40,17 +40,21 @@ For a test-only pass without copying tools, use the following command from
 
 ## Offline test coverage
 
-- The core suite runs 749 checks across ten programs. It creates synthetic
-  recordings under `obj\tests` and exercises naming, link validation,
+- The core suites create synthetic recordings under `obj\tests` and exercise
+  naming, link validation,
   queue selection, cancellation, repeat downloads, session boundaries,
-  container copying and FFmpeg encoding. The sign-in tests use synthetic
+  container copying and FFmpeg encoding. Additional suites cover review
+  persistence, ranking, local attachment validation and MP3 export. The sign-in tests use synthetic
   data. They never launch Firefox or use saved browser profiles.
 - The optional UI suite runs against the newly built executable. It opens
   invisible WPF windows with isolated fixtures under `obj\ui`. QueueView
   checks the dark rows, scrolling and disabled selection during transfers.
   HandoffView checks valid and malformed browser arguments, hidden Paste
   buttons and the absence of automatic downloads. Both tests use the
-  Windows desktop session and leave browser registration unchanged.
+  Windows desktop session and leave browser registration unchanged. PlaylistReviewView
+  uses the built app's WPF startup, an isolated preferences folder, the TSV fixture
+  and the supplied sample clip. It exercises the review and export buttons and
+  supplies the results of the native pickers directly.
 - For the matching extension tests and instructions, see
   [Open in RipStream](../Browser/README.md). Run the desktop and extension
   tests together when changing how browser URLs are recognized.
@@ -80,25 +84,153 @@ page. They cannot start downloads, choose files or grant account access.
 Disable browser links before moving the executable, then enable them again
 at its new location. This avoids taking over a scheme used by another app.
 
+## Playlist review
+
+1. Start `bin\RipStream.exe` and open **Playlist review…**. Choose **Import file…**
+   and select [ten-songs.tsv](tests/fixtures/ten-songs.tsv) to try ten fictional songs.
+   You can also paste tab-separated columns from a spreadsheet. Plain lists append
+   to the current playlist in order, including repeats. **Switch or create playlist…**
+   lets you start a new list or reopen an earlier one.
+2. Select **Harbor Lights**. Compare the artist, title, duration and version warnings.
+   **Prefer lyric videos** breaks ties and adds “lyrics” to browser searches.
+   **Search YouTube** opens a search for that artist and title in your browser.
+   Use **Add candidate** to enter a result or your recording’s details, edit it
+   if needed, then choose **Accept candidate** or **Skip track**. Ranking uses
+   the candidates in the list or editor. Unmatched tracks stay pending.
+3. On an accepted candidate, choose **Attach local file…**. For the offline
+   smoke test choose `..\..\Apps\Windows\Sample clip.mp4`. Use a recording
+   you own or have permission to convert. Accepting a candidate only records
+   your decision. The export queue reads the local files you attached.
+4. Choose **Review exports**, check the tracks and destination, then click
+   **Export**. The queue saves a stereo 320 kbps MP3 per selected track
+   under `Reviewed tracks`, tagged with the accepted title and artist and
+   the track's original position. The UTF-8 `.m3u8` playlist uses relative
+   filenames in review order. Completed partial runs include successful
+   exports. Canceled jobs keep completed media and skip playlist publication.
+   Run it again with the same sources and destination to see **On disk**.
+5. To prepare files for a Jellyfin Music library, use **Keep in Jellyfin…**
+   in that queue. Select a local staging folder and review the displayed
+   path before clicking **Export**. A Jellyfin server must separately be
+   configured to read and scan the completed files.
+
+### Spotify and Apple Music
+
+Paste a full Spotify or Apple Music playlist URL into the main link field and
+choose **Review**. To use it without a developer account, pick **Choose export…**
+or **Paste track list…** on the provider page. Use rows with title, artist and
+optional duration separated by tabs. RipStream saves the provider and playlist
+ID alongside that import. Paste the link again and choose **Resume local copy**.
+This opens the last imported version. To refresh it, save a new copy. Earlier
+reviews remain under **Switch or create playlist…**. No changes sync back.
+Try either local fixture below.
+
+- **Spotify** accepts `Playlist*.json` from an account data export. Select one
+  playlist when a file contains several. Try [spotify-playlists.json](tests/fixtures/spotify-playlists.json).
+- **Apple Music or iTunes** accepts a tab-separated text export with English
+  `Name`, `Artist` and optional `Time` columns in UTF-8 or BOM-marked UTF-16.
+  Try [apple-music.txt](tests/fixtures/apple-music.txt).
+
+Each provider import starts a separate review. A complete saved playlist JSON
+response from either service can also supply metadata. A partial page or a
+missing track reports an error so the user can supply the complete list.
+File imports accept up to 16 MiB. Each playlist holds up to 2,000 tracks.
+
+### Find video links without a developer account
+
+For a quick live check, start an empty playlist, import
+[public-song.tsv](tests/fixtures/public-song.tsv) and choose **Find videos…**.
+Confirm **Selected song only** or search a batch. This sends the title and artist
+to [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API), checking up to
+three video recordings per distinct query for community-listed YouTube links.
+Coverage varies. Check the artist, duration and version before accepting. Use
+**Search YouTube** for other results. The app never uses these links as sources
+for conversion. No playback starts on its own.
+
+Each batch looks up to ten pending songs in order, skipping previous lookups.
+Cancel keeps completed results. A busy service may interrupt the batch.
+Retry later or repeat an individual search. The synthetic example names
+in ten-songs.tsv are for offline review tests and may have no results.
+The optional live WPF test is `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\ui.ps1 -PublicSong`.
+It searches for one public song in a separate test library.
+
+### Optional developer tools
+
+Build with `powershell -NoProfile -ExecutionPolicy Bypass -File .\PlaylistTools\build.ps1 -Test`.
+The tests use fake services. Neither tool requires, invokes or sends results
+to the downloader. Open them separately from the bin folder. These personal
+prototypes have no automatic transfer between services. Keep all developer
+credentials on your machine, outside the repo, logs and shared folders.
+
+- **PlaylistReader.exe** reads metadata for a playlist you own. Spotify needs
+  [Personal tier access](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers),
+  the public app client ID and a [registered redirect](https://developer.spotify.com/personal/documentation/web-api/concepts/redirect_uri)
+  of `http://127.0.0.1:8000/callback`. It uses browser sign-in with PKCE and
+  checks the signed-in owner. Apple requires a [signed developer token](https://developer.apple.com/documentation/applemusicapi/generating-developer-tokens)
+  and a public, user-shared catalog playlist. You confirm ownership yourself.
+  Private Apple library links and editorial lists are unsupported. No private
+  signing key or password belongs in the tool. Copying text puts it on your
+  Windows clipboard, which may retain or sync it. Close to end the session.
+- **PlaylistMatches.exe** is a watch-only client. Open your own track list,
+  then use **Search YouTube** in the browser or enter a restricted
+  [YouTube Data API v3 key](https://developers.google.com/youtube/data/getting-started)
+  in the window. **Find matches** sends up to ten unique song queries per
+  batch to Google. Review up to five results per song in YouTube order.
+  The [default daily search quota](https://developers.google.com/youtube/data/determine_quota_cost)
+  is 100 calls per project. Decisions and results are session-only. They
+  disappear when you close the window or open another list.
+
+### Pasted lists and local state
+
+Track lines use `title<TAB>artist[<TAB>duration]`. Durations accept whole
+seconds or `m:ss`. Optional candidate lines directly below a track use
+`@candidate<TAB>title<TAB>artist[<TAB>duration[<TAB>YouTube watch URL]]`.
+Leave the duration column empty to supply only the URL. The shorter
+[three-track fixture](tests/fixtures/playlist-review.tsv) includes a synthetic
+watch URL for offline testing. Imported metadata cannot attach local media.
+
+Decisions and local attachments are saved after each change to
+`%LOCALAPPDATA%\Cutroom\playlist-review-v1.json`. One review window can
+edit the library at a time. Reopening restores the last playlist and selects
+its first pending track. The library has a 16 MiB total limit. Editing
+the accepted match requires a fresh decision and attachment. The existing
+preferences and output-folder batch journal retain their formats.
+
+## Watch now and Keep in Jellyfin
+
+Paste a YouTube video URL and click **Watch now**, or choose a review candidate
+with a watch link. When installed, the optional player opens YouTube's own watch page
+in a private WebView2 window. **Open on YouTube** is available for restricted
+videos, sign-in or playback errors. A registered Windows package can use the
+official embed with its registered name. Playback never queues a conversion.
+
+The core build opens the default browser when the optional player is absent.
+To build the helper beside the developer executable, run
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-WatchPlayer.ps1 -CheckRuntime`.
+The first run retrieves the pinned WebView2 SDK and verifies its hash. Use
+`-Offline -CheckRuntime` once the package is cached. The runtime check opens
+an isolated blank page without playing a video.
+
+To stage a single recording, choose **Local file**, select a file you have
+permission to keep, and use **Keep in Jellyfin…**. Choose a local folder,
+review MP4 or MP3 and any trim settings, then choose **Export**. Switching
+sources restores your usual destination. Use a staging folder accessible to
+the appropriate Jellyfin library. Library scans and temporary playback are
+outside the desktop export process.
+
 ## Channels and playlists
 
-Preview reads public metadata through yt-dlp. Sign in & preview uses a
-temporary Firefox profile with explicit confirmation. YouTube channel links
+**Preview** and batch downloads always run signed out. RipStream reads
+public metadata through yt-dlp. YouTube channel links
 are normalized to the channel root to request uploads, Shorts and finished
 streams. A watch link with a playlist ID can be used in either mode. The
 main converter handles one video and the batch page uses the playlist.
 Both pages use the same desktop window. The queue remains scrollable during
 transfers. Only selection controls are locked in the list.
 Vimeo channels and showcases and TikTok profiles and collections depend
-on what the service returns to the selected account or a signed-out user.
-
-An approved channel preview can check the corresponding YouTube Uploads
-playlist using its own validated channel ID. Explicit playlists stay scoped
-to that list. Only the specific index object that performed the preview can
-seal a selection. Each eligible selected URL can use the profile once per
-batch. Inaccessible media can still fail. Private and unlisted uploads
-may be missing from listings. A Studio Content link with a channel ID can
-also be used. No passwords or account data are kept with the download index.
+on what the service makes public. A site may omit recordings or return
+unavailable titles. If a recording you have permission to save requires
+an account, open its direct video link in the main converter and choose
+**Sign in & convert**.
 
 The queue deduplicates by service ID and processes one recording at a time.
 Best available selects uncapped streams and uses FFmpeg stream copy. Video
@@ -111,20 +243,18 @@ app does not resume within an unfinished file.
 
 ## One-time sign-in
 
-Both sign-in actions use the Windows installation of Mozilla Firefox under
+**Sign in & convert** uses the Windows installation of Mozilla Firefox under
 Program Files. RipStream creates a separate, temporary Firefox profile under
 %LOCALAPPDATA%\Cutroom\OneTime. A fixed HTTPS sign-in page opens in Firefox.
 RipStream does not display a credential form or read passwords. After the
 window closes, the user must confirm before the bundled yt-dlp process
-can use that profile's cookies for one video or one collection. No account data is
+can use that profile's cookies for one video. No account data is
 included in preferences. Only the explicitly selected service is enabled.
 The app resolves short links without a session. Use a direct video address
 when a short link cannot open without a login.
 
-The profile is removed after retrieval, failure or cancellation. A signed-in
-batch preview also expires if no download is started in 15 minutes, the
-address changes or the user ends the session or leaves the batch page. Open
-Firefox windows can delay removal. RipStream retries abandoned profiles
+The profile is removed after retrieval, failure or cancellation. An open
+temporary Firefox window can delay removal. RipStream retries abandoned profiles
 at startup without touching active sessions. Removing a profile clears
 local data and does not revoke a login listed on the provider's servers.
 Some sites can restrict or suspend accounts used with download tools.
