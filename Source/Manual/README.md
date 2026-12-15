@@ -1,19 +1,21 @@
 # Building the RipStream user manual
 
+[Read the 14-chapter manual](https://reliant2099.github.io/RipStream-Site/manual.html) · [Download the PDF](https://reliant2099.github.io/RipStream-Site/RipStream-User-Manual.pdf) · [Troubleshoot a link](https://reliant2099.github.io/RipStream-Site/manual.html#links)
+
 Open PowerShell in this directory. Python 3.10+ is sufficient. There are no Python packages to install.
 
 ~~~powershell
 py -3.12 .\build.py
 ~~~
 
-Open the resulting **RipStream User Manual.html** in any modern browser. It includes the stylesheet, JavaScript, screenshots, logo and practice clip. Move that one file to share it. The matching release copy is under `Apps`. A second path argument is optional, for example `py -3.12 .\build.py "Preview.html"`.
+Open the resulting **RipStream User Manual.html** in a modern browser. It includes the stylesheet, JavaScript, screenshots, logo and practice clip. Move that one file to share it. To build to another path, use `py -3.12 .\build.py "Preview.html"`.
 
 ## Editing
 
 - `chapters.html` contains the chapters. Keep each header in the order group, anchor ID, icon, navigation label, page title, introduction and search keywords. If adding a chapter, update the contents and expected chapter count in the tests.
 - `layout.html` provides the page structure. `style.css` controls themes, responsive layout and print settings. `controls.js` handles navigation, keyboard search, the image viewer and printing.
 - `build.py` replaces icon and image markers, creates the waveform and embeds assets. Desktop images live under `shots`. The phone examples in `android` come from the simulated app tests. `popup.png` shows the browser extension.
-- `sample.mp4` is a generated five-second clip with a quiet tone. It also ships in Apps/Windows. Use fictional sample filenames in documentation and keep personal data out of screenshots.
+- `sample.mp4` is a generated five-second clip with a quiet tone. The Windows installer includes it in the Samples folder. Use fictional sample filenames and keep personal data out of screenshots.
 
 ## PDF and browser checks
 
@@ -28,5 +30,13 @@ npm.cmd install --no-save --package-lock=false playwright@1.62.1
 node .\qa.cjs
 ~~~
 
-The script uses Chrome under Program Files. Set `RIPSTREAM_CHROME` to the executable path if needed. It opens the generated local file in isolated offline contexts, checks navigation, search and images at five sizes, verifies the embedded sample, and regenerates preview PNGs and `proof.pdf` in this directory. To check a release directly, use `node .\qa.cjs "..\..\Apps\RipStream User Manual.html"`. Review the new output before replacing either release copy.
+The script uses Chrome under Program Files. Set `RIPSTREAM_CHROME` to the executable path if needed. It opens the generated local file in isolated offline contexts, checks navigation, search and images at five sizes, verifies the embedded sample and regenerates preview PNGs and `proof.pdf` in this directory. It also checks that each chapter fits one A4 page.
+
+## Refresh the website and artwork
+
+1. Check each device against the [public catalog](../../updates/catalog.json). Label development-only controls separately. Keep the [FAQ](https://reliant2099.github.io/RipStream-Site/#faq) and manual consistent about video backups, sign-in and local file support.
+2. After running both commands above, inspect the printed pages. Copy the generated HTML to `manual.html` and the PDF to `RipStream-User-Manual.pdf` in the separate RipStream-Site checkout. Keep previously released installers and archives intact.
+3. For screenshot changes, copy `shots/desktop.png`, `android/startup.png` and `popup.png` to the site as `windows.png`, `android.png` and `popup.png`. Review the screenshots at phone and desktop sizes.
+4. From the source repository root, run `node Source/Packaging/render-brand.cjs dist/site dist/local/brand.png` with the site checkout at `dist/site` and the output directory present. The renderer uses Playwright, Chrome, the site's logo, wave and current screenshots. Check the 1280 × 640 preview before copying it to both `.github/ripstream.png` and the site's `ripstream.png`.
+5. Run the [site checks](../../updates/README.md#check-the-catalog-locally) and review the generated preview. Refresh cache versions on changed site assets. Check the live guide and PDF after publishing.
 

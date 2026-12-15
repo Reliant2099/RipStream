@@ -4,7 +4,7 @@ about: Report a reproducible problem without sharing private media
 title: "[Platform and version] "
 ---
 
-Reports in the public issue tracker are visible to everyone. Use the sample clip or a fictional playlist. Omit private links, account names, local file paths, exports, cookies, signing material and original media. Avoid raw logs or full-screen captures.
+Reports in the public issue tracker are visible to everyone. Use the sample clip when possible. Omit private links, account names, local file paths, exports, cookies, signing material and original media. Avoid raw logs or full-screen captures.
 
 **Build and environment**
 

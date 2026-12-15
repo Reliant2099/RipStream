@@ -1,6 +1,8 @@
-# RipStream handoff checks
+# Original RipStream handoff checks · 14 December 2026
 
-Snapshot from 14 December 2026 on Windows x64. The bundled applications are test builds. Use the five-second sample for an offline smoke test before trying private content or a large batch.
+> **Historical record.** These results cover the first [portable handoff](../HANDOFF.md) on Windows x64. For later builds, follow the [current verification instructions](../Source/Packaging/README.md).
+>
+> [Current README](../README.md) · [User manual](https://reliant2099.github.io/RipStream-Site/manual.html) · [Official downloads](https://reliant2099.github.io/RipStream-Site/)
 
 | Area | Checks completed | Remaining check |
 | --- | --- | --- |
@@ -19,11 +21,10 @@ The browser integration was unavailable in this session, so the checks used Play
 - Compared the downloaded sample to its source. Checked offline navigation with no external network requests or console errors. The A4 PDF contains 13 pages.
 - Repeat the checks with [the manual project](../Source/Manual/README.md). For the applications, see the commands in [AGENTS.md](../AGENTS.md) and the component READMEs.
 
-## First test after moving
+## Checks planned for the original ZIP
 
-1. Verify the snapshot with `py -3.12 .\Verify.py` at the project root. This detects differences from the bundled manifest. Keep an original ZIP separately.
+1. Verify the snapshot with `py -3.12 .\Verify.py` at the project root. This detects differences from the manifest bundled with that archive. Keep an original ZIP separately.
 2. Use the sample in Apps/Windows to make an MP3 and a trimmed MP4. Enable browser links in the intended copy, then send a link and confirm it waits for review.
 3. On a compatible Android phone, check a short public recording and the Downloads/RipStream folder. Try a small test export before a large owner archive.
 
 For feedback, record the version, steps, result and exact error. Remove private URLs and account details from screenshots.
-

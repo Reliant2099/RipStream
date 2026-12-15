@@ -20,9 +20,11 @@ your default browser. Read Privacy.md before using online features.
    If Windows blocks the script, a checksum differs or tools already exists,
    stop and keep using the old installation. Do not bypass local policy.
 3. After the helper reports success, open the new RipStream.exe. Choose
-   Local file, select Samples\Sample clip.mp4 and save an MP3 in an empty
-   folder. Play the five-second tone. For browser links, press F1 and
-   confirm the switch after checking both paths.
+   From file and click Browse. Select Samples\Sample clip.mp4, choose MP3
+   and pick an empty folder under Save to. Click Convert to MP3, then
+   Show file. Play the five-second tone.
+4. For browser links, press F1 in the new copy. Choose Switch browser links
+   and check both paths before confirming.
 
 To roll back, disable browser links with F1 in this copy, close it and
 enable them again in the previous one. Keep %LOCALAPPDATA%\Cutroom and

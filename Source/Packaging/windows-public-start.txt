@@ -1,11 +1,21 @@
 RipStream for Windows x64 | Public preview
 
-Open RipStream from Start. Try Local file and select Samples\Sample clip.mp4
-to make a five-second MP3. Try trimming an MP4 to 0:01-0:04. Use only recordings
-you own or have permission to save. Read Privacy.md before online use.
+Open RipStream from Start. The RipStream user manual and sample work offline.
+Use recordings you own or have permission to save. Read Privacy.md before
+using online features.
 
-The guide and sample work offline. Browser extensions are separate and optional.
-Press F1 to connect browser links. Watch now opens your browser.
+1. Try the sample. Choose From file and click Browse. Open
+   %LOCALAPPDATA%\Programs\RipStream\Samples\Sample clip.mp4
+   Choose MP3, check Save to and click Convert to MP3. Choose Show file
+   and play the five-second tone.
+2. Save one video. Choose From link, paste a public video address, select
+   MP4 and click Download MP4. The link clears after a successful download.
+   For YouTube, Watch now opens the video in your browser.
+3. Save several videos. Choose Channels & playlists and paste a YouTube
+   playlist link. Click Preview, check the titles and folder, then choose
+   Download. Use Open folder to find the files.
+
+Browser extensions are separate and optional. Press F1 to connect browser links.
 Keep %LOCALAPPDATA%\Cutroom and the .cutroom-batch-v1.tsv file in each output folder
 to preserve settings and completion history.
 

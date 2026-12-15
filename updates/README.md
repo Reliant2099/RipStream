@@ -14,11 +14,15 @@ also use the pinned GitHub CLI with an existing sign-in to read
 Only a newer build for the running platform shows **Update**. A missing
 or null platform means no installer is available. Malformed entries and
 network errors produce a retry option. No check starts a download or
-installation. The new builds open a fixed page ending in `#windows`,
-`#android` or `#macos`. A feed entry cannot supply a destination URL.
-Windows 1.6.1, Android 0.4's original APK and Mac 0.2.1 use the older
-original release URL. Existing testers may need to open the product page
-manually to install the first updated build.
+installation. Windows 1.6.5 and Android 0.5.2 open the product page at
+`#windows` and `#android`. Mac 0.2.1 and the older Android 0.4 build open
+the matching GitHub release. Mac 0.2.2 development builds use `#macos`.
+Open the product page directly if an older version cannot check for updates.
+
+The separate Windows shortcut uses the same public feed to find the matching
+installer. It verifies the file size and SHA-256 from the release without
+running the installer. The [Windows guide](../Source/Windows/README.md#windows-availability-and-updates)
+also covers checking without downloading.
 
 ## Check the catalog locally
 
@@ -56,8 +60,10 @@ The first command compares the checked-in feeds with the catalog. The second
 checks the actual bytes and produces separate preview and stable folders with
 download links, feeds and checksums. The optional site is a preview only.
 The third uses Playwright and `RIPSTREAM_TEST_BROWSER` to test all five tabs,
-their links, hashes, keyboard navigation and layout offline. It never opens
-an asset link. No command edits the site checkout or publishes anything.
+their links, hashes, screenshots, FAQs, keyboard navigation and layout offline.
+It checks the [HTML and PDF manuals](../Source/Manual/README.md#refresh-the-website-and-artwork)
+in the site preview. It never opens a remote download. No command edits the
+site checkout or publishes anything.
 
 The website template and catalog must agree about which tabs offer files.
 For a new package, replace the tab's guide with the file metadata,

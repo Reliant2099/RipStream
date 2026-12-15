@@ -1,36 +1,56 @@
-# RipStream for Mac · early test build
+# RipStream for Mac
 
-The native Mac app converts a local recording to M4A audio or MP4 video with
-Apple's AVFoundation. Use **Choose File**, pick a format and choose **Export**.
-Save to a new name. **Show in Finder** reveals the result. Canceling an export
-removes the temporary file. The app menu opens the Mac download page.
+Convert a local recording to M4A audio or MP4 video on **macOS 13 or
+newer** with Apple silicon or Intel. Both the public preview and this
+checkout use Apple’s AVFoundation. Neither supports web links, MP3 export,
+playlists or the browser extension.
 
-Development version 0.2.2 (build 4) targets macOS 13 and later on Intel and Apple silicon.
-It has no web media retrieval, MP3 encoding, playlist features or browser
-extension integration. Supported input formats depend on macOS.
+The public DMG is **0.2.1 (build 3)**. See its [matching source](https://github.com/Reliant2099/RipStream/tree/macos-0.2.1/Source/macOS).
+This checkout builds **0.2.2 (build 4)** with [different update controls](#updates).
 
 ## Install the public Mac preview
 
 1. Download the [universal DMG for macOS 13 or newer](https://github.com/Reliant2099/RipStream/releases/download/macos-0.2.1/RipStream-macOS-0.2.1-universal.dmg).
-   The [0.2.1 release notes](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1) list the checksum and tested hardware.
-2. Verify the SHA-256 against the release notes. Open the disk image, drag
-   RipStream to Applications, then eject the image. To keep the previous test
-   copy, move it to a separate folder before installing.
-3. Launch RipStream from Applications. This personal build uses an ad hoc
+   Find the checksum in the [0.2.1 release notes](https://github.com/Reliant2099/RipStream/releases/tag/macos-0.2.1).
+2. In Terminal, run `shasum -a 256 RipStream-macOS-0.2.1-universal.dmg`
+   in the download folder. If the SHA-256 matches the release notes, open
+   the disk image, drag RipStream to Applications, then eject the image.
+   To keep the previous test copy, move it to a separate folder before installing.
+3. Launch RipStream from Applications. This preview uses an ad hoc
    signature with no Apple Developer ID or notarization. macOS may block it.
    See [Apple's guidance on opening apps safely](https://support.apple.com/en-us/102445).
    Do not proceed if its origin or integrity is uncertain.
 
+## Export a recording
+
+1. Click **Choose File…** or press **⌘O**. Select a local recording
+   you have permission to convert. Try the [sample clip](../Manual/sample.mp4)
+   to check both formats.
+2. Under **Export as**, choose **M4A audio** for an audio track or
+   **MP4 video** for a video track. Click **Export…** and save to a
+   new filename. RipStream keeps the original and rejects existing names.
+3. After **Export complete**, click **Show in Finder** to locate the copy.
+   During an export, **Cancel** removes the temporary file.
+
+If a track is missing, choose a recording that contains the requested
+audio or video. If AVFoundation cannot convert the file, try a self-contained
+local recording in a format supported by your Mac. Keep the suggested
+`.m4a` or `.mp4` extension when renaming the output.
+
 ## Updates
 
-At launch the app checks the public RipStream-Updates version file on GitHub
-without signing in. It reuses a valid check for 24 hours. If a check fails,
-it clears the previous offer and retries on the next launch after an hour.
-Choose **Check for updates** or **Retry update check** to check immediately.
-**Update** opens the newer Mac
-download tab in your browser. If the check fails, **View downloads** opens the same page.
-Check the version and checksum on the Mac tab.
-Download and install the app manually. The check sends no media or filenames.
+At launch the app checks a public version file on GitHub without sending
+media or filenames. A successful check lasts 24 hours. Choose **Check for
+updates** at the bottom of the window to check immediately. Verify the
+version and checksum, then download and install any update manually.
+
+- **Public 0.2.1** opens the matching GitHub release when you click **Update**.
+  If a check fails, choose **Check for updates** to try again or **View releases**
+  to browse GitHub. The app menu also offers **View releases on GitHub…**.
+- **Development 0.2.2** opens the [Mac download page](https://reliant2099.github.io/RipStream-Site/#macos)
+  from **Update** or **View Mac downloads…** in the app menu. A failed check
+  offers **Retry update check** and **View downloads**. The next automatic
+  attempt runs at launch after at least an hour.
 
 ## Run on a Mac
 

@@ -1,47 +1,83 @@
 # RipStream Android 0.5.2 · ARM64 preview
 
-A standalone Java application for Android 10 and newer on ARM64.
-Open the project folder for the app source. No PC service, API key,
-browser profile or account credentials are needed. Google handles sign-in
-for owner exports. The Windows edition is separate.
+Save a public video or audio track on **Android 10 or newer, ARM64**.
+RipStream runs on your phone and downloads links while signed out.
+For private YouTube uploads, [import files you exported](#import-your-own-youtube-uploads).
 
 [Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
 
-Version 0.5.2 (build 7) keeps the app ID `app.cutroom.phone`. It adds
-link guidance for social apps and browsers and clears the field after
-a successful single download. The native runtimes are unchanged from 0.5.1.
-Use the signed APK for installation. The unsigned APK is for verification only.
-The earlier 0.4 beta (build 4) started a new signing identity for fresh installs.
-It cannot upgrade the original 0.3 APK.
-New files go to Downloads/RipStream. Batch resume still recognizes
-unchanged files previously saved by this installation in Downloads/Cutroom.
+## Installing the public preview
+
+1. Compare the SHA-256 of `RipStream-Android-0.5.2-arm64.apk` with the
+   [published checksum](https://reliant2099.github.io/RipStream-Site/#checksums).
+   Stop if they differ. Keep Play Protect enabled.
+2. Open the signed APK in Files. Tap **Install** for a new installation or
+   **Update** over a matching 0.4 or 0.5 build to keep your batch history.
+3. If Android reports a signature conflict, keep the existing app installed.
+   Version 0.3 used a different signing key and cannot update in place.
+   The unsigned APK from a local build is for verification only.
 
 ## Sharing a video on Android
 
-1. Open an individual public video in the social app. Tap **Share** and choose **RipStream** if Android offers it. Otherwise, look for **Copy link** on the video and tap **Paste** in RipStream. Menu names vary by app.
-2. Check the link under **One video**. Choose **Video** or **Audio**, then tap **Download video** or **Download audio track**. Sharing alone never starts a download.
-3. Tap **Open downloads** and look in the RipStream folder.
+1. Open a public video you have permission to save. Tap **Share** and
+   choose **RipStream** if Android offers it. If no link comes through,
+   choose **Copy link** on the video and tap **Paste** in RipStream.
+2. Check the link under **One video**. Choose **Video** or **Audio**.
+   Keep **Best available** to copy the selected streams without re-encoding, or choose
+   **MP4 for editing** or **MP3 · 320 kbps** for a specific format.
+3. Tap **Download video** or **Download audio track**. Sharing alone never
+   starts a download. Tap **Open downloads** to find the result in `Downloads/RipStream`.
+
+After a successful single download, 0.5.2 clears the link, brings back **Paste**
+and keeps the result visible. A stopped or failed download keeps the link for retry.
+Wait for the current transfer to finish before sharing another video.
 
 ### When RipStream asks for a direct video link
 
-Stay in **One video** if you see “Paste a direct video link or choose channel and playlist mode.” **Channel or playlist** is for YouTube playlists and channels.
+Stay in **One video** for Reels. Older versions may say “Paste a direct
+video link or choose channel and playlist mode.” **Channel or playlist**
+is for YouTube collections.
+
+In 0.5.2, a tip under the field explains recognized share, chat and feed
+links. **Download** stays disabled until you replace the flagged link.
+Tap **Paste** beside the link. If **Paste** is hidden, clear the field first.
 
 | What you see | Where to get the video link |
 | --- | --- |
-| **Facebook** · `facebook.com/share/r/…` | Facebook’s **Share → Copy link** can give you a short link. If you’re in the app, try pasting that link into Brave and opening it. Once the Reel is playing on its own page, copy the URL from **Brave’s address bar** or use **Brave’s Share menu**. Look for `facebook.com/reel/` followed by digits. |
+| **Facebook** · `facebook.com/share/r/…` | Facebook’s **Share → Copy link** in Brave can give you a short link. Open the Reel on its own page in Brave. Once it loads, copy the URL from **Brave’s address bar** or use **Brave’s Share menu**. Look for `facebook.com/reel/` followed by digits. |
 | **Instagram** · `instagram.com/direct/t/…` | This address opens a conversation. Open the Reel in the chat, then use the Reel’s **Share** or **⋯** menu and choose **Copy link**. In Brave, look for **Share to → Copy link**. A Reel address looks like `instagram.com/reel/…`. Keep chat links private. |
 | **Instagram** · `instagram.com/reels/` with no code | This opens the feed. Choose one Reel and copy its link from the Reel’s menu. |
-| **Other short links** · `fb.watch/…`, `instagram.com/share/…`, `vm.tiktok.com/…` or `vt.tiktok.com/…` | Open the link in a browser. If it takes you to an individual public video, copy the full address after the page loads. |
+| **Other short links** · `fb.watch/…`, `instagram.com/share/…`, `vm.tiktok.com/…`, `vt.tiktok.com/…` or `tiktok.com/t/…` | Open the link in a browser. If it takes you to an individual public video, copy the full address after the page loads. |
 
-Tap **Paste** to replace the link. In 0.5.1 and earlier, clear the field first to bring **Paste** back. If RipStream accepts the link but the download fails, check whether the video plays while signed out. RipStream cannot use your social app’s sign-in.
+If the link is accepted but the download fails, check whether the video
+plays while signed out and whether there’s room for both the temporary
+and finished files. A site can still restrict downloads.
 
-**In 0.5.2**, RipStream shows tips under the field for recognized short links, Instagram chats and the Reels feed. You can tap **Paste** right there. A successful single video or audio download clears the field and keeps the result visible. A stopped or failed download keeps the link for retry. Batch selections are unchanged.
+## Save a public YouTube collection
+
+1. Choose **Channel or playlist**, paste a public YouTube channel or
+   playlist link and tap **Preview recordings**.
+2. Tap **Review titles** to change the selection, then **Apply**.
+3. Choose a format and check the number of items on the download button
+   before tapping it.
+
+The preview skips duplicate IDs, private videos and live or upcoming
+streams. For lists over 10,000 entries, use smaller playlists.
+
+## Import your own YouTube uploads
+
+1. Tap **Sign in · My uploads**. Use **YouTube Studio** to save a recording
+   or **Google Takeout** to export videos, video metadata and playlists as
+   ZIP files. Google handles sign-in.
+2. In RipStream, tap **Choose ZIPs or videos** and select the recording
+   or all ZIP parts together. Check **Review titles** and tap **Apply**.
+3. Choose **Video → Original file** for an unchanged copy, or choose a
+   conversion format, then tap the save button. **Back to links** returns
+   to public downloads.
 
 ## Batch recovery
 
-These changes are new in 0.5.
-
-- If a batch finishes with errors, review the failed titles that remain selected and retry. A stopped job or a connection failure can leave the original selection in place. Retry in the same format to skip completed items.
+- After a successful batch the link and selection stay in place. If a batch finishes with errors, review the failed titles that remain selected and retry. A stopped job or a connection failure can leave the original selection in place. Retry in the same format to skip unchanged files previously saved by this installation in `Downloads/RipStream` or the older `Downloads/Cutroom` folder.
 - After an interruption, choose the files or link again. Before the next job, RipStream checks the last save, removes its own incomplete copy or verifies the published bytes and repairs batch history. It keeps no permanent permission to the source documents.
 - For individually selected files, RipStream reads each selected recording into temporary storage and checks its SHA-256 digest. This detects replacements even if the filename and length stay the same. Allow space for this check. For older 0.4 entries, original copies can be verified byte for byte. A converted recording from that version may be saved once more because its source digest is unknown.
 
@@ -85,11 +121,9 @@ and the complete notices. Do not distribute a Gradle-generated APK.
 
 ## License and corresponding source
 
-The original RipStream Android application code in this directory is
-licensed under [GNU GPL version 3](LICENSE) only. You may redistribute
-it and modified versions, including commercially, under those terms.
-There is no warranty. This grant is specific to Android. Third-party
-works retain their own licenses and attribution notices.
+RipStream’s original code is licensed under [GNU GPL version 3](LICENSE)
+only. See the [project license](../../README.md#license). Third-party
+components retain their own licenses and attribution notices.
 
 The [0.5.2 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
 offers the exact application source in the tagged repository plus three
@@ -98,7 +132,7 @@ Build recipes and component hashes are documented separately for
 [the media tools and QuickJS-NG](pack/native/MediaSources.md),
 [Python and its libraries](pack/native/PythonSources.md) and
 [the Java, Kotlin and yt-dlp components](pack/native/ManagedSources.md).
-The app displays the license texts in **About RipStream \u2192 Notices**.
+The app displays the license texts in **About RipStream → Notices**.
 
 ## Run the tests
 
@@ -121,14 +155,12 @@ real devices with 4 KB and 16 KB pages. The [strict APK check](pack/README.md#na
 passes for all 81 native files in 0.5.2. The earlier 0.4 APK has
 five incompatible libraries on 16 KB devices.
 
-## Installing the public preview
+## Signing release candidates
 
-On Android 10+ ARM64, verify the checksum of the signed APK
-`RipStream-Android-0.5.2-arm64.apk`. Open it in Files and choose Update over
-a matching 0.4 or 0.5 beta or Install for a new device. Keep Play Protect enabled. If Android
-reports a signature conflict, stop and keep the existing installation.
+Version 0.5.2 (build 7) keeps the app ID `app.cutroom.phone` and uses
+the same native runtimes as 0.5.1.
 
-The 0.4 signing certificate SHA-256 is
+The signing certificate used since 0.4 has SHA-256 fingerprint
 `e0d96d026a9ad24ff987b30f477d4dc98ec6d0ec71d3eb301ce8ba966d5e116d`.
 This is a public fingerprint. The private key and its Windows account
 protected password stay under `%LOCALAPPDATA%\Cutroom\AndroidSigning`,

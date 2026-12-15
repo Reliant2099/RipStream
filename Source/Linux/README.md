@@ -1,17 +1,22 @@
-# RipStream 0.1.1 for Linux (development)
+# RipStream for Linux
 
 RipStream converts recordings to MP3 audio or MP4 video on
 **Ubuntu 24.04 LTS for x86-64**. It uses GTK 3, FFmpeg and Ubuntu's system
-Python 3.12. The 0.1.1 development build also accepts direct public video
-links with a separately installed copy of yt-dlp. The published 0.1.0
-preview handles local recordings only.
+Python 3.12.
+
+- The [public 0.1.0 preview](https://github.com/Reliant2099/RipStream/releases/tag/linux-0.1.0)
+  converts local files. Its [matching source](https://github.com/Reliant2099/RipStream/tree/linux-0.1.0/Source/Linux) is tagged `linux-0.1.0`.
+- The [0.1.1 development build](#build-and-test) adds **Public link**
+  with a separate installation of yt-dlp. Installing yt-dlp alone leaves
+  the controls in 0.1.0 unchanged.
 
 ## Install and try it
 
 Download `RipStream-Linux-0.1.0-amd64.deb` from the
 [Linux release](https://github.com/Reliant2099/RipStream/releases/tag/linux-0.1.0).
-Open a terminal in the download folder. APT may need internet access
-to install missing dependencies.
+Open a terminal in the download folder. Run `sha256sum RipStream-Linux-0.1.0-amd64.deb`
+and compare the result with the [published checksum](https://reliant2099.github.io/RipStream-Site/#checksums).
+If it matches, install the package. APT may need internet access for missing dependencies.
 
 ```sh
 sudo apt install ./RipStream-Linux-0.1.0-amd64.deb
@@ -19,15 +24,19 @@ ripstream
 ```
 
 You can also launch **RipStream** from the applications menu.
-Use **Choose file…** to select a local video with audio that you have
-permission to convert. Choose **MP3** and check **Save as**. Use
-**Browse…** to pick a different location. Choose **Convert to MP3**,
-then **Open folder** and play the result.
 
-MP3 exports use 192 kbps. MP4 exports require a video track and use
-H.264 with AAC when audio is present. Choose a new filename on a writable
-drive. The 0.1.0 preview requires hard links, such as on ext4. The app
-refuses to overwrite an existing file.
+1. Use **Choose file…** to select a recording you have permission to convert.
+   Try the [five-second sample](../Manual/sample.mp4) for an offline check.
+2. Choose **MP3** for audio or **MP4** for video. Check **Save as**.
+   The suggested name adds `(converted)` beside the original. Use
+   **Browse…** to change the name or folder.
+3. Choose **Convert to MP3** or **Convert to MP4**, then **Open folder**
+   and play the result.
+
+MP3 exports require an audio track and use 192 kbps. MP4 exports require
+a video track and use H.264 with AAC when audio is present. Choose a new
+filename on a writable drive. The 0.1.0 preview requires hard links, such
+as on ext4. The app refuses to overwrite an existing file.
 
 ## Save a public video in 0.1.1
 
@@ -38,14 +47,20 @@ refuses to overwrite an existing file.
    you own or have permission to save. Supported formats include YouTube
    watch pages, Shorts and youtu.be links, Instagram posts and Reels,
    Facebook watch pages and Reels, TikTok video pages, X status links and
-   public Vimeo videos. For a shortened share address, open the video in
-   your browser first and copy the full address from the address bar.
+   public Vimeo videos.
 3. Choose **MP3** or **MP4**. Check the suggested filename and folder,
-   or use **Browse…** to choose a new path. Allow room for the downloaded
+   or use **Browse…** to choose a new path. The default folder is Downloads
+   if available, otherwise your home folder. Allow room for the downloaded
    recording and the converted file.
 4. Select **Download MP3** or **Download MP4**. After the transfer, the
    progress bar shows conversion. Use **Cancel** to stop. The app removes
    temporary files after a normal cancellation or failed transfer.
+
+If the download button stays disabled, paste the full HTTPS address of the individual
+video. For a Facebook share link, open the Reel in a browser and copy the
+address once it shows `facebook.com/reel/` followed by digits. For Instagram,
+choose **Copy link** from the Reel’s menu. A chat address or the Reels feed
+doesn’t identify a single video.
 
 Pasting a link runs a local format check. The app contacts the provider
 and media hosts only after you start the download. RipStream reconstructs
@@ -62,12 +77,13 @@ limits, wait before retrying.
 
 ## Saving to removable drives
 
-The current source build checks the destination before encoding. On Linux,
-if the filesystem refuses hard links, RipStream tries an atomic rename
-with `RENAME_NOREPLACE`. This protects a file that another app creates
-during conversion. The output appears at its chosen name only after encoding.
+The public 0.1.0 preview needs a drive that supports hard links. The 0.1.1
+source build checks the destination before encoding. If the filesystem
+refuses hard links, 0.1.1 tries an atomic rename with `RENAME_NOREPLACE`.
+This protects a file that another app creates during conversion. The output
+appears at its chosen name only after encoding.
 
-- If the drive supports neither operation, use **Browse…** to export to
+- If RipStream cannot save safely on the drive, use **Browse…** to export to
   your home folder first. Copy the finished recording to the drive.
 - If a filename is taken, choose a new name. On a full or read-only
   drive, free space or choose a writable destination and try again.
@@ -94,9 +110,8 @@ dpkg-deb --contents dist/RipStream-Linux-0.1.1-amd64.deb
 The native builder validates the desktop entry and uses `dpkg-deb`.
 Both builders verify the installed file list, ownership, permissions and
 contents before replacing the matching package in the output directory.
-The DEB contains CPython 3.12 bytecode for the converter, link parser and
-GTK interface, plus the stylesheet, icons and launchers.
-Bytecode can be reverse engineered.
+The 0.1.1 DEB contains CPython 3.12 bytecode for the converter, link parser
+and GTK interface, plus the stylesheet, icons and launchers.
 To run directly from the checkout, use
 `/usr/bin/python3 -B Source/Linux/ripstream.py` in a desktop session.
 

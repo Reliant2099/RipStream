@@ -1,8 +1,16 @@
 # Packaging RipStream
 
+For installation and first use, see the [Windows setup guide](Windows-setup.md),
+[Android instructions](../Android/README.md#installing-the-public-preview)
+or [browser extension setup](../Browser/README.md#install-or-update).
+The steps below are for testing and packaging the source.
+
 ## Offline checks and local candidates
 
-Run from the checkout root. The first command requires Python 3.12 and Node 24. It runs the release metadata checks, extension handoff tests and a disposable manual build. The remaining options are independent. None of these commands uploads files, changes access, starts a hosted job or requests a signing key.
+Run from the checkout root with Python 3.12 and Node 24. Each command runs
+the packaging tests, checks both extensions and builds a temporary HTML
+manual. Pick the command for the platform you changed. These checks run
+locally and leave published packages, feeds and signing keys alone.
 
 ```powershell
 py -3.12 -B Source/Packaging/verify_local.py
@@ -11,8 +19,8 @@ py -3.12 -B Source/Packaging/verify_local.py --windows --player --browser-qa --u
 py -3.12 -B Source/Packaging/verify_local.py --android --require-16k
 ```
 
-- **Windows** needs the [local tools and WPF prerequisites](../Windows/README.md) and an interactive desktop. The wrapper verifies all four tool hashes, compiles fresh binaries, runs synthetic tests and reopens the resulting ZIP. It verifies each member, then runs the UI tests against the extracted EXE. Output goes under a new `dist/local/` folder. Only a successful run writes `SHA256SUMS.txt`. The Windows ZIP includes a five-second sample clip and omits GitHub CLI. The adjacent extension ZIP includes setup instructions. The two submission archives are unsigned drafts.
-- **Optional extras** — `--player` uses a previously cached, checksum-verified WebView2 SDK. Without it, Watch now opens a browser. `--browser-qa` requires Playwright, Chrome and the [browser test variables](../Browser/README.md). Set `RIPSTREAM_TEST_BRAVE` for the real Brave test. The browser checks add a printable PDF to the Windows ZIP. The HTML manual is always included.
+- **Windows** needs the [local tools and WPF prerequisites](../Windows/README.md#build-test-and-run) and an interactive desktop. The wrapper verifies all four tool hashes, compiles fresh binaries, runs synthetic tests and reopens the resulting ZIP. It verifies each member, then runs the UI tests against the extracted EXE. Output goes under a new `dist/local/` folder. The wrapper writes `SHA256SUMS.txt` after the extracted app passes. The Windows ZIP includes a five-second sample clip and omits GitHub CLI. The adjacent extension ZIP includes setup instructions. The two submission archives are unsigned drafts.
+- **Optional extras** — `--player` uses a previously cached, checksum-verified WebView2 SDK. Without it, **Watch now** opens a browser. `--browser-qa` runs the [popup checks](../Browser/README.md#optional-developer-checks) and [manual checks](../Manual/README.md#pdf-and-browser-checks) with Playwright and Chrome. Set `RIPSTREAM_TEST_BRAVE` for the additional Brave test. The browser checks add a printable PDF to the Windows ZIP. The HTML manual is always included.
 - **Windows upgrade** — `--upgrade` adds a separate ZIP in `upgrade/` for a user who already has the verified tools. It omits media tools and the embedded player. Read [the upgrade instructions](upgrade-start.txt) before trying it. The included helper copies only known files into an empty tools location on a local, unsynced drive. Stop if local script policy blocks it. The automated check verifies the script against the local template before exercising it on disposable folders with a process-only policy override. Require the final success message from the check before using the kit.
 - **Android** needs a short path, JDK 17 in JAVA_HOME and the [verified dependency caches](../Android/README.md). This check creates an unsigned build and tests the 16 KB alignment of all native binaries. The 0.5.2 build uses [six pinned native inputs](../Android/pack/native/prepare.py). Keep signing separate from this verification run.
 - **Linux** needs FFmpeg and ffprobe. Windows uses the verified tools in Apps. GTK needs the native Linux environment. See the [DEB guide](../Linux/README.md).
@@ -29,7 +37,12 @@ The [release catalog](../../updates/README.md) lists public downloads and the cu
 
 For a public build, follow the [Windows setup guide](Windows-setup.md). The instructions below apply to the local, bundled test build only.
 
-Fresh builds include only the conversion clip in `Samples`. In-place upgrades leave other files in that folder untouched, including examples from older releases.
+Fresh builds include only `Samples\Sample clip.mp4`. In-place upgrades leave
+other files in that folder untouched, including examples from older releases.
+Check that [the local guide](windows-start.txt), [the public guide](windows-public-start.txt)
+and [the offline upgrade guide](upgrade-start.txt) match the controls in the
+build. The extension packager takes its own `START HERE.txt` from the
+numbered [Install or update](../Browser/README.md#install-or-update) section.
 
 Use a complete, successful Windows candidate from the command above with both the player and the printable manual. Use the verified x64 [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1) compiler. The upstream installer has SHA-256 `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`. Check its digital signature from Pyrsys B.V. The [portable installation option](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm) can keep these build tools outside the checkout. The builder pins the compiler separately.
 
@@ -61,7 +74,9 @@ Expect a five-second stereo MP3 and a three-second H.264/AAC MP4 trimmed from 0:
 
 ## Public releases and private testing
 
+RipStream is ad-free. Review the final files and setup flow for unrequested add-ons, promotional pop-ups, adware and malware. Check the media tools and their publishers, preserve normal operating system protections and stop on a warning or hash mismatch. Matching checksums establish file identity. They cannot certify a file as safe.
+
 1. [RipStream releases](https://github.com/Reliant2099/RipStream/releases) are public when published. Use the [public Windows setup](Windows-setup.md) for downloads. Keep private test builds and tool bundles local. Never upload signing keys, account data, media exports or credentials. Workflow logs and build artifacts can also be visible to others.
 2. For a public preview, check the version, file list and SHA-256 before publishing. Verify the downloaded file while signed out. Only announce available builds in the [update feed](../../updates/README.md).
-3. Update the [product page](https://github.com/Reliant2099/RipStream-Site) separately. Set the release tag, filename, hash and instructions for each public download. Use a build guide for source-only platforms. Check device links, keyboard navigation, mobile layout and checksum copying.
+3. Update the [product page](https://github.com/Reliant2099/RipStream-Site) separately. Set the release tag, filename, hash and instructions for each public download. Use a build guide for source-only platforms. [Refresh the manuals and artwork](../Manual/README.md#refresh-the-website-and-artwork). Check the FAQs, device links, keyboard navigation, mobile layout and checksum copying.
 4. Use [this template](tester-report.md) for bug reports. Review screenshots and logs for personal information before sharing. Keep test packages, private notes and signing credentials out of pull requests.
