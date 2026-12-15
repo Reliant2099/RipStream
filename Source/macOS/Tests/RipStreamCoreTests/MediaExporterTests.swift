@@ -46,6 +46,11 @@ final class MediaExporterTests: XCTestCase {
         try await MediaExporter.export(source: sample, destination: output, format: .mp4)
         let video = try await AVURLAsset(url: output).loadTracks(withMediaType: .video)
         XCTAssertFalse(video.isEmpty)
+        let trimmed = folder.appendingPathComponent("trim.mp4")
+        try await MediaExporter.export(source: sample, destination: trimmed, format: .mp4,
+                                       trim: ClipRange(start: "0:01", end: "0:04"))
+        let duration = try await AVURLAsset(url: trimmed).load(.duration)
+        XCTAssertEqual(duration.seconds, 3, accuracy: 0.15)
     }
 
     func testValidation() async throws {

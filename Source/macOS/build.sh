@@ -2,6 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    # Exercise real codecs on the disposable runner, even on a clean image.
+    export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+    brew install ffmpeg yt-dlp deno
+    ffmpeg -version | sed -n '1p'
+    ffprobe -version | sed -n '1p'
+    yt-dlp --ignore-config --version
+    deno --version
+fi
+
 swift test
 options=(-c release --arch arm64 --arch x86_64)
 swift build "${options[@]}" --product RipStream
@@ -50,6 +60,7 @@ codesign --verify --strict --all-architectures --verbose=2 "$installed"
 lipo "$installed/Contents/MacOS/RipStream" -verify_arch arm64 x86_64
 test "$(plutil -extract CFBundleIdentifier raw "$installed/Contents/Info.plist")" = app.cutroom.ripstream.mac
 test "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist")" = "$version"
+test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$installed/Contents/Info.plist")" = cutroom
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     # Launch only this disposable copy on the hosted Mac.
     "$installed/Contents/MacOS/RipStream" &
@@ -62,3 +73,5 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
 fi
 shasum -a 256 "$dmg"
 echo "Local test app at $app"
+echo "Verified disk image at $dmg"
+if [[ "${RIPSTREAM_REVEAL_DMG:-}" == 1 ]]; then /usr/bin/open -R "$dmg"; fi

@@ -9,7 +9,7 @@ final class MacUpdatesTests: XCTestCase {
     }
 
     func testOnlyHigherNumericBuildPrompts() {
-        let page = URL(string: "https://github.com/Reliant2099/RipStream/releases/tag/macos-0.3.0")!
+        let page = URL(string: "https://reliant2099.github.io/RipStream-Site/#macos")!
         XCTAssertEqual(result(), .available(version: "0.3.0", page: page))
         XCTAssertEqual(result(build: "2147483647"), .available(version: "0.3.0", page: page))
         XCTAssertEqual(result(build: "2", version: "99.9"), .current)
@@ -48,12 +48,39 @@ final class MacUpdatesTests: XCTestCase {
         }
     }
 
-    func testThrottleCountsAttemptsIncludingFailuresAndAllowsManualRetry() {
+    func testRetryWindowsAndManualChecks() {
         let now = Date(timeIntervalSince1970: 100000)
-        XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: nil, now: now, manual: false))
-        XCTAssertFalse(MacUpdates.shouldCheck(lastAttempt: now, now: now.addingTimeInterval(86399), manual: false))
-        XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now, now: now.addingTimeInterval(86400), manual: false))
-        XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now, now: now, manual: true))
-        XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now.addingTimeInterval(1), now: now, manual: false))
+        XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: nil, now: now, manual: false, cached: .failed))
+        for cached in [MacUpdates.Status.failed, .current, .unpublished, result()] {
+            let delay: TimeInterval = cached == .failed ? 3600 : 86400
+            XCTAssertFalse(MacUpdates.shouldCheck(lastAttempt: now, now: now.addingTimeInterval(delay - 1),
+                                                  manual: false, cached: cached))
+            XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now, now: now.addingTimeInterval(delay),
+                                                 manual: false, cached: cached))
+            XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now, now: now, manual: true, cached: cached))
+            XCTAssertTrue(MacUpdates.shouldCheck(lastAttempt: now.addingTimeInterval(1), now: now,
+                                                 manual: false, cached: cached))
+        }
+    }
+
+    @MainActor
+    func testFailedRefreshRemovesOfferAndRetriesAfterOneHour() async throws {
+        let suite = "MacUpdatesTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = Date(timeIntervalSince1970: 100000)
+        let feed = Data(#"{"schema":1,"macos":{"build":3,"version":"0.3.0","tag":"macos-0.3.0"}}"#.utf8)
+        let offer = await MacUpdates.check(installed: 2, manual: false, defaults: defaults, now: now) { feed }
+        XCTAssertEqual(offer, result())
+        let failed = await MacUpdates.check(installed: 2, manual: true, defaults: defaults, now: now) {
+            throw URLError(.notConnectedToInternet)
+        }
+        XCTAssertEqual(failed, .failed)
+        let early = await MacUpdates.check(installed: 2, manual: false, defaults: defaults,
+                                           now: now.addingTimeInterval(3599)) { feed }
+        XCTAssertEqual(early, .failed)
+        let recovered = await MacUpdates.check(installed: 2, manual: false, defaults: defaults,
+                                               now: now.addingTimeInterval(3600)) { feed }
+        XCTAssertEqual(recovered, offer)
     }
 }

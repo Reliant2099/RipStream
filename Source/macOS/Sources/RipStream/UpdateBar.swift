@@ -22,11 +22,10 @@ struct UpdateBar: View {
                     Text("No Mac release listed.")
                 case .failed:
                     Text("Couldn’t check for updates.")
-                    Link("View releases", destination: MacUpdates.releases)
+                    Link("View downloads", destination: MacUpdates.releases)
                 }
             }
-            Spacer()
-            Button("Check for updates") {
+            Button(status == .failed ? "Retry update check" : "Check for updates") {
                 Task { await check(manual: true) }
             }
             .disabled(checking)
@@ -37,23 +36,10 @@ struct UpdateBar: View {
     @MainActor
     private func check(manual: Bool) async {
         guard !checking else { return }
-        let defaults = UserDefaults.standard
-        let lastAttempt = defaults.object(forKey: "macUpdateAttempt") as? Date
-        let now = Date()
         // A bare SwiftPM executable has no app bundle metadata.
-        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 3
-        guard MacUpdates.shouldCheck(lastAttempt: lastAttempt, now: now, manual: manual) else {
-            status = MacUpdates.status(for: defaults.data(forKey: "macUpdateFeed"), installed: installed)
-            return
-        }
-
+        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 5
         checking = true
         defer { checking = false }
-        defaults.set(now, forKey: "macUpdateAttempt")
-        defaults.removeObject(forKey: "macUpdateFeed")
-        let data = try? await MacUpdates.fetch()
-        let result = MacUpdates.status(for: data, installed: installed)
-        if result != .failed { defaults.set(data, forKey: "macUpdateFeed") }
-        status = result
+        status = await MacUpdates.check(installed: installed, manual: manual)
     }
 }

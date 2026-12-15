@@ -1,9 +1,89 @@
-# RipStream for Mac · early test build
+# RipStream for Mac
 
-Convert a local recording to M4A audio or MP4 video on **macOS 13 or
-newer** with Apple silicon or Intel. The **0.2.1 preview (build 3)** uses
-Apple’s AVFoundation. Web links, MP3 export, playlists and the browser
-extension are unavailable on Mac.
+This checkout builds **0.3.0 (build 5)** for macOS 13 or newer on Apple
+silicon and Intel. It opens on **From link** and adds **From file** and
+**Channels & playlists** in the same layout as Windows.
+
+The [published 0.2.1 DMG](https://github.com/Reliant2099/RipStream/tree/macos-0.2.1/Source/macOS)
+is still the local MP4 and M4A converter. To try downloads, [build this
+checkout](#run-on-a-mac). Keep the previous copy until you have tried the new one.
+
+## Set up downloads in 0.3.0
+
+On first launch, choose **Set up media tools…**. You can return through
+**? → Media tools…**. RipStream checks for yt-dlp, FFmpeg, ffprobe and
+Deno in the app’s Helpers folder, `/opt/homebrew/bin` and `/usr/local/bin`.
+The source build ships without these third-party tools.
+
+If [Homebrew](https://brew.sh/) is installed, choose **Install with Homebrew**
+to download the tools and dependencies. You can also run the following
+command in Terminal and choose **Check again**. See the package pages for
+[yt-dlp](https://formulae.brew.sh/formula/yt-dlp), [FFmpeg](https://formulae.brew.sh/formula/ffmpeg)
+and [Deno](https://formulae.brew.sh/formula/deno) for system availability.
+
+```sh
+brew install yt-dlp ffmpeg deno
+```
+
+On older systems where Homebrew lacks a suitable package, use trusted
+compatible builds at the paths above. FFmpeg needs libx264 and libmp3lame.
+Use a recent yt-dlp with its [YouTube JavaScript components](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+and Deno for YouTube. RipStream disables downloader configuration files,
+plugins, disk cache and downloading remote components at runtime.
+
+## Save videos and audio in 0.3.0
+
+1. Choose **From link** (⌘L), then **Paste** a video you own or have
+   permission to save from YouTube, Facebook, Instagram, TikTok, X or
+   Vimeo. Recognition happens on this Mac. On YouTube, **Watch now**
+   opens your browser. The browser extension can also send a video or
+   collection through `cutroom://` to the installed app for review.
+2. Choose **MP4** and a resolution limit, or **MP3** and an audio bitrate.
+   **Trim clip** accepts seconds, M:SS or H:MM:SS. Leave **End** blank to
+   keep the rest. RipStream retrieves the full recording before trimming.
+3. Check **Save to** and click **Download MP4** or **Download MP3** (⌘Return).
+   A successful download clears the link. Choose **Show in Finder** to
+   locate the file. A failed or canceled download keeps the link for retry.
+   If a short link fails, copy the full address from the video page.
+
+**From file** (⌘O) also accepts a dropped recording. MP3 and resolution
+controls use FFmpeg. M4A and, when FFmpeg is missing, MP4 use Apple’s
+AVFoundation with a Save dialog. Files already on disk stay intact.
+
+### Channels & playlists
+
+Paste a YouTube channel or playlist, a TikTok profile or collection, or a
+Vimeo channel or showcase. Select **Preview**, review the checked titles,
+choose **Video** or **Audio only**, and click **Download**. **Best available**
+copies the selected streams. **MP4 for editing** creates H.264 video and AAC
+audio where present. **MP3** creates a 320 kbps audio track.
+
+Each title goes into a subfolder named after the collection. **Cancel**
+keeps completed files. Retry with the same folder and format to skip
+unchanged files. Keep the hidden `.cutroom-batch-v1.tsv` with the files.
+Unavailable titles, duplicates and live or upcoming streams can be omitted.
+Sites can restrict access or return partial results.
+
+### One-job sign-in
+
+Downloads start signed out. For a recording you can access through your
+account, paste the full address and choose **Sign in…** or **Sign in &
+preview**. Install Firefox in Applications and select **Open Separate
+Firefox**. Sign in to the selected service only. Quit that separate copy
+with ⌘Q without signing out, return to RipStream and confirm the job.
+
+Confirmation allows yt-dlp to read cookies for all sites in that temporary
+profile. RipStream never selects a regular browser profile on Mac. Approval
+covers one video or one preview and one run of the checked titles. Start
+the run within 15 minutes. Choose **End session**, change the address or
+leave the collection to end access sooner. Temporary data is removed after
+use once the separate browser exits. After a crash, cleanup runs at the next
+launch. Removing a profile does not revoke a session at the provider.
+Some services limit or suspend accounts used with download tools.
+
+The selected folder, format, quality and update cache stay in app preferences.
+Addresses passed to a media tool may appear in local process listings.
+See the [privacy guide](../../PRIVACY.md).
 
 ## Install the public Mac preview
 
@@ -18,7 +98,7 @@ extension are unavailable on Mac.
    See [Apple's guidance on opening apps safely](https://support.apple.com/en-us/102445).
    Do not proceed if its origin or integrity is uncertain.
 
-## Export a recording
+## Export a recording in the public 0.2.1 preview
 
 1. Click **Choose File…** or press **⌘O**. Select a local recording
    you have permission to convert. Try the [sample clip](../Manual/sample.mp4)
@@ -36,29 +116,45 @@ local recording in a format supported by your Mac. Keep the suggested
 
 ## Updates
 
-At launch, RipStream checks the public version file on GitHub without
-sending media or filenames. It remembers each attempt for 24 hours,
-including failed checks. Choose **Check for updates** at the bottom
-of the window to retry immediately.
+At launch the app checks a public version file on GitHub without sending
+media or filenames. A successful check lasts 24 hours. Choose **Check for
+updates** at the top of 0.3.0 or bottom of 0.2.1 to check immediately. Verify the
+version and checksum, then download and install any update manually.
 
-**Update** opens the newer Mac release in your browser. If the check fails,
-choose **View releases** or use **View releases on GitHub…** in the app
-menu. Verify the checksum before installing any update manually.
+- **Public 0.2.1** opens the matching GitHub release when you click **Update**.
+  If a check fails, choose **Check for updates** to try again or **View releases**
+  to browse GitHub. The app menu also offers **View releases on GitHub…**.
+- **Development 0.3.0** opens the [Mac download page](https://reliant2099.github.io/RipStream-Site/#macos)
+  from **Update** or **View Mac downloads…** in the app menu. A failed check
+  offers **Retry update check** and **View downloads**. The next automatic
+  attempt runs at launch after at least an hour.
 
 ## Run on a Mac
 
-Use this checkout or the [0.2.1 source](https://github.com/Reliant2099/RipStream/tree/macos-0.2.1/Source/macOS).
-Open Terminal in `Source/macOS` on a Mac with Xcode 15 or newer selected.
+On a Mac with Xcode 15 or newer selected, open **Build RipStream.command**
+in this folder to test, build and reveal the universal disk image in Finder.
+Drag RipStream to Applications, open it, then set up media tools.
+For a quicker debug run, open Terminal here and use the SwiftPM project.
 
 ```sh
 swift test
-swift run RipStream
+bash script/build_and_run.sh --verify
 ```
 
-The tests use a generated tone and the synthetic clip in `../Manual/sample.mp4`.
-For an end-to-end check, open that clip, export both formats and play them
-in QuickTime Player. Confirm that the original still plays and that an
-existing destination stays unchanged. Try Cancel with a longer local clip.
+The tests use fake provider output, temporary profiles, a generated tone
+and the synthetic clip in `../Manual/sample.mp4`. They cover link and browser
+validation, one-job access, queue resume, cancellation and local conversion.
+The FFmpeg codec test skips when the tools are missing. Run again after
+installing them. The debug script also accepts `--debug`, `--logs` and
+`--telemetry`. It stages a local app under `dist`.
+
+For a manual check, drop the sample into **From file**, export M4A and
+MP3 and trim an MP4 from 0:01 to 0:04. Play each result and check that
+the original stayed intact. Send a video and a playlist through the
+extension and confirm each waits for review. Check cancellation, refresh,
+duplicate detection, link clearing and session expiry with recordings
+you have permission to use. Test on both Intel and Apple silicon before
+distributing. Keep account data and media out of test archives.
 
 ## Create a universal test app
 
@@ -71,9 +167,8 @@ folder. The hosted Mac also starts the installed copy as a smoke test.
 The [Mac test build](https://github.com/Reliant2099/RipStream/actions/workflows/macos.yml)
 can also be started manually from GitHub Actions or by pushing a dedicated
 `mac-test-*` tag. Ordinary commits and Windows release tags do not trigger it.
-Check the account’s included compute usage first. The workflow has
-read-only access to code, uses no developer credentials and retains
-a test artifact for three days.
+Check the account's included compute usage first. The workflow has read-only access to code, uses no
+developer credentials, and retains a test artifact for three days.
 It does not publish a release. Apple Developer ID signing, notarization and
 physical testing are still needed before wider distribution. Gatekeeper may
 block a downloaded test app. The hosted launch check does not simulate

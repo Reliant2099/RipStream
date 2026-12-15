@@ -27,7 +27,8 @@ public enum MediaExporter {
         }
     }
 
-    public static func export(source: URL, destination: URL, format: ExportFormat) async throws {
+    public static func export(source: URL, destination: URL, format: ExportFormat,
+                              trim: ClipRange? = nil) async throws {
         try Task.checkCancellation()
         let files = FileManager.default
         for url in [source, destination] {
@@ -54,6 +55,13 @@ public enum MediaExporter {
         let fileType: AVFileType = format == .m4a ? .m4a : .mp4
         guard let session = AVAssetExportSession(asset: asset, presetName: preset),
               session.supportedFileTypes.contains(fileType) else { throw Failure.unsupported }
+        if let trim {
+            let duration = try await asset.load(.duration)
+            let end = min(trim.end ?? duration.seconds, duration.seconds)
+            guard end.isFinite, trim.start < end else { throw ClipRange.Invalid.outsideRecording }
+            session.timeRange = CMTimeRange(start: CMTime(seconds: trim.start, preferredTimescale: 600),
+                                             end: CMTime(seconds: end, preferredTimescale: 600))
+        }
 
         let staging = destination.deletingLastPathComponent()
             .appendingPathComponent(".ripstream-\(UUID().uuidString)", isDirectory: true)

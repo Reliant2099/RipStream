@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "RipStreamCore"),
         .executableTarget(name: "RipStream", dependencies: ["RipStreamCore"]),
-        .testTarget(name: "RipStreamCoreTests", dependencies: ["RipStreamCore"])
+        .testTarget(name: "RipStreamCoreTests", dependencies: ["RipStreamCore"]),
+        .testTarget(name: "RipStreamTests", dependencies: ["RipStream", "RipStreamCore"])
     ]
 )
