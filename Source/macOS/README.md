@@ -30,8 +30,9 @@ tests the host architecture, builds both slices, verifies them with `lipo`,
 and places a new app and ZIP under `dist/build.*/`. Each build has its own folder.
 
 The [Mac test build](https://github.com/Reliant2099/RipStream/actions/workflows/macos.yml)
-can also be started manually from GitHub Actions. Check the account's included
-compute usage first. The workflow has read-only access to code, uses no
+can also be started manually from GitHub Actions or by pushing a dedicated
+`mac-test-*` tag. Ordinary commits and Windows release tags do not trigger it.
+Check the account's included compute usage first. The workflow has read-only access to code, uses no
 developer credentials, and retains a private test artifact for three days.
 It does not publish a release. Apple Developer ID signing, notarization and
 physical testing are still needed before wider distribution. Gatekeeper may
