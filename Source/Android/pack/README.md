@@ -1,4 +1,4 @@
-# Build RipStream Android 0.5.1 on Windows
+# Build RipStream Android 0.5.2 on Windows
 
 Use PowerShell and a 64-bit OpenJDK 17 installation. The project needs the
 standard Android source and resources under project\app\src\main, including the
@@ -50,7 +50,7 @@ The scanner returns 0 on success, 2 for incompatible load segments and
 1 for an unreadable or malformed payload. A clean scan still requires
 conversion and playback tests on 4 KB and 16 KB ARM64 devices.
 
-All 81 ARM64 binaries in the public 0.5.1 runtime passed static 16 KB
+All 81 ARM64 binaries in the public 0.5.2 runtime passed static 16 KB
 alignment checks. An isolated 4 KB device test ran the pinned Python,
 QuickJS-NG, yt-dlp, FFmpeg and FFprobe on synthetic data. It checked
 the four conversion modes and decoded every output. Native 16 KB

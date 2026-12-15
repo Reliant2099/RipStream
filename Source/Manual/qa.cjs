@@ -25,7 +25,7 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert.match(setup,/188 MB[\s\S]*installer is unsigned[\s\S]*RipStream-Setup-1\.6\.4-x64\.exe/);
  assert.match(setup,/Install to allow Setup to download FFmpeg, ffprobe, Deno and yt-dlp.*GitHub.*SHA-256/);
  assert.match(await p.locator('#review').textContent(),/Watch now opens YouTube in your default browser/);
- assert.match(await p.locator('#android').textContent(),/signed 0\.5\.1 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
+ assert.match(await p.locator('#android').textContent(),/signed 0\.5\.2 APK.*SHA-256.*0\.4 or 0\.5 beta.*Update/);
  assert.doesNotMatch(await p.locator('main').textContent(),/invited GitHub account|available as source only|locally built installer/i);
  assert.match(await p.locator('#convert').textContent(),/Choose folder….*Save to/);
  assert.match(await p.locator('#review').textContent(),/Review MP3s.*Choose folder…/);
@@ -52,6 +52,14 @@ const digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
  assert(await p.locator('#results').isHidden());
  await p.locator('#query').fill('zzzzz');assert.match(await p.locator('#results').innerText(),/No match/);await p.keyboard.press('Escape');
  await p.locator('#query').fill('paste disappeared');await p.locator('#hit-help').waitFor();await p.keyboard.press('Enter');await p.locator('#help.shown details[open]').first().waitFor();
+ const reels=p.locator('#help details').filter({hasText:'Facebook or Instagram Reel'});
+ for(const query of ['facebook.com/share/r/', 'instagram.com/direct/t/', 'Paste a direct video link']){
+   await p.locator('#query').fill(query);
+   assert.equal(await p.locator('#results a').first().getAttribute('href'),'#help');
+   await p.keyboard.press('Enter');
+   assert.match(await reels.innerText(),/Brave’s address bar[\s\S]*opens a chat[\s\S]*Copy link/);
+   await reels.locator('summary').click();
+ }
  await p.locator('#theme').click();assert.equal(await p.locator('html').getAttribute('data-theme'),'day');await p.locator('#theme').click();
  for(const item of items) {
    await go(item);

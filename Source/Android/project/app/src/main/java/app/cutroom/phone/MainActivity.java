@@ -24,6 +24,9 @@ public final class MainActivity extends Activity {
         MINT=0xff79f2c2, LILAC=0xffbba4ff, GRAY=0xffafb9c9, DARK=0xff0c2b23;
     LinearLayout form;
     EditText link;
+    private String shareHint;
+    private String pendingSingleId;
+    private boolean syncingLink;
     TextView paste, action, subtitle, help, hint, review, status;
     TextView uploads, collection, importHint, another;
     TextView checkUpdates, update;
@@ -153,14 +156,16 @@ public final class MainActivity extends Activity {
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
             public void afterTextChanged(Editable s) {
-                paste.setVisibility(s.length()==0?View.VISIBLE:View.GONE);
-                if(current==null && action!=null) {
-                    if(plan!=null && !plan.url.equals(s.toString())) clearPlan();
-                    show("",0,false);
-                }
+                shareHint=MediaEngine.shareHint(s.toString());
+                paste.setVisibility(s.length()==0 || shareHint!=null?View.VISIBLE:View.GONE);
+                if(current==null && plan!=null && !plan.url.equals(s.toString())) clearPlan();
+                if(syncingLink)return;
+                pendingSingleId=null;
+                if(current==null && action!=null) show("",0,false);
             }
         });
         subtitle=label("",13,GRAY,false);row(subtitle,8,-1);
+        subtitle.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         buildOwnerPanel();
         review=button("",15);review.setTextColor(MINT);surface(review,0xff203932,0xff386a5c,11);
         review.setOnClickListener(v->choose());row(review,9,-1);
@@ -192,17 +197,17 @@ public final class MainActivity extends Activity {
         update=button("",14);update.setTextColor(MINT);surface(update,0xff203932,0xff386a5c,11);
         update.setVisibility(View.GONE);row(update,7,-1);row(footer,7,-1);
         setContentView(screen);
-        String prior=message;
         if(current!=null) {
             batch=current.batch; owned=current.owner(); format=current.format;
-            if(!owned)link.setText(current.address);
+            if(!owned)syncLink(current.address);
+            if(!batch)pendingSingleId=current.id;
         } else if(saved!=null) {
             batch=saved.getBoolean("batch");format=saved.getInt("format");
             owned=saved.getBoolean("owned");
-            if(!owned)link.setText(saved.getString("link",""));
-            message=prior;
+            if(!owned)syncLink(saved.getString("link",""));
+            pendingSingleId=saved.getString("pendingSingleId");
         } else if(Intent.ACTION_SEND.equals(getIntent().getAction())) receive(getIntent());
-        else if(plan!=null) {batch=true;owned=plan.archive!=null;if(!owned)link.setText(plan.url);message=prior;}
+        else if(plan!=null) {batch=true;owned=plan.archive!=null;if(!owned)syncLink(plan.url);}
         if(format>=2) audioOption=format-2; else videoOption=format;
         render();
         checkForUpdates(false);
@@ -252,6 +257,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("link",link.getText().toString());out.putBoolean("batch",batch);out.putInt("format",format);
+        out.putString("pendingSingleId",pendingSingleId);
         out.putBoolean("owned",owned);
     }
     @Override protected void onResume(){super.onResume();listener=refresh;render();}
@@ -265,15 +271,31 @@ public final class MainActivity extends Activity {
     }
     void receive(Intent i) {
         CharSequence text=i.getCharSequenceExtra(Intent.EXTRA_TEXT);
-        if(!TextUtils.isEmpty(text)) applyText(text.toString());
+        ClipData clip=i.getClipData();
+        if(TextUtils.isEmpty(text) && clip!=null && clip.getItemCount()>0)
+            text=clip.getItemAt(0).getText();
+        if(TextUtils.isEmpty(text)) {
+            show("No link came through. On the video, choose Copy link and tap Paste here.",0,true);
+            return;
+        }
+        applyText(text.toString());
+    }
+    // Restoring the field or clearing a saved link must not dismiss the transfer result.
+    private void syncLink(String value) {
+        syncingLink=true;
+        link.setText(value);
+        syncingLink=false;
     }
     void applyText(String raw) {
         if(owned)showOwner(false);
         Matcher url=Pattern.compile("(?i)https?://[^\\s<>\"\\u0000-\\u001F]+").matcher(raw);
         String value=url.find()?url.group().replaceFirst("[.,;)]+$",""):raw.trim();
+        link.setText(value);
+        link.setSelection(shareHint==null?link.length():0);
+        if(shareHint!=null) {switchSource(false);return;}
         boolean single=valid(value,false), group=valid(value,true);
         if(single!=group) switchSource(group);
-        link.setText(value);link.setSelection(link.length());render();
+        else render();
     }
     boolean valid(String text,boolean group) {
         try {MediaEngine.normalize(text,group);return true;} catch(IllegalArgumentException ex){return false;}
@@ -365,6 +387,10 @@ public final class MainActivity extends Activity {
     }
     void render() {
         boolean busy=current!=null;
+        if(!busy && pendingSingleId!=null) {
+            if(!batch && !owned && pendingSingleId.equals(savedSingleId))syncLink("");
+            pendingSingleId=null;
+        }
         boolean localReady=owned && plan!=null && plan.archive!=null;
         uploads.setText(owned?"Back to links":"Sign in  ·  My uploads");uploads.setEnabled(!busy);
         addressRow.setVisibility(owned?View.GONE:View.VISIBLE);
@@ -382,7 +408,9 @@ public final class MainActivity extends Activity {
                 +(plan.archive.playlists.isEmpty()?"":"     ▾"));
         link.setEnabled(!busy);paste.setEnabled(!busy);
         link.setHint(batch?"YouTube channel or playlist link":"Paste a public video link");
-        subtitle.setText(batch?"Preview the list before saving. You can select individual titles.":"YouTube, Facebook, Instagram, TikTok, X and Vimeo");
+        boolean needsLink=!owned && !busy && shareHint!=null;
+        subtitle.setText(needsLink?shareHint:batch?"Preview the list before saving. You can select individual titles.":"YouTube, Facebook, Instagram, TikTok, X and Vimeo");
+        subtitle.setTextColor(needsLink?0xffffce88:GRAY);
         formats[1].setText(format>=2?"MP3 · 320 kbps":"MP4 for editing");
         formats[0].setText(owned&&format<2?"Original file":"Best available");
         select(sourceType,batch?1:0,MINT);select(kinds,format>=2?1:0,format>=2?LILAC:MINT);
@@ -400,12 +428,12 @@ public final class MainActivity extends Activity {
         }
         review.setVisibility(ready?View.VISIBLE:View.GONE);review.setEnabled(!busy);
         progress.setVisibility(busy?View.VISIBLE:View.GONE);progress.setIndeterminate(percent<=0);progress.setProgress(percent);
-        action.setEnabled(!stopping);
+        action.setEnabled(!stopping && !needsLink);
         String output=format>=2?"audio track":"video";
         action.setText(busy?(stopping?"Stopping…":current.scanning()?"Cancel preview":"Stop download"):
             ready?(count==0?"Choose titles":(owned?"Save ":"Download ")+count+" "+output+(count==1?"":"s")):
             owned?"Choose ZIPs or videos":batch?"Preview recordings":"Download "+output);
-        surface(action,busy?0xff373e4b:MINT,0,13);action.setTextColor(busy?WHITE:DARK);
+        surface(action,busy || needsLink?0xff373e4b:MINT,0,13);action.setTextColor(needsLink?GRAY:busy?WHITE:DARK);
         status.setText(message.isEmpty()?(owned?"Choose your downloaded files. Private web links alone won’t work.":"Use recordings you own or have permission to download."):message);
         status.setTextColor(error?0xffffaa9c:percent==100?MINT:GRAY);
     }
@@ -448,14 +476,16 @@ public final class MainActivity extends Activity {
             getPreferences(0).edit().putBoolean("asked",true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},11);
         }
-        enqueue(this,new Task(address,batch,format));
+        Task job=new Task(address,batch,format);
+        if(!batch)pendingSingleId=job.id;
+        enqueue(this,job);
     }
     void openDownloads() {
         try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
         catch(ActivityNotFoundException e){Toast.makeText(this,"In Files, open Downloads → RipStream.",Toast.LENGTH_LONG).show();}
     }
     void about() {
-        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5.1")
+        new AlertDialog.Builder(this).setTitle("RipStream for Android  ·  0.5.2")
             .setMessage("Paste a public or unlisted link, or use My uploads for private recordings you own. Google handles sign-in and sends your selected export to the phone. RipStream reads the files you choose.\n\nRun the same batch again in the same format to skip completed files. Keep free space for source and converted copies. Files in Downloads can be seen outside RipStream.\n\nDownloads contact the selected site and its media servers. RipStream uses yt-dlp, FFmpeg and youtubedl-android. The source package includes component notices.")
             .setNeutralButton("Notices",(dialog,which)->ThirdPartyNotices.show(this))
             .setPositiveButton("Done",null).show();

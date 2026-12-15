@@ -54,7 +54,9 @@ function rank(){
    if(score([label,h,alias,...lines].join(' '))!==terms.length)continue;
    let best=0, line=lines[0];
    for(const s of lines){const n=score(s);if(n>best){best=n;line=s;}}
-   const value=score(label)*8+score(h)*4+score(alias)*4+best*3;
+   // Prefer a copied message over chapters that happen to contain the same words.
+   const exact=terms.length>1 && lines.some(s=>s.toLowerCase().includes(terms.join(' ')));
+   const value=score(label)*8+score(h)*4+score(alias)*4+best*3+(exact?terms.length:0);
    matches.push({p,label,h,line,value});
  }
  matches.sort((a,b)=>b.value-a.value);

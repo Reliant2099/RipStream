@@ -21,6 +21,7 @@ public final class DownloadService extends Service {
     private static final Object TRANSFER_LOCK=new Object();
     private long previousUpdate;
     static final class Task {
+        final String id=java.util.UUID.randomUUID().toString();
         final String address;
         final boolean batch;
         final int format;
@@ -43,6 +44,8 @@ public final class DownloadService extends Service {
 
     // State stays inside the app process. Neither shared links nor jobs go into notifications.
     static Task current;
+    // A paused or recreated activity can recognize its completed save by ID alone.
+    static String savedSingleId;
     static MediaEngine.Plan plan;
     static boolean[] checked;
     static String message="";
@@ -157,6 +160,7 @@ public final class DownloadService extends Service {
     void finishBatch(Task job,MediaEngine.BatchResult result) {
         if(current!=job)return;
         boolean failed=!result.failed.isEmpty();
+        if(!job.batch && !stopping && !failed && result.saved>0) savedSingleId=job.id;
         if(!stopping && failed && job.list!=null && plan==job.list) {
             for(int n=0;n<checked.length;n++)
                 checked[n]=job.selected[n] && result.failed.contains(plan.ids.get(n));

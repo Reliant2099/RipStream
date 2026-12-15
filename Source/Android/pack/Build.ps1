@@ -13,7 +13,7 @@ $pack = $PSScriptRoot
 $deps = Join-Path $pack 'deps'
 $stage = Join-Path $pack ('run-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
 $main = (Resolve-Path -LiteralPath (Join-Path $Project 'app\src\main')).Path
-$out = Join-Path $pack 'RipStream-Android-0.5.1-arm64.apk'
+$out = Join-Path $pack 'RipStream-Android-0.5.2-arm64.apk'
 $builtApk = Join-Path $stage 'verified.apk'
 if ($Unsigned) {
     $out = Join-Path $pack 'RipStream-unsigned.apk'
@@ -112,8 +112,8 @@ Write-Output 'Compiling resources and generating Java resource IDs'
 if ($LASTEXITCODE) { throw 'AAPT2 compile failed' }
 $link = @('link','-I',$android,'--manifest',"$stage\AndroidManifest.xml",'--min-sdk-version','29','--target-sdk-version','35',
     '--extra-packages','com.yausername.youtubedl_android:com.yausername.ffmpeg','--java',"$stage\java",'-o',"$stage\resources.apk")
-if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','6') }
-if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.1') }
+if ($xml -notmatch 'android:versionCode\s*=') { $link += @('--version-code','7') }
+if ($xml -notmatch 'android:versionName\s*=') { $link += @('--version-name','0.5.2') }
 if (Test-Path -LiteralPath "$main\assets") { $link += @('-A',"$main\assets") }
 $link += "$stage\res.zip"
 & $aapt @link

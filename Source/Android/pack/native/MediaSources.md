@@ -1,10 +1,10 @@
-# Android ARM64 media sources for RipStream 0.5.1
+# Android ARM64 media sources for RipStream 0.5.2
 
-The [media source archive](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-Media-Sources.zip)
+The [media source archive](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-Media-Sources.zip)
 contains the twelve source archives below, the selected unmodified upstream scripts,
 the native notices and a preparation helper. It covers FFmpeg, ffprobe, their codec
 and support libraries, and QuickJS-NG. The Android application and Python runtime
-are separate parts of the [release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1).
+are separate parts of the [release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2).
 
 The original executables and scripts are from
 [youtubedl-android-next v1.5.0](https://github.com/hussain-najeb/youtubedl-android-next/tree/ba0ca5e71bdfc5664311aeb0df11a9e70f7c53c2),

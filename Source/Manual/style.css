@@ -210,6 +210,7 @@ a{text-decoration:none;color:inherit}.tasks a,.setup p,table,td,th,.note,details
 .setup{padding:10pt;color:var(--body)}.setup b{font-size:11pt}.setup .tag{font-size:8pt}.setups,.tasks{display:grid;grid-template-columns:1fr 1fr}.tasks a{padding:7pt 0}
 table,.note,pre{margin:7pt 0 9pt}th,td{padding:5pt 7pt}th{color:var(--ink)}tr,li,pre,.note,.setup,details{break-inside:avoid}.note{padding:8pt 9pt}
 summary{padding:6pt 0 3pt}summary:after{display:none}details[open],details{padding-bottom:6pt}
+#help p{max-width:none}#help details p+p{margin-top:4pt}
 ol.steps li+li,li+li{margin-top:6pt}ol.steps li{padding-left:23pt;min-height:16pt}ol.steps li:before{width:16pt;height:16pt;font-size:9pt}
 kbd{font-size:8pt;min-width:0}pre{font-size:8.6pt;padding:7pt}code{font-size:9pt}.codehead{font-size:8pt;margin:7pt 0 3pt}
 }

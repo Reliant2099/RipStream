@@ -1,4 +1,4 @@
-RipStream for Android 0.5.1 (build 6)
+RipStream for Android 0.5.2 (build 7)
 Android 10 or later on ARM64
 
 RipStream for Android is free software under the GNU General Public
@@ -8,10 +8,10 @@ This applies to RipStream's own Android code. Independently licensed
 components retain their licenses and notices.
 
 Matching Android source and APK build scripts, including runtime assembly
-https://github.com/Reliant2099/RipStream/tree/android-0.5.1/Source/Android
+https://github.com/Reliant2099/RipStream/tree/android-0.5.2/Source/Android
 
 Download the matching source archives free of charge alongside this build
-https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1
+https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2
 The Media, Python and Managed source packages and the tagged app source
 provide the upstream code and build instructions. See pack/native and
 pack/dependencies.lock in the Android source.

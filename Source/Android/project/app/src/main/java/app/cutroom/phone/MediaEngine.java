@@ -48,6 +48,10 @@ public final class MediaEngine {
     private static final String PREVIOUS_FOLDER = Environment.DIRECTORY_DOWNLOADS + "/Cutroom/";
     private static final String YT = "https://www.youtube.com/";
     private static final String VIDEO_ID = "[a-zA-Z0-9_-]{11}";
+    private static final Pattern FACEBOOK = Pattern.compile("(?:(?:m|web)\\.)?facebook\\.com");
+    private static final Pattern INSTAGRAM = Pattern.compile("(?:m\\.)?instagram\\.com");
+    private static final Pattern INSTAGRAM_REEL = Pattern.compile(
+            "(?:[a-zA-Z0-9_][a-zA-Z0-9_.]{0,29}/)?reels?/([a-zA-Z0-9_-]{1,100})");
     private static final Pattern TRANSFER = Pattern.compile("^CUTROOM\\s+(\\d+(?:\\.\\d+)?)%\\s+(\\S+)\\s+(\\S+)");
     private final Context app;
     private final ContentResolver resolver;
@@ -90,20 +94,64 @@ public final class MediaEngine {
         return value == null ? "" : value;
     }
 
-    // Rebuild every link from validated components, dropping trackers and unneeded query fields.
-    static String normalize(String input, boolean batch) {
+    // Pasted text and Android shares get the same local checks. Never open a link to identify it.
+    private static URI webAddress(String input) {
         String text = input == null ? "" : input.trim();
-        IllegalArgumentException invalid = new IllegalArgumentException(batch
-                ? "Paste a public YouTube channel or playlist link."
-                : "Paste a direct video link or choose channel and playlist mode.");
-        if (text.isEmpty() || text.length() > 8192 || text.contains("\\")) throw invalid;
+        if (text.isEmpty() || text.length() > 8192 || text.contains("\\")) return null;
         if (!text.contains("://")) text = "https://" + text;
         URI uri;
-        try { uri = URI.create(text); } catch (IllegalArgumentException e) { throw invalid; }
+        try { uri = URI.create(text); } catch (IllegalArgumentException e) { return null; }
         if (uri.getHost() == null || !uri.getHost().equalsIgnoreCase(uri.getRawAuthority())
-                || !uri.getScheme().matches("(?i)https?")) throw invalid;
-        String host = uri.getHost().toLowerCase(Locale.ROOT).replaceFirst("^www\\.", "");
-        String path = uri.getPath().replaceFirst("^/", "").replaceFirst("/$", "");
+                || !uri.getScheme().matches("(?i)https?")) return null;
+        return uri;
+    }
+
+    private static String host(URI uri) {
+        return uri.getHost().toLowerCase(Locale.ROOT).replaceFirst("^www\\.", "");
+    }
+
+    private static String path(URI uri) {
+        return uri.getPath().replaceFirst("^/", "").replaceFirst("/$", "");
+    }
+
+    static String shareHint(String input) {
+        URI uri = webAddress(input);
+        return uri == null ? null : shareHint(host(uri), path(uri));
+    }
+
+    private static String shareHint(String host, String path) {
+        String route = path.toLowerCase(Locale.ROOT);
+        if (host.equals("fb.watch") || (FACEBOOK.matcher(host).matches() && route.startsWith("share/"))) {
+            String item = route.startsWith("share/r/") ? "Reel" : "video";
+            return "This is a Facebook share link. Open it in Brave or another browser. When the " + item
+                    + " loads, copy the URL from the address bar and tap Paste here.";
+        }
+        if (INSTAGRAM.matcher(host).matches()) {
+            if (route.equals("direct") || route.startsWith("direct/"))
+                return "This link opens an Instagram chat. Open the Reel itself, tap Share or ⋯, then Copy link. Tap Paste here.";
+            // A share code can look like a username followed by /reel/. Reject it before matching.
+            if (route.startsWith("share/"))
+                return "This is a short Instagram link. Open it in a browser and copy the address of the individual Reel or post. Tap Paste here.";
+            if (route.equals("reels") || route.equals("reel"))
+                return "This link opens Instagram Reels. On the Reel you want, tap Share or ⋯, then Copy link. Tap Paste here.";
+        }
+        if (host.equals("vm.tiktok.com") || host.equals("vt.tiktok.com")
+                || (host.equals("tiktok.com") && path.startsWith("t/")))
+            return "This is a short TikTok link. Open it in a browser, copy the full video address and tap Paste here.";
+        return null;
+    }
+
+    // Rebuild every link from validated components, dropping trackers and unneeded query fields.
+    static String normalize(String input, boolean batch) {
+        IllegalArgumentException invalid = new IllegalArgumentException(batch
+                ? "Paste a public YouTube channel or playlist link."
+                : "Open one video and use Share or Copy link. For a YouTube channel or playlist, choose Channel or playlist.");
+        URI uri = webAddress(input);
+        if (uri == null) throw invalid;
+        String host = host(uri);
+        String path = path(uri);
+        String hint = shareHint(host, path);
+        if (hint != null) throw new IllegalArgumentException(hint);
         String video = param(uri, "v");
         boolean shortLink = host.equals("youtu.be");
         if (shortLink || host.matches("(?:(?:m|music)\\.)?youtube\\.com|youtube-nocookie\\.com")) {
@@ -129,15 +177,30 @@ public final class MediaEngine {
             } else if (video.matches(VIDEO_ID)) return YT + "watch?v=" + video;
             throw invalid;
         }
-        if (batch) throw invalid;
-        if (host.matches("(?:m\\.)?facebook\\.com")) {
+        boolean facebook = FACEBOOK.matcher(host).matches();
+        boolean instagram = INSTAGRAM.matcher(host).matches();
+        if (batch) {
+            if (facebook || instagram)
+                throw new IllegalArgumentException("Choose One video for Facebook and Instagram links.");
+            throw invalid;
+        }
+        if (facebook) {
             if (path.equals("watch") && video.matches("[0-9]{1,30}"))
                 return "https://www.facebook.com/watch/?v=" + video;
-            if (path.matches("(?:reel|[a-zA-Z0-9_.-]+/videos)/[0-9]{1,30}") && !path.startsWith("."))
+            if (path.matches("reels?/[0-9]{1,30}"))
+                return "https://www.facebook.com/reel/" + path.substring(path.indexOf('/') + 1);
+            if (path.matches("[a-zA-Z0-9_.-]+/videos/[0-9]{1,30}") && !path.startsWith("."))
                 return "https://www.facebook.com/" + path;
+            throw new IllegalArgumentException("Open one Facebook video or Reel and copy the link from your browser’s address bar.");
         }
-        if (host.equals("instagram.com") && path.matches("(?:p|reel|tv)/[a-zA-Z0-9_-]{1,100}"))
-            return "https://www.instagram.com/" + path + "/";
+        if (instagram) {
+            if (path.matches("(?:p|tv)/[a-zA-Z0-9_-]{1,100}"))
+                return "https://www.instagram.com/" + path + "/";
+            Matcher reel = INSTAGRAM_REEL.matcher(path);
+            if (reel.matches() && !reel.group(1).equals("audio"))
+                return "https://www.instagram.com/reel/" + reel.group(1) + "/";
+            throw new IllegalArgumentException("Open the Instagram Reel or post and tap ⋯ → Copy link or Share to → Copy link. The address bar may point to the feed.");
+        }
         if (host.matches("(?:m\\.)?tiktok\\.com") && path.matches("@[a-zA-Z0-9_.-]+/video/[0-9]{1,30}"))
             return "https://www.tiktok.com/" + path;
         if (host.matches("(?:mobile\\.)?(?:twitter|x)\\.com") && path.matches("[a-zA-Z0-9_]+/status/[0-9]{1,30}"))

@@ -1,19 +1,41 @@
-# RipStream Android 0.5.1 · ARM64 preview
+# RipStream Android 0.5.2 · ARM64 preview
 
 A standalone Java application for Android 10 and newer on ARM64.
 Open the project folder for the app source. No PC service, API key,
 browser profile or account credentials are needed. Google handles sign-in
 for owner exports. The Windows edition is separate.
 
-[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.1/RipStream-Android-0.5.1-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
+[Download the signed APK](https://github.com/Reliant2099/RipStream/releases/download/android-0.5.2/RipStream-Android-0.5.2-arm64.apk) · [Checksums and matching sources](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
 
-Version 0.5.1 (build 6) keeps the app ID `app.cutroom.phone`. It replaces
-the native runtimes with versions that have published build recipes.
+Version 0.5.2 (build 7) keeps the app ID `app.cutroom.phone`. It adds
+link guidance for social apps and browsers and clears the field after
+a successful single download. The native runtimes are unchanged from 0.5.1.
 Use the signed APK for installation. The unsigned APK is for verification only.
 The earlier 0.4 beta (build 4) started a new signing identity for fresh installs.
 It cannot upgrade the original 0.3 APK.
 New files go to Downloads/RipStream. Batch resume still recognizes
 unchanged files previously saved by this installation in Downloads/Cutroom.
+
+## Sharing a video on Android
+
+1. Open an individual public video in the social app. Tap **Share** and choose **RipStream** if Android offers it. Otherwise, look for **Copy link** on the video and tap **Paste** in RipStream. Menu names vary by app.
+2. Check the link under **One video**. Choose **Video** or **Audio**, then tap **Download video** or **Download audio track**. Sharing alone never starts a download.
+3. Tap **Open downloads** and look in the RipStream folder.
+
+### When RipStream asks for a direct video link
+
+Stay in **One video** if you see “Paste a direct video link or choose channel and playlist mode.” **Channel or playlist** is for YouTube playlists and channels.
+
+| What you see | Where to get the video link |
+| --- | --- |
+| **Facebook** · `facebook.com/share/r/…` | Facebook’s **Share → Copy link** can give you a short link. If you’re in the app, try pasting that link into Brave and opening it. Once the Reel is playing on its own page, copy the URL from **Brave’s address bar** or use **Brave’s Share menu**. Look for `facebook.com/reel/` followed by digits. |
+| **Instagram** · `instagram.com/direct/t/…` | This address opens a conversation. Open the Reel in the chat, then use the Reel’s **Share** or **⋯** menu and choose **Copy link**. In Brave, look for **Share to → Copy link**. A Reel address looks like `instagram.com/reel/…`. Keep chat links private. |
+| **Instagram** · `instagram.com/reels/` with no code | This opens the feed. Choose one Reel and copy its link from the Reel’s menu. |
+| **Other short links** · `fb.watch/…`, `instagram.com/share/…`, `vm.tiktok.com/…` or `vt.tiktok.com/…` | Open the link in a browser. If it takes you to an individual public video, copy the full address after the page loads. |
+
+Tap **Paste** to replace the link. In 0.5.1 and earlier, clear the field first to bring **Paste** back. If RipStream accepts the link but the download fails, check whether the video plays while signed out. RipStream cannot use your social app’s sign-in.
+
+**In 0.5.2**, RipStream shows tips under the field for recognized short links, Instagram chats and the Reels feed. You can tap **Paste** right there. A successful single video or audio download clears the field and keeps the result visible. A stopped or failed download keeps the link for retry. Batch selections are unchanged.
 
 ## Batch recovery
 
@@ -69,7 +91,7 @@ it and modified versions, including commercially, under those terms.
 There is no warranty. This grant is specific to Android. Third-party
 works retain their own licenses and attribution notices.
 
-The [0.5.1 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.1)
+The [0.5.2 release](https://github.com/Reliant2099/RipStream/releases/tag/android-0.5.2)
 offers the exact application source in the tagged repository plus three
 source packages. Download all four to obtain the corresponding source.
 Build recipes and component hashes are documented separately for
@@ -89,19 +111,20 @@ The first command downloads test dependencies from Google Maven and
 Maven Central. It checks the 40 hashes in `check/dependencies.lock`.
 Run it again with `-Offline` to check the local cache without a network
 connection. No Gradle installation is needed.
-The second command runs 19 Android 15 Robolectric tests and three Java
-tests of the APK and scanner. Look for `OK (22 tests)`. Rendered PNGs appear
-under `check/`. Tests cover UI, sharing, Takeout imports, cancellation,
+The second command runs 25 Android 15 Robolectric tests and three Java
+tests of the APK and scanner. Look for `OK (28 tests)`. Rendered PNGs appear
+under `check/`. Tests cover UI, app shares, Reel link guidance, clearing
+the field after a successful download, Takeout imports, cancellation,
 failed batches, replaced documents, record recovery and update checks.
 They do not run the ARM64 media tools. Test conversion and playback on
 real devices with 4 KB and 16 KB pages. The [strict APK check](pack/README.md#native-compatibility)
-passes for all 81 native files in 0.5.1. The earlier 0.4 APK has
+passes for all 81 native files in 0.5.2. The earlier 0.4 APK has
 five incompatible libraries on 16 KB devices.
 
 ## Installing the public preview
 
 On Android 10+ ARM64, verify the checksum of the signed APK
-`RipStream-Android-0.5.1-arm64.apk`. Open it in Files and choose Update over
+`RipStream-Android-0.5.2-arm64.apk`. Open it in Files and choose Update over
 a matching 0.4 or 0.5 beta or Install for a new device. Keep Play Protect enabled. If Android
 reports a signature conflict, stop and keep the existing installation.
 
@@ -114,15 +137,15 @@ account intact. Before migrating or resetting the PC, arrange an encrypted,
 recoverable offline key backup. A copy of the protected password alone
 cannot be decrypted under an unrelated account.
 
-The 0.5 candidate already advances versionCode to 5 in AndroidManifest.xml
-and the Gradle file. Keep those values, versionName and About in sync
-for later releases. When authorized to prepare a signed private candidate
+Keep versionCode and versionName in AndroidManifest.xml and the Gradle file
+in sync with the pack script, notices and About for later releases.
+When authorized to prepare a signed candidate
 after the unsigned checks, use the same Windows user to run
 
     & .\pack\Build.ps1 -SignPrivateBeta -Offline -Require16K
 
 The build checks the pinned certificate, v2/v3 signatures, payload and
-component notices before copying `pack/RipStream.apk`. It never generates
+component notices before copying `pack/RipStream-Android-0.5.2-arm64.apk`. It never generates
 a replacement key. The 0.3 signing identity is separate and only relevant
 to the old handoff. Never share either key or its password in chat.
 

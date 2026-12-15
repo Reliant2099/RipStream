@@ -31,7 +31,7 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,qualifiers="w393dp-h852dp-420dpi")
 public class UiTest {
-    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":7,\"tag\":\"android-0.6\"}}";
+    static final String NEWER="{\"schema\":1,\"android\":{\"version\":\"0.6\",\"build\":8,\"tag\":\"android-0.6\"}}";
     static ActivityController<MainActivity> launch(Intent intent,AppUpdates.Source source) {
         ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,intent);
         ctl.get().updateSource=source;
@@ -45,6 +45,99 @@ public class UiTest {
         assertFalse(activity.updateWorker.isAlive());
         idle();
         assertTrue(activity.checkUpdates.isEnabled());
+    }
+    @Test public void recognizesPublicReelsAndRejectsIndirectLinks() {
+        String facebook="https://www.facebook.com/reel/123456";
+        String instagram="https://www.instagram.com/reel/Example_1-A/";
+        for(String link:new String[]{facebook,"https://m.facebook.com/reels/123456/?mibextid=test",
+                "https://web.facebook.com/reel/123456#extra"})
+            assertEquals(facebook,MediaEngine.normalize(link,false));
+        for(String link:new String[]{instagram,"https://instagram.com/reel/Example_1-A/?igsh=test",
+                "https://www.instagram.com/reels/Example_1-A/","m.instagram.com/example.user/reel/Example_1-A"})
+            assertEquals(instagram,MediaEngine.normalize(link,false));
+        for(String link:new String[]{"https://facebook.com/share/r/123456/", "https://fb.watch/Example/",
+                "https://instagram.com/direct/t/123456/", "https://instagram.com/share/reel/Example/",
+                "https://instagram.com/reels/", "https://vm.tiktok.com/Example/", "https://vt.tiktok.com/Example/",
+                "https://www.tiktok.com/t/Example/"}) {
+            String hint=MediaEngine.shareHint(link);
+            assertNotNull(link,hint);
+            assertFalse(hint.contains("123456") || hint.contains("Example"));
+            assertEquals(hint,assertThrows(IllegalArgumentException.class,()->MediaEngine.normalize(link,false)).getMessage());
+            assertThrows(IllegalArgumentException.class,()->MediaEngine.normalize(link,true));
+        }
+        for(String link:new String[]{"https://instagram.com/reels/audio/","https://instagram.com/reels/audio/123/",
+                "https://facebook.com/reel/abc","https://www.facebook.com.invalid/share/r/Example/",
+                "https://example.com/?url=https://instagram.com/direct/t/123", "https://someone@instagram.com/direct/t/123"}) {
+            assertNull(MediaEngine.shareHint(link));
+            assertThrows(IllegalArgumentException.class,()->MediaEngine.normalize(link,false));
+        }
+    }
+    @Test @Config(qualifiers="w320dp-h640dp-xhdpi")
+    public void helpsReplaceAppSharesAndPastedChatLinks() throws Exception {
+        String fb="https://www.facebook.com/share/r/Example/?mibextid=test";
+        String chat="https://www.instagram.com/direct/t/123456/";
+        String reel="https://www.instagram.com/reel/Example_1-A/?igsh=test";
+        try(ActivityController<MainActivity> ctl=launch(share("Watch this Reel\n"+fb))){
+            MainActivity a=ctl.get();
+            assertEquals(fb,a.link.getText().toString());
+            assertTrue(a.subtitle.getText().toString().contains("Facebook share link"));
+            assertTrue(a.subtitle.getText().toString().contains("address bar"));
+            assertTrue(a.paste.isShown() && a.paste.isEnabled());
+            assertFalse(a.action.isEnabled());
+            render(a,"facebook-link.png");
+            ClipboardManager clipboard=a.getSystemService(ClipboardManager.class);
+            clipboard.setPrimaryClip(ClipData.newPlainText("link",chat));
+            a.paste.performClick();
+            assertEquals(chat,a.link.getText().toString());
+            assertTrue(a.subtitle.getText().toString().contains("Instagram chat"));
+            assertTrue(a.subtitle.getText().toString().contains("Copy link"));
+            assertFalse(a.action.isEnabled());
+            assertNull(DownloadService.current);
+            render(a,"instagram-link.png");
+            clipboard.setPrimaryClip(ClipData.newPlainText("link",reel));
+            a.paste.performClick();
+            assertEquals(reel,a.link.getText().toString());
+            assertFalse(a.paste.isShown());
+            assertTrue(a.action.isEnabled());
+            assertFalse(a.subtitle.getText().toString().contains("chat"));
+            ctl.newIntent(share(LIST));
+            assertTrue(a.batch);
+            ctl.newIntent(share("Look at this "+chat));
+            assertFalse(a.batch);
+            assertTrue(a.subtitle.getText().toString().contains("Instagram chat"));
+            a.uploads.performClick();
+            assertTrue(a.action.isEnabled());
+            ctl.newIntent(share("Watch this https://m.facebook.com/reel/123456/?ref=app"));
+            assertFalse(a.owned || a.batch);
+            assertTrue(a.action.isEnabled());
+            assertFalse(a.paste.isShown());
+            assertNull(DownloadService.current);
+            assertNull(shadowOf(a).getNextStartedActivity());
+        }
+    }
+    @Test public void socialAppsCanShareTextForReview() {
+        Intent empty=new Intent(Intent.ACTION_SEND).setType("text/plain");
+        try(ActivityController<MainActivity> ctl=launch(empty)){
+            MainActivity a=ctl.get();
+            assertTrue(a.status.getText().toString().contains("Copy link"));
+            assertTrue(a.paste.isShown());
+            Intent clip=new Intent(Intent.ACTION_SEND).setType("text/plain");
+            clip.setClipData(ClipData.newPlainText("video","https://vm.tiktok.com/Example/"));
+            ctl.newIntent(clip);
+            assertTrue(a.subtitle.getText().toString().contains("short TikTok link"));
+            assertTrue(a.paste.isShown());
+            for(String link:new String[]{"https://youtu.be/clip0000001?si=test","https://facebook.com/reel/123456/",
+                    "https://instagram.com/reel/Example123/?igsh=test","https://www.tiktok.com/@example/video/123456",
+                    "https://x.com/example/status/123456?s=20","https://vimeo.com/123456?share=copy"}) {
+                ctl.newIntent(share("Watch this video\n"+link+"\nShared from the app"));
+                assertEquals(link,a.link.getText().toString());
+                assertTrue(a.valid(link,false));
+                assertFalse(a.batch || a.paste.isShown());
+                assertTrue(a.action.isEnabled());
+                assertNull(DownloadService.current);
+            }
+            assertNull(shadowOf(a).getNextStartedActivity());
+        }
     }
     @Test public void checkAndOpenUpdates() throws Exception {
         Thread main=Thread.currentThread();
@@ -60,7 +153,7 @@ public class UiTest {
             Intent link=shadowOf(a).getNextStartedActivity();
             assertEquals(Intent.ACTION_VIEW,link.getAction());
             assertEquals("https://reliant2099.github.io/RipStream-Site/#android",link.getDataString());
-            a.updateSource=()->NEWER.replace(":7",":6").replace("0.6","9.9");
+            a.updateSource=()->NEWER.replace(":8",":7").replace("0.6","9.9");
             a.checkUpdates.performClick();finishUpdate(a);
             assertFalse(a.update.isShown());
             a.updateSource=()->{throw new java.io.IOException();};
@@ -74,9 +167,9 @@ public class UiTest {
     @Test public void validatesUpdateFeed() throws Exception {
         assertNull(AppUpdates.parse("{\"schema\":1,\"android\":null}"));
         assertNull(AppUpdates.parse("{\"schema\":1}"));
-        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":7",":2147483647")).build);
+        assertEquals(Integer.MAX_VALUE,AppUpdates.parse(NEWER.replace(":8",":2147483647")).build);
         for(String bad:new String[]{"\"5\"","5.0","1e3","-1","0","2147483648","true","null"})
-            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":7",":"+bad)));
+            assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace(":8",":"+bad)));
         for(String bad:new String[]{"android-0..1","android-0.","android-1/a","windows-1","android-1?foo","android-A"})
             assertThrows(java.io.IOException.class,()->AppUpdates.parse(NEWER.replace("android-0.6",bad)));
         for(String bad:new String[]{"0","0.12345","0.5b","0.5.0.1.2","0.５"})
@@ -91,7 +184,7 @@ public class UiTest {
         AppUpdates.Source source=()->{requests[0]++;return NEWER;};
         long hour=3600000L;
         AppUpdates.check(prefs,source,false,0);
-        assertEquals(7,AppUpdates.check(prefs,source,false,24*hour-1).build);
+        assertEquals(8,AppUpdates.check(prefs,source,false,24*hour-1).build);
         assertEquals(1,requests[0]);
         AppUpdates.check(prefs,source,false,24*hour);
         assertEquals(2,requests[0]);
@@ -296,6 +389,89 @@ public class UiTest {
         assertEquals(View.GONE,((View)field(a,"paste")).getVisibility());
         assertNull(DownloadService.current);
     }
+    private DownloadService.Task startSingle(MainActivity a) {
+        a.getPreferences(0).edit().putBoolean("asked",true).apply();
+        a.action.performClick();
+        DownloadService.Task task=DownloadService.current;
+        assertNotNull(task);
+        assertFalse(task.batch);
+        assertFalse(a.link.isEnabled());
+        return task;
+    }
+    @Test public void singleSaveRestoresPasteAndKeepsTheResult() throws Exception {
+        String reel="https://www.facebook.com/reel/123456789";
+        try(ActivityController<MainActivity> ctl=launch(share(reel))){
+            MainActivity a=ctl.get();
+            DownloadService service=Robolectric.buildService(DownloadService.class).create().get();
+            MediaEngine.BatchResult saved=new MediaEngine.BatchResult();
+            saved.saved=1;
+            for(int kind:new int[]{0,1}) {
+                a.kinds[kind].performClick();
+                DownloadService.Task task=startSingle(a);
+                DownloadService.show("Saving…",100,false);
+                assertEquals(reel,a.link.getText().toString());
+                if(kind==1)ctl.pause();
+                service.finishBatch(task,saved);
+                if(kind==1)ctl.resume();
+                idle();
+                assertEquals("",a.link.getText().toString());
+                assertTrue(a.paste.isShown() && a.paste.isEnabled());
+                assertEquals(saved.summary(),a.status.getText().toString());
+                assertEquals(100,DownloadService.percent);
+                assertTrue(a.kinds[kind].isSelected());
+                ctl.newIntent(share(reel));
+                assertEquals(reel,a.link.getText().toString());
+                assertNull(DownloadService.current);
+            }
+        }
+    }
+    @Test public void stopFailureAndReplacementKeepTheLink() throws Exception {
+        try(ActivityController<MainActivity> ctl=launch(share(WATCH))){
+            MainActivity a=ctl.get();
+            DownloadService service=Robolectric.buildService(DownloadService.class).create().get();
+            MediaEngine.BatchResult saved=new MediaEngine.BatchResult();
+            saved.saved=1;
+            DownloadService.Task stopped=startSingle(a);
+            DownloadService.stopping=true;
+            service.finishBatch(stopped,saved);
+            assertEquals(WATCH,a.link.getText().toString());
+            MediaEngine.BatchResult failed=new MediaEngine.BatchResult();
+            failed.fail("clip0000001","Unavailable");
+            service.finishBatch(startSingle(a),failed);
+            assertTrue(DownloadService.error);
+            assertEquals(WATCH,a.link.getText().toString());
+            DownloadService.Task retry=startSingle(a);
+            ctl.pause();
+            service.finishBatch(retry,saved);
+            String next="https://www.instagram.com/reel/Example/";
+            ctl.newIntent(share(next)).resume();
+            assertEquals(next,a.link.getText().toString());
+            assertNull(DownloadService.current);
+            DownloadService.Task pending=startSingle(a);
+            a.link.setText(WATCH);
+            service.finishBatch(pending,saved);
+            assertEquals(WATCH,a.link.getText().toString());
+        }
+    }
+    @Test public void savedWhileActivityIsBeingRecreated() throws Exception {
+        android.os.Bundle state=new android.os.Bundle();
+        DownloadService.Task task;
+        try(ActivityController<MainActivity> ctl=launch(share(WATCH))){
+            task=startSingle(ctl.get());
+            ctl.pause().saveInstanceState(state);
+        }
+        MediaEngine.BatchResult saved=new MediaEngine.BatchResult();
+        saved.saved=1;
+        Robolectric.buildService(DownloadService.class).create().get().finishBatch(task,saved);
+        try(ActivityController<MainActivity> ctl=Robolectric.buildActivity(MainActivity.class,share(WATCH))){
+            MainActivity a=ctl.get();
+            a.updateSource=()->"{\"schema\":1}";
+            ctl.create(state).start().resume().visible();
+            assertEquals("",a.link.getText().toString());
+            assertEquals(saved.summary(),a.status.getText().toString());
+            assertEquals(100,DownloadService.percent);
+        }
+    }
     @Test public void startAndType() throws Exception {
         try(ActivityController<MainActivity> ctl=launch(new Intent())){
             MainActivity a=ctl.get();
@@ -387,8 +563,11 @@ public class UiTest {
             assertTrue(a.progress.isShown());
             assertEquals(43,a.progress.getProgress());
             assertEquals("Stop download",a.action.getText().toString());
-            DownloadService.current=null;
-            DownloadService.show("Test complete",100,false);
+            MediaEngine.BatchResult saved=new MediaEngine.BatchResult();
+            saved.saved=1;
+            Robolectric.buildService(DownloadService.class).create().get().finishBatch(DownloadService.current,saved);
+            assertEquals(LIST,a.link.getText().toString());
+            assertArrayEquals(new boolean[]{false,true,false},DownloadService.checked);
             a.link.setText("");
             idle();
             assertNull(DownloadService.plan);
