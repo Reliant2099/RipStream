@@ -157,6 +157,7 @@ final class Workspace: ObservableObject {
         guard !busy, dialog == nil, let pending else { return }
         switchPage(pending.isCollection ? .collection : .link)
         setText(pending.url.absoluteString)
+        report("Link from browser. Check the address and folder before starting.")
         self.pending = nil
     }
 
@@ -235,10 +236,16 @@ final class Workspace: ObservableObject {
         if let collection, !needsNewPreview { report(collection.previewMessage, error: collection.partial) }
     }
 
+    private func requestLink() {
+        focusLink()
+        let item = page == .collection ? "a channel or playlist" : "a video"
+        report("Paste the full link to \(item) first.", error: true)
+    }
+
     func signIn() {
         guard !busy, dialog == nil else { return }
         if listOnly { showList() }
-        guard link != nil else { return }
+        guard link != nil else { requestLink(); return }
         do {
             if page == .link && trim { _ = try ClipRange(start: start, end: end) }
         } catch {
@@ -277,7 +284,8 @@ final class Workspace: ObservableObject {
     }
 
     func preview(using account: AccountSession? = nil) {
-        guard !busy, dialog == nil, page == .collection, let link, account == nil || account?.link == link else { return }
+        guard !busy, dialog == nil, page == .collection else { return }
+        guard let link, account == nil || account?.link == link else { requestLink(); return }
         refreshTools()
         guard !needsSetup else { dialog = .tools; return }
         clearPreview()
@@ -298,7 +306,12 @@ final class Workspace: ObservableObject {
     }
 
     func save(using account: AccountSession? = nil) {
-        guard !busy, dialog == nil, ready, account == nil || account?.link == link else { return }
+        guard !busy, dialog == nil, account == nil || account?.link == link else { return }
+        guard ready else {
+            if page == .link { requestLink() }
+            if page == .file { report("Choose or drop a video or audio file first.", error: true) }
+            return
+        }
         if listOnly { showList(); return }
         refreshTools()
         guard !needsSetup else { dialog = .tools; return }

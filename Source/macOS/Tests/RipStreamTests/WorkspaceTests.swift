@@ -170,6 +170,12 @@ final class WorkspaceTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: domain) }
         let model = Workspace(defaults: defaults)
         XCTAssertEqual(model.bitrate, 192)
+        model.save()
+        XCTAssertTrue(model.isError)
+        XCTAssertEqual(model.focusRequest, 1)
+        model.signIn()
+        XCTAssertNil(model.dialog)
+        XCTAssertFalse(model.busy)
         model.loadFile(URL(fileURLWithPath: "/tmp/synthetic.AIFF"))
         XCTAssertEqual(model.format, .mp3)
         model.bitrate = 256

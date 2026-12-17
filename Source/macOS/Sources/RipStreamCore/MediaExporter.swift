@@ -9,6 +9,14 @@ public enum ExportFormat: String, CaseIterable, Sendable {
 }
 
 public enum MediaExporter {
+    // A cancellation handler may run concurrently with AVFoundation's export.
+    // Expose only its cancellation operation across the task boundary.
+    private struct Cancellation: @unchecked Sendable {
+        private let session: AVAssetExportSession
+        init(_ session: AVAssetExportSession) { self.session = session }
+        func stop() { session.cancelExport() }
+    }
+
     enum Failure: LocalizedError, Equatable {
         case localOnly, invalidSource, wrongExtension(ExportFormat), occupied
         case missingTrack(ExportFormat), unsupported, failed
@@ -90,6 +98,7 @@ public enum MediaExporter {
                 }
             }
         }
+        let cancellation = Cancellation(session)
         await withTaskCancellationHandler {
             await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
                 session.exportAsynchronously { completion.resume() }
@@ -97,7 +106,7 @@ public enum MediaExporter {
                 if Task.isCancelled { session.cancelExport() }
             }
         } onCancel: {
-            session.cancelExport()
+            cancellation.stop()
         }
         monitor.cancel()
         await monitor.value

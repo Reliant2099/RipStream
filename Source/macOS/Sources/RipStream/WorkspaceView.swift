@@ -13,16 +13,17 @@ struct WorkspaceView: View {
         VStack(spacing: 0) {
             titleBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: compact ? 12 : 20) {
                     if model.page == .collection {
                         collectionHeading.disabled(model.busy)
                         source.disabled(model.busy)
                         CollectionView(model: model)
                     } else {
-                        VStack(spacing: 10) {
+                        VStack(spacing: compact ? 3 : 10) {
                             BrandHeader()
                             tabs.disabled(model.busy)
                         }
+                        .padding(.top, compact ? 0 : 14)
                         source.disabled(model.busy)
                         FormatView(model: model).disabled(model.busy)
                     }
@@ -30,7 +31,7 @@ struct WorkspaceView: View {
                     actions
                 }
                 .frame(maxWidth: 854)
-                .padding(.horizontal, 36).padding(.bottom, 20)
+                .padding(.horizontal, 36).padding(.bottom, compact ? 10 : 20)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -65,9 +66,10 @@ struct WorkspaceView: View {
         .onChange(of: model.trim) { _ in model.reset() }
         .onChange(of: model.start) { _ in model.reset() }
         .onChange(of: model.end) { _ in model.reset() }
-        .onSubmit { if !model.busy && model.dialog == nil {
+        .onSubmit {
+            guard !model.busy, model.dialog == nil else { return }
             if model.page == .collection { model.preview() } else { model.save() }
-        } }
+        }
         .onDisappear { model.close() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if !model.busy { model.refreshTools() }
@@ -82,11 +84,14 @@ struct WorkspaceView: View {
         }
     }
 
+    private var compact: Bool { model.page != .collection && model.trim }
+
     private var titleBar: some View {
         HStack(spacing: 14) {
             if model.pending != nil {
                 Button("Open browser link →", action: model.openPending)
                     .disabled(model.busy).foregroundStyle(Brand.mint)
+                    .help(model.pending?.url.absoluteString ?? "")
             }
             Spacer()
             if checkingUpdates {
@@ -138,7 +143,7 @@ struct WorkspaceView: View {
             Label(model.page == .collection || model.listOnly ? "Sign in & preview" : "Sign in…", systemImage: "person")
         }
         .buttonStyle(.plain).font(.system(size: 14, weight: .medium))
-        .foregroundStyle(Brand.mint).disabled(model.link == nil && !model.listOnly)
+        .foregroundStyle(Brand.mint)
         .help("Paste a link first. Sign in for this job with Firefox, Brave or Chrome.")
     }
 
@@ -215,7 +220,7 @@ struct WorkspaceView: View {
                         .foregroundStyle(Brand.warning)
                 }
                 if model.page == .link, let link = model.link, link.site == .youtube {
-                    Link("Watch now ↗", destination: link.url)
+                    Link("Watch now ↗", destination: link.url).foregroundStyle(Brand.mint)
                 }
             }
             .font(.system(size: 13, weight: .medium))
@@ -275,7 +280,7 @@ struct WorkspaceView: View {
                 }
                 .buttonStyle(ActionStyle(primary: true))
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(!model.ready && !setup)
+                .disabled(model.page == .collection && !model.ready && !setup)
             }
             HStack(spacing: 12) {
                 if !model.busy, !model.message.isEmpty {

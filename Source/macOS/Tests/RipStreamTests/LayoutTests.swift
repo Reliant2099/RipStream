@@ -29,11 +29,14 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(view.bounds.height, rect.height, accuracy: 1)
         // Capture this test-only view, never the desktop or a user's real window.
         if let output = ProcessInfo.processInfo.environment["RIPSTREAM_LAYOUT_DIR"] {
-            for name in ["desktop", "trim", "collection"] {
+            for name in ["desktop", "trim", "file", "collection"] {
                 if name == "trim" {
                     workspace.setText("https://youtu.be/clip0000001")
                     workspace.trim = true
                     workspace.format = .mp3
+                }
+                if name == "file" {
+                    workspace.loadFile(URL(fileURLWithPath: "/Users/Sample/Movies/Sample clip.mp4"))
                 }
                 if name == "collection" { workspace.switchPage(.collection) }
                 try await Task.sleep(for: .milliseconds(300))

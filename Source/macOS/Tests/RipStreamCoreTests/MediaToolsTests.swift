@@ -217,14 +217,35 @@ final class MediaToolsTests: XCTestCase {
         for _ in 0..<5 { root.deleteLastPathComponent() }
         let clip = root.appendingPathComponent("Source/Manual/sample.mp4")
         let original = try Data(contentsOf: clip)
-        // Replace only the service response. Real FFmpeg and ffprobe process
-        // a synthetic recording from the same staging path as a web transfer.
-        try files.copyItem(at: clip, to: folder.appendingPathComponent("sample.mp4"))
-        let provider = try tool("offline-provider", """
-            /bin/cp "${0%/*}/sample.mp4" source.mp4
-            echo 'TITLE "Synthetic sample"'
-            """)
-        let offline = MediaTools(downloader: provider, ffmpeg: tools.ffmpeg, ffprobe: tools.ffprobe, deno: nil)
+        let sample = folder.appendingPathComponent("sample.mp4")
+        try files.copyItem(at: clip, to: sample)
+        let provider: URL
+        if let downloader = tools.downloader {
+            // Replace only the remote response. Use the actual downloader, format
+            // selection, progress, file handoff, trim, conversion and verification.
+            // File input is restricted to this generated, offline test fixture.
+            let metadata = [
+                "id": "clip0000001", "title": "Synthetic sample", "url": sample.absoluteString,
+                "ext": "mp4", "protocol": "file", "format_id": "1", "acodec": "aac", "vcodec": "h264",
+                "extractor": "youtube", "extractor_key": "Youtube",
+                "webpage_url": "https://www.youtube.com/watch?v=clip0000001"
+            ]
+            try JSONEncoder().encode(metadata).write(to: folder.appendingPathComponent("recording.json"))
+            try files.createSymbolicLink(at: folder.appendingPathComponent("downloader"), withDestinationURL: downloader)
+            provider = try tool("offline-provider", """
+                exec /bin/bash -c '
+                    set -eu
+                    [[ "$#" -gt 2 && "${!#}" == "https://www.youtube.com/watch?v=clip0000001" ]]
+                    exec "$0/downloader" "${@:1:$#-2}" --enable-file-urls --load-info-json "$0/recording.json"
+                ' "${0%/*}" "$@"
+                """)
+        } else {
+            provider = try tool("offline-provider", """
+                /bin/cp "${0%/*}/sample.mp4" source.mp4
+                echo 'TITLE "Synthetic sample"'
+                """)
+        }
+        let offline = MediaTools(downloader: provider, ffmpeg: tools.ffmpeg, ffprobe: tools.ffprobe, deno: tools.deno)
         let link = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
         let saved = try await offline.save(.link(link), in: destination,
                                            options: ExportOptions(kind: .mp4, quality: 1080, start: 1, end: 4)) { _ in }

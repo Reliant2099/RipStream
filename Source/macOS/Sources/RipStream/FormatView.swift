@@ -5,7 +5,7 @@ struct FormatView: View {
     @ObservedObject var model: Workspace
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: model.trim ? 14 : 20) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Format").fontWeight(.medium)
                 HStack(spacing: 14) {
@@ -20,8 +20,10 @@ struct FormatView: View {
                         .fontWeight(.medium)
                     Spacer()
                     Toggle("Trim clip", isOn: $model.trim)
-                        .toggleStyle(.switch).controlSize(.small)
+                        .labelsHidden().toggleStyle(.switch).controlSize(.small)
                         .help("For links, RipStream downloads the recording before trimming.")
+                    Text("Trim clip").onTapGesture { if !model.busy { model.trim.toggle() } }
+                        .accessibilityHidden(true)
                 }
                 if model.native {
                     Text(model.format == .mp4 ? "Highest quality available on this Mac" : "AAC audio in an M4A file")
@@ -29,8 +31,10 @@ struct FormatView: View {
                         .frame(maxWidth: .infinity, minHeight: 45).panel()
                 } else if model.format == .mp4 {
                     ChoiceBar(selection: $model.resolution, items: [(720, "720p"), (1080, "1080p"), (2160, "4K"), (0, "Highest")])
+                        .help("Limit the short edge of the video or keep its original size. Smaller videos stay at their original resolution.")
                 } else {
                     ChoiceBar(selection: $model.bitrate, items: [128, 192, 256, 320].map { ($0, "\($0) kbps") })
+                        .help("Choose 128 kbps for small files, 192 kbps for speech and music, or 256–320 kbps for higher quality.")
                 }
                 if model.trim {
                     HStack(spacing: 14) {
