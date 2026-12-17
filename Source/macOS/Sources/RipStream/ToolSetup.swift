@@ -128,7 +128,7 @@ struct HelpView: View {
             Text("From file  ·  ⌘O").font(.headline)
             Text("Choose or drop a recording. Use Trim clip to set the part to save. An empty End keeps the rest of the recording.")
             Divider()
-            Toggle("Accept browser links in this copy", isOn: $model.browserLinksEnabled)
+            Toggle("Accept browser links", isOn: $model.browserLinksEnabled)
                 .disabled(model.busy || switching)
             Text("Any site can ask to open a link. Review it before starting. Disabling this option ignores incoming links and leaves the macOS default in place.")
                 .foregroundStyle(Brand.muted)

@@ -45,10 +45,12 @@ public enum SignInBrowser: String, CaseIterable, Sendable {
         let folder = root(in: support)
         guard self != .separate, Self.directory(folder),
               folder.resolvingSymlinksInPath().path == root(in: support.resolvingSymlinksInPath()).path,
-              let items = try? FileManager.default.contentsOfDirectory(at: folder,
-                includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])
+              let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
         else { return [] }
-        return items.filter { matches($0, support: support) && Self.directory($0) }
+        // Retain the same spelling of the approved parent throughout. File URLs
+        // from enumeration can turn /var into /private/var on macOS.
+        return names.map { folder.appendingPathComponent($0, isDirectory: true) }
+            .filter { matches($0, support: support) && Self.directory($0) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
