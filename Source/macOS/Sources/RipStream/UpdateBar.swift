@@ -37,7 +37,7 @@ struct UpdateBar: View {
     private func check(manual: Bool) async {
         guard !checking else { return }
         // A bare SwiftPM executable has no app bundle metadata.
-        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 5
+        let installed = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 6
         checking = true
         defer { checking = false }
         status = await MacUpdates.check(installed: installed, manual: manual)

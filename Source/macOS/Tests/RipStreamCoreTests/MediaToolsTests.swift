@@ -35,6 +35,20 @@ final class MediaToolsTests: XCTestCase {
         return MediaTools(downloader: retriever, ffmpeg: converter, ffprobe: probe, deno: nil)
     }
 
+    func testInstallerRejectsCorruptAndLinkedFiles() throws {
+        let payload = folder.appendingPathComponent("payload")
+        let link = folder.appendingPathComponent("alias")
+        try Data("abc".utf8).write(to: payload)
+        try files.createSymbolicLink(at: link, withDestinationURL: payload)
+        let digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        try ToolInstaller.verify(payload, name: "fixture", digest: digest, size: 3)
+        XCTAssertThrowsError(try ToolInstaller.verify(payload, name: "fixture", digest: digest, size: 10))
+        XCTAssertThrowsError(try ToolInstaller.verify(link, name: "fixture", digest: digest))
+        try Data("ABC".utf8).write(to: payload)
+        XCTAssertThrowsError(try ToolInstaller.verify(payload, name: "fixture", digest: digest))
+        XCTAssertFalse(MediaTools.discover(in: folder, system: false).canDownload)
+    }
+
     func testNamesAndQuality() throws {
         XCTAssertEqual(MediaTools.safeTitle("../../Safe:title"), "Safe title")
         XCTAssertEqual(MediaTools.safeTitle(" .. /\n\t\\:?*<>|\" "), "Untitled")
@@ -107,11 +121,45 @@ final class MediaToolsTests: XCTestCase {
         XCTAssertEqual(try files.contentsOfDirectory(atPath: destination.path).count, 2)
     }
 
+    func testAdaptiveStreamProgress() {
+        for (line, expected) in [
+            ("TRANSFER  9.9% none opus", "Downloading audio from YouTube · 9%"),
+            ("TRANSFER 100.0% vp9 none", "Downloading video from YouTube · 100%"),
+            ("TRANSFER 25.4% avc1 aac", "Downloading video and audio from YouTube · 25%"),
+            ("NAME \"Test / video\"", "Downloading “Test video”")
+        ] {
+            XCTAssertEqual(MediaTools.transferMessage(line, site: "YouTube"), expected)
+        }
+        for line in ["TRANSFER 102%", "TRANSFER nan%", "TRANSFER 1.2", "error from remote site", "NAME {"] {
+            XCTAssertNil(MediaTools.transferMessage(line, site: "YouTube"))
+        }
+    }
+
+    func testBatchQualitySelectionAndPrivateTitle() async throws {
+        let tools = try syntheticTools(download: """
+            case "$*" in
+                *"-f bv*+ba/b/bv -S res,fps,hdr:12,quality,channels,abr,asr"*) ;;
+                *) exit 1 ;;
+            esac
+            printf 'input' > source.mp4
+            echo 'TITLE "Field notes"'
+            """)
+        let link = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
+        let output = try await tools.save(.link(link), in: destination, name: "YouTube clip0000001",
+                                          options: ExportOptions(kind: .bestVideo)) { _ in }
+        XCTAssertEqual(output.lastPathComponent, "Field notes.mp4")
+    }
+
     func testProviderErrorsAndUnexpectedFilesPublishNothing() async throws {
         let link = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
         for (script, failure) in [
             ("echo 'HTTP 429: sensitive data' >&2; exit 1", MediaToolFailure.rateLimited),
             ("echo 'private video' >&2; exit 1", .signIn),
+            ("echo 'Instagram sent an empty media response' >&2; exit 1", .signIn),
+            ("echo 'this recording is DRM-protected' >&2; exit 1", .protected),
+            ("echo 'premieres tomorrow' >&2; exit 1", .upcoming),
+            ("echo 'failed to resolve' >&2; exit 1", .network),
+            ("echo 'disk full' >&2; exit 1", .noSpace),
             ("echo 'unfinished' > source.mp4.part", .unavailable),
             ("/bin/ln -s /dev/null source.mp4; echo 'TITLE \"Bad\"'", .unavailable)
         ] {
@@ -146,9 +194,19 @@ final class MediaToolsTests: XCTestCase {
     }
 
     func testRealFFmpegOnBundledSyntheticClipWhenInstalled() async throws {
-        let tools = MediaTools.discover()
+        let tools: MediaTools
         if ProcessInfo.processInfo.environment["RIPSTREAM_REQUIRE_MEDIA_TOOLS"] == "1" {
+            try await ToolInstaller.install(in: folder) { print($0) }
+            tools = MediaTools.discover(in: folder, system: false)
             XCTAssertTrue(tools.canDownload && tools.hasDeno, "The Mac runner must discover all four media tools.")
+            let downloader = try XCTUnwrap(tools.downloader)
+            let video = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
+            let arguments = try tools.providerArguments(video, profile: nil)
+            let available = try await MediaProcess.run(downloader, arguments + ["--list-extractors"], in: folder)
+            XCTAssertEqual(available.status, 0)
+            XCTAssertTrue(String(decoding: available.output, as: UTF8.self).lowercased().contains("youtube"))
+        } else {
+            tools = MediaTools.discover()
         }
         guard tools.canConvert else { throw XCTSkip("Install FFmpeg and ffprobe for the codec check.") }
         var root = URL(fileURLWithPath: #filePath)
@@ -179,5 +237,44 @@ final class MediaToolsTests: XCTestCase {
             XCTAssertGreaterThan(try Data(contentsOf: output).count, 32)
         }
         XCTAssertEqual(try Data(contentsOf: clip), original)
+        try await checkQuality(tools, clip: clip, trimmed: saved)
+    }
+
+    private func checkQuality(_ tools: MediaTools, clip: URL, trimmed: URL) async throws {
+        let probe = try XCTUnwrap(tools.ffprobe)
+        func metadata(_ file: URL) async throws -> Set<String> {
+            let result = try await MediaProcess.run(probe, [
+                "-v", "error", "-show_entries", "stream=codec_name,width,height,bit_rate,channels,sample_rate,pix_fmt",
+                "-of", "default=noprint_wrappers=1", "-i", file.path
+            ], in: folder)
+            XCTAssertEqual(result.status, 0)
+            return Set(String(decoding: result.output, as: UTF8.self).components(separatedBy: .newlines))
+        }
+        // The sample is a 640×360 video with mono audio. An HD choice must
+        // preserve its dimensions while converting to 48 kHz stereo.
+        let small = try await metadata(trimmed)
+        XCTAssertTrue(small.isSuperset(of: ["codec_name=h264", "codec_name=aac", "width=640", "height=360",
+                                           "pix_fmt=yuv420p", "channels=2", "sample_rate=48000"]))
+        let audio = try await tools.save(.file(clip), in: destination,
+                                         options: ExportOptions(kind: .mp3, quality: 256, start: 1.125, end: 2.875)) { _ in }
+        let music = try await metadata(audio)
+        XCTAssertTrue(music.isSuperset(of: ["codec_name=mp3", "bit_rate=256000", "channels=2", "sample_rate=48000"]))
+        XCTAssertFalse(music.contains("codec_name=h264"))
+
+        let ffmpeg = try XCTUnwrap(tools.ffmpeg)
+        let portrait = folder.appendingPathComponent("Silent portrait 🎵.mp4")
+        let created = try await MediaProcess.run(ffmpeg, [
+            "-v", "error", "-nostdin", "-n", "-i", clip.path, "-an", "-frames:v", "4",
+            "-vf", "transpose=clock,scale=900:1600", "-c:v", "libx264", portrait.path
+        ], in: folder)
+        XCTAssertEqual(created.status, 0)
+        let video = try await tools.save(.file(portrait), in: destination, options: ExportOptions(kind: .mp4, quality: 720)) { _ in }
+        let tall = try await metadata(video)
+        XCTAssertTrue(tall.isSuperset(of: ["width=720", "height=1280", "codec_name=h264"]))
+        XCTAssertFalse(tall.contains("codec_name=aac"))
+        do {
+            _ = try await tools.save(.file(portrait), in: destination, options: ExportOptions(kind: .mp3)) { _ in }
+            XCTFail("Silent recording produced audio")
+        } catch MediaToolFailure.noAudio {}
     }
 }

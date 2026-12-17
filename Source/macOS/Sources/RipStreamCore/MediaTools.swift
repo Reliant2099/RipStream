@@ -42,7 +42,7 @@ public struct ExportOptions: Sendable {
 
 enum MediaToolFailure: LocalizedError, Equatable {
     case missingTools, source, folder, quality, trim, noAudio, noVideo, conversion, verification
-    case noSpace, rateLimited, network, signIn, denied, unavailable, tooLarge
+    case noSpace, rateLimited, network, signIn, denied, unavailable, tooLarge, protected, upcoming
 
     var errorDescription: String? {
         switch self {
@@ -61,6 +61,8 @@ enum MediaToolFailure: LocalizedError, Equatable {
         case .signIn: return "This site requires sign-in. Use an account with access or choose a public video."
         case .denied: return "The site couldn’t grant access. Check the account and sign in again."
         case .unavailable: return "No recording available. Check the link, access and yt-dlp version."
+        case .protected: return "This recording is protected. Choose a different video or convert your local original."
+        case .upcoming: return "This recording isn’t ready. Try again after it’s published."
         case .tooLarge: return "Too much data to preview. Try a smaller collection."
         }
     }
@@ -86,11 +88,17 @@ public struct MediaTools: Sendable {
     /// Finder launches have a minimal PATH. Never search the current directory,
     /// the output folder or locations supplied by a downloaded configuration.
     public static func discover() -> MediaTools {
+        discover(in: ToolInstaller.root)
+    }
+
+    static func discover(in root: URL, system: Bool = true) -> MediaTools {
         let directories = [
+            ToolInstaller.directory(in: root)
+        ] + (system ? [
             Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers"),
             URL(fileURLWithPath: "/opt/homebrew/bin"),
             URL(fileURLWithPath: "/usr/local/bin")
-        ]
+        ] : [])
         func find(_ name: String) -> URL? {
             directories.map { $0.appendingPathComponent(name) }.first {
                 FileManager.default.isExecutableFile(atPath: $0.path) &&
@@ -120,11 +128,24 @@ public struct MediaTools: Sendable {
             else { throw MediaToolFailure.source }
             recording = (file, file.deletingPathExtension().lastPathComponent)
         case let .link(link):
-            recording = try await download(link, options: options, profile: profile,
+            recording = try await download(link, options: options, batch: name != nil, profile: profile,
                                            directory: stage, progress: progress)
         }
         let output = try await convert(recording.url, options: options, in: stage, progress: progress)
-        let stem = Self.safeTitle(name ?? recording.title)
+        // A flat, signed-in preview can have only the ID for private videos.
+        // Prefer the retrieved title over that placeholder once available.
+        let stem: String
+        if case let .link(link) = source, let name, !name.isEmpty {
+            let id = link.site == .youtube
+                ? URLComponents(url: link.url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "v" }?.value
+                : link.url.lastPathComponent
+            let placeholder = link.site.rawValue + " " + (id ?? "")
+            let hasName = recording.title != link.site.rawValue + " video"
+            let usePreview = !hasName || (link.site == .youtube && name != placeholder)
+            stem = Self.safeTitle(usePreview ? name : recording.title)
+        } else {
+            stem = Self.safeTitle(name ?? recording.title)
+        }
         for number in 1...10_000 {
             try Task.checkCancellation()
             let suffix = number == 1 ? "" : " (\(number))"

@@ -6,6 +6,7 @@ import SwiftUI
 struct ToolSetup: View {
     @ObservedObject var model: Workspace
     @State private var running = false
+    @State private var installation: Task<Void, Never>?
     @State private var note = ""
     private let command = "brew install yt-dlp ffmpeg deno"
     private var brew: String? {
@@ -25,14 +26,17 @@ struct ToolSetup: View {
                         .foregroundStyle(found ? Brand.mint : Brand.warning)
                 }
             }
-            if !model.tools.canDownload || !model.tools.hasDeno {
+            if (!model.tools.canDownload || !model.tools.hasDeno) && !running {
                 Divider()
-                if brew == nil {
-                    Link("Get Homebrew ↗", destination: URL(string: "https://brew.sh/")!)
-                    Text("After installing Homebrew, run this command in Terminal, then click Check again.")
-                } else {
-                    Text("Choose Install with Homebrew to download these tools and their dependencies, or run the command in Terminal.")
-                }
+                Text("Download \(ToolInstaller.downloadSize) from GitHub and Martin Riedl’s FFmpeg server. RipStream checks each file’s SHA-256 and installs it for your Mac account only.")
+                Button("Download and install tools", action: installVerifiedTools)
+                    .buttonStyle(ActionStyle(primary: true))
+                DisclosureGroup("Other options") {
+                    if let brew {
+                        Button("Install with Homebrew") { install(brew) }
+                    } else {
+                        Link("Get Homebrew ↗", destination: URL(string: "https://brew.sh/")!)
+                    }
                 HStack {
                     Text(command).font(.body.monospaced()).textSelection(.enabled)
                     Spacer()
@@ -41,17 +45,19 @@ struct ToolSetup: View {
                         NSPasteboard.general.setString(command, forType: .string)
                     }
                 }
+                }
             }
             if !note.isEmpty { Text(note).foregroundStyle(Brand.muted) }
             HStack {
                 if running {
                     ProgressView().controlSize(.small)
-                    Text("Installing with Homebrew…")
+                    if let installation {
+                        Button("Cancel") { installation.cancel() }
+                    } else {
+                        Text("Installing with Homebrew…")
+                    }
                 } else {
                     Button("Check again") { model.refreshTools(); note = "" }
-                    if let brew, !model.tools.canDownload || !model.tools.hasDeno {
-                        Button("Install with Homebrew") { install(brew) }
-                    }
                 }
                 Spacer()
                 Button("Done") { model.dialog = nil }.keyboardShortcut(.cancelAction).disabled(running)
@@ -59,6 +65,24 @@ struct ToolSetup: View {
         }
         .padding(26).frame(width: 490).interactiveDismissDisabled(running)
         .onAppear { model.refreshTools() }
+    }
+
+    private func installVerifiedTools() {
+        guard !running else { return }
+        note = "Preparing download…"
+        running = true
+        installation = Task { @MainActor in
+            defer { running = false; installation = nil }
+            do {
+                try await ToolInstaller.install { step in
+                    Task { @MainActor in if running { note = step } }
+                }
+                model.refreshTools()
+                note = model.tools.canDownload && model.tools.hasDeno ? "Tools are ready." : "Check your installation."
+            } catch {
+                note = Task.isCancelled ? "Installation canceled." : error.localizedDescription
+            }
+        }
     }
 
     private func install(_ brew: String) {

@@ -5,6 +5,8 @@ private struct Inspection: Decodable {
         struct Disposition: Decodable { let attached_pic: Int? }
         let codec_type: String?
         let codec_name: String?
+        let width: Int?
+        let height: Int?
         let disposition: Disposition?
     }
     struct Container: Decodable { let duration: String? }
@@ -18,8 +20,8 @@ private struct Inspection: Decodable {
     }
 
     var audio: String? { streams.first { $0.codec_type == "audio" }?.codec_name }
-    var video: String? {
-        streams.first { $0.codec_type == "video" && $0.disposition?.attached_pic != 1 }?.codec_name
+    var video: Track? {
+        streams.first { $0.codec_type == "video" && $0.disposition?.attached_pic != 1 && $0.codec_name != nil }
     }
 }
 
@@ -27,13 +29,13 @@ extension MediaTools {
     // Restrict the actual demuxer, even for renamed playlists or concat files.
     private static let inputFlags = [
         "-v", "error", "-protocol_whitelist", "file", "-format_whitelist",
-        "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,mp3,aac,flac,ogg,avi,mpeg,mpegts,caf,aiff,asf,flv"
+        "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,mp3,aac,flac,ogg,avi,mpeg,mpegts,mpegvideo,caf,aiff,asf,asf_o,flv"
     ]
 
     private func inspect(_ file: URL, in directory: URL, failure: MediaToolFailure) async throws -> Inspection {
         guard let ffprobe else { throw MediaToolFailure.missingTools }
         let args = Self.inputFlags + ["-show_entries",
-            "stream=codec_name,codec_type:stream_disposition=attached_pic:format=duration",
+            "stream=codec_name,codec_type,width,height:stream_disposition=attached_pic:format=duration",
             "-of", "json", "-i", file.path]
         let result = try await MediaProcess.run(ffprobe, args, in: directory)
         guard result.status == 0,
@@ -47,6 +49,7 @@ extension MediaTools {
         guard let ffmpeg else { throw MediaToolFailure.missingTools }
         progress("Checking recording…")
         let source = try await inspect(input, in: directory, failure: .source)
+        guard source.audio != nil || source.video != nil else { throw MediaToolFailure.source }
         if options.kind.audioOnly && source.audio == nil { throw MediaToolFailure.noAudio }
         if !options.kind.audioOnly && source.video == nil { throw MediaToolFailure.noVideo }
         if let duration = source.duration, options.start >= duration { throw MediaToolFailure.trim }
@@ -56,14 +59,15 @@ extension MediaTools {
             let output = directory.appendingPathComponent("export." + ext)
             var args = ["-nostdin", "-nostats", "-hide_banner", "-n", "-abort_on", "empty_output",
                         "-progress", "pipe:1"] + Self.inputFlags
-            if options.start > 0 { args += ["-ss", String(options.start)] }
+            if options.start > 0 { args += ["-ss", Self.timestamp(options.start)] }
             args += ["-i", input.path]
-            if options.end != nil { args += ["-t", String(duration)] }
+            if let end = options.end { args += ["-t", Self.timestamp(end - options.start)] }
             args += ["-map_metadata", "-1", "-map_chapters", "-1"]
             args += options.kind.audioOnly ? ["-map", "0:a:0", "-vn"] : ["-map", "0:V:0", "-map", "0:a:0?"]
             args += options.codecArguments + [output.path]
-            let phase = "Preparing \(ext.uppercased())"
-            progress(phase + "…")
+            let remux = options.kind == .bestVideo || options.kind == .bestAudio
+            let phase = (remux ? "Preparing " : "Converting to ") + ext.uppercased()
+            progress(phase + (duration.isFinite ? " · 0%" : "…"))
             let result = try await MediaProcess.run(ffmpeg, args, in: directory, outputLimit: 0) { line in
                 guard line.hasPrefix("out_time_us="), let time = Int64(line.dropFirst(12)),
                       time >= 0, duration.isFinite, duration > 0 else { return }
@@ -78,11 +82,19 @@ extension MediaTools {
                   options.kind.audioOnly ? info.video == nil : info.video != nil,
                   source.audio == nil || info.audio != nil,
                   options.kind != .mp3 || info.audio == "mp3",
-                  options.kind != .mp4 || (info.video == "h264" && (info.audio == nil || info.audio == "aac"))
+                  options.kind != .mp4 || (info.video?.codec_name == "h264" && (info.audio == nil || info.audio == "aac"))
             else { throw MediaToolFailure.verification }
+            if options.kind == .mp4, options.quality > 0,
+               let width = info.video?.width, let height = info.video?.height, min(width, height) > options.quality {
+                throw MediaToolFailure.verification
+            }
             return output
         }
         throw MediaToolFailure.conversion
+    }
+
+    private static func timestamp(_ seconds: Double) -> String {
+        String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), seconds)
     }
 }
 

@@ -9,7 +9,7 @@ public struct ClipRange: Equatable, Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .time: return "Enter seconds, M:SS or H:MM:SS. Leave End empty to keep the rest."
+            case .time: return "Enter seconds, M:SS or H:MM:SS with up to three decimal places. Leave End empty to keep the rest."
             case .order: return "End must be later than Start."
             case .outsideRecording: return "Start must be within the recording."
             }
@@ -32,13 +32,14 @@ public struct ClipRange: Equatable, Sendable {
         var total = 0.0
         for (i, field) in fields.enumerated() {
             let pieces = field.split(separator: ".", omittingEmptySubsequences: false)
-            guard pieces.count == 1 || (i == fields.count - 1 && pieces.count == 2),
+            guard pieces.count == 1 || (i == fields.count - 1 && pieces.count == 2 && pieces[1].count <= 3),
+                  pieces[0].count <= 7,
                   pieces.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }),
                   let number = Double(field), number.isFinite,
                   i == 0 || number < 60 else { throw Invalid.time }
             total = total * 60 + number
         }
-        guard total <= Double(Int32.max) else { throw Invalid.time }
+        guard total < 10_000_000 else { throw Invalid.time }
         return total
     }
 }

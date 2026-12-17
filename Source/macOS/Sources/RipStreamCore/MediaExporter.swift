@@ -1,5 +1,5 @@
-// macOS 13 uses the callback-based export API. The only cross-task call is
-// cancelExport(), which must be available while the session is running.
+// macOS 13 uses the callback-based export API. Configure the session before
+// starting, then only read progress or request cancellation while it runs.
 @preconcurrency import AVFoundation
 import Darwin
 import Foundation
@@ -28,7 +28,8 @@ public enum MediaExporter {
     }
 
     public static func export(source: URL, destination: URL, format: ExportFormat,
-                              trim: ClipRange? = nil) async throws {
+                              trim: ClipRange? = nil,
+                              progress: @escaping @Sendable (String) -> Void = { _ in }) async throws {
         try Task.checkCancellation()
         let files = FileManager.default
         for url in [source, destination] {
@@ -45,9 +46,11 @@ public enum MediaExporter {
         else { throw Failure.invalidSource }
 
         // A local movie or playlist can itself point to external resources.
-        let asset = AVURLAsset(url: source, options: [
+        progress("Checking recording…")
+        let restrictions: [String: Any] = [
             AVURLAssetReferenceRestrictionsKey: AVAssetReferenceRestrictions.forbidAll.rawValue
-        ])
+        ]
+        let asset = AVURLAsset(url: source, options: restrictions)
         let track: AVMediaType = format == .m4a ? .audio : .video
         let tracks = try await asset.loadTracks(withMediaType: track)
         guard !tracks.isEmpty else { throw Failure.missingTrack(format) }
@@ -59,8 +62,8 @@ public enum MediaExporter {
             let duration = try await asset.load(.duration)
             let end = min(trim.end ?? duration.seconds, duration.seconds)
             guard end.isFinite, trim.start < end else { throw ClipRange.Invalid.outsideRecording }
-            session.timeRange = CMTimeRange(start: CMTime(seconds: trim.start, preferredTimescale: 600),
-                                             end: CMTime(seconds: end, preferredTimescale: 600))
+            session.timeRange = CMTimeRange(start: CMTime(seconds: trim.start, preferredTimescale: 1000),
+                                             end: CMTime(seconds: end, preferredTimescale: 1000))
         }
 
         let staging = destination.deletingLastPathComponent()
@@ -72,6 +75,21 @@ public enum MediaExporter {
         session.outputURL = output
         session.outputFileType = fileType
         try Task.checkCancellation()
+        let phase = "Converting to " + format.rawValue.uppercased()
+        progress(phase + " · 0%")
+        let monitor = Task {
+            var last = 0
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                let fraction = session.progress
+                guard fraction.isFinite else { continue }
+                let percent = Int(min(99, max(0, fraction * 100)))
+                if percent > last {
+                    last = percent
+                    progress("\(phase) · \(percent)%")
+                }
+            }
+        }
         await withTaskCancellationHandler {
             await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
                 session.exportAsynchronously { completion.resume() }
@@ -81,12 +99,17 @@ public enum MediaExporter {
         } onCancel: {
             session.cancelExport()
         }
+        monitor.cancel()
+        await monitor.value
         try Task.checkCancellation()
         if session.status == .cancelled { throw CancellationError() }
         if let error = session.error { throw error }
-        guard session.status == .completed,
-              (try output.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) > 0
-        else { throw Failure.failed }
+        guard session.status == .completed, MediaTools.isRegularOutput(output) else { throw Failure.failed }
+        progress("Verifying \(format.rawValue.uppercased())…")
+        let result = AVURLAsset(url: output, options: restrictions)
+        let duration = try await result.load(.duration)
+        let exported = try await result.loadTracks(withMediaType: track)
+        guard duration.seconds.isFinite, duration.seconds > 0, !exported.isEmpty else { throw Failure.failed }
         try Task.checkCancellation()
         try publish(output, to: destination)
     }
