@@ -1,7 +1,9 @@
 import Foundation
 
 public enum BatchStatus: Equatable, Sendable {
-    case working(String), saved, skipped, failed(String)
+    case working(String), saved, skipped, stopped, failed(String)
+
+    public var complete: Bool { self == .saved || self == .skipped }
 }
 
 // Copies of a signed-in preview share one approval. A retry needs a new
@@ -58,10 +60,11 @@ extension VideoCollection {
                 await update(video.id, .skipped)
                 continue
             }
-            if started && delay > 0 { try await Task.sleep(nanoseconds: delay) }
-            started = true
             let progress = await RowProgress(id: video.id, update: update)
             do {
+                if started && delay > 0 { try await Task.sleep(nanoseconds: delay) }
+                try Task.checkCancellation()
+                started = true
                 let output = try await save(video, target) { message in
                     Task { @MainActor in progress.report(.working(message)) }
                 }
@@ -69,17 +72,19 @@ extension VideoCollection {
                 try journal.record(key, output: output)
                 await progress.report(.saved)
             } catch is CancellationError {
-                await progress.report(.failed("Stopped. Run this selection again to resume."))
+                await progress.report(.stopped)
                 throw CancellationError()
             } catch {
                 await progress.report(.failed(error.localizedDescription))
                 // A missing title should not block the next available one.
                 // Disk, network, session and rate-limit failures affect the whole run.
                 guard let failure = error as? MediaToolFailure,
-                      [.unavailable, .source, .noAudio, .noVideo, .conversion, .verification].contains(failure)
+                      [.unavailable, .source, .noAudio, .noVideo, .conversion, .verification,
+                       .protected, .upcoming, .signIn].contains(failure)
                 else { throw error }
             }
         }
+        try Task.checkCancellation()
         return target
     }
 }

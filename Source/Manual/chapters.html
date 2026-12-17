@@ -6,14 +6,14 @@
 <p>For the Windows installer, choose <a href="https://reliant2099.github.io/RipStream-Site/#windows">Windows</a> on the download page. For other devices, <a href="https://reliant2099.github.io/RipStream-Site/#downloads">check the available previews</a> and compare the version with this guide.</p>
 <div class="setups">
 <a class="setup" href="#setup"><div class="first"><span class="tile">{{monitor}}</span><b>Windows app</b><span class="tag">1.6.6</span></div><p>Download videos, convert files or trim a clip.</p><span class="arr">{{right}}</span></a>
-<a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist from Brave, Chrome, Edge or Firefox to the Windows app for review.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--blue)" href="#browser"><div class="first"><span class="tile">{{globe}}</span><b>Browser extension</b><span class="tag">1.1.1</span></div><p>Send a video or playlist to Windows or the Mac 0.4.0 development build for review.</p><span class="arr">{{right}}</span></a>
 <a class="setup" style="--accent:var(--purple)" href="#android"><div class="first"><span class="tile">{{phone}}</span><b>Android app</b><span class="tag">0.5.3 preview</span></div><p>Save recordings on your phone, share links into the app or import your own uploads. No PC required.</p><span class="arr">{{right}}</span></a>
-<a class="setup" style="--accent:var(--gold)" href="#linux"><div class="first"><span class="tile">{{monitor}}</span><b>Linux &amp; Mac</b><span class="tag">Preview</span></div><p>Convert a local recording to MP4 video, MP3 on Linux or M4A on Mac.</p><span class="arr">{{right}}</span></a>
+<a class="setup" style="--accent:var(--gold)" href="#linux"><div class="first"><span class="tile">{{monitor}}</span><b>Linux &amp; Mac</b><span class="tag">Preview</span></div><p>Convert local files in the public previews. Set up downloads in the Mac 0.4.0 development build.</p><span class="arr">{{right}}</span></a>
 </div>
 <h2>Common tasks</h2>
 <div class="tasks">
 <a href="#formats">{{gear}} Pick a format for editing</a><a href="#batch">{{list}} Save a YouTube playlist as audio tracks</a>
-<a href="#signin">{{lock}} Use a private link on Windows</a><a href="#uploads">{{box}} Import private uploads on Android</a>
+<a href="#signin">{{lock}} Sign in for one download</a><a href="#uploads">{{box}} Import private uploads on Android</a>
 <a href="#links">{{copy}} Get the right Reel link</a><a href="#help">{{help}} Fix a failed download</a>
 </div>
 <div class="note no-print">{{info}}<p>This manual works offline. Tap a screenshot to enlarge it. In a browser, search with <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> and use <b>Print manual</b> for all chapters. In the Android app, choose <b>Save PDF</b> to keep a copy.</p></div>
@@ -51,7 +51,7 @@
 
 <!--chapter Essentials|links|copy|Copy a video link|Copy the right video link|A Reel can play inside a chat or feed while the address still points to the conversation. Open the individual post before copying.|Facebook Instagram Reel TikTok Brave Android app browser share link clipboard DM chat direct URL YouTube playlist Vimeo Twitter-->
 <div class="split phone"><div><h2>Start in the app or browser</h2>
-<p>On Android, tap <b>Share</b> on the video and choose <b>RipStream</b> if offered. Otherwise choose <b>Copy link</b>, then <b>One video → Paste</b> in RipStream. On Windows, use <b>From link → Paste</b>. Check the address before starting.</p>
+<p>On Android, tap <b>Share</b> on the video and choose <b>RipStream</b> if offered. Otherwise choose <b>Copy link</b>, then <b>One video → Paste</b> in RipStream. On Windows or the <a href="#linux">Mac 0.4.0 development build</a>, use <b>From link → Paste</b>. Check the address before starting.</p>
 <h2>Facebook opens a share page</h2>
 <p>If the Facebook app or its website gives you <code>facebook.com/share/r/…</code>, open that link in Brave or another browser. Wait for the Reel to load. Copy from <b>Brave’s address bar</b> or use <b>Brave’s Share menu</b>. Look for <code>/reel/</code> followed by digits.</p>
 <h2>Instagram opens a conversation</h2>
@@ -60,30 +60,30 @@
 </div>@@android/facebook|Android keeps Paste available when it detects a Facebook share link.@@</div>
 <h2>Which page should I open?</h2>
 <table><thead><tr><th>Site</th><th>For one recording</th></tr></thead><tbody>
-<tr><td>YouTube</td><td>Open the video or Short. A watch link with <code>list=</code> can also identify a playlist. Use <b>One video</b> on Android or <b>From link</b> on Windows to save only the current video.</td></tr>
+<tr><td>YouTube</td><td>Open the video or Short. A watch link with <code>list=</code> can also identify a playlist. Use <b>One video</b> on Android or <b>From link</b> on desktop to save only the current video.</td></tr>
 <tr><td>TikTok</td><td>If the short link fails, open it in a browser. Copy the full post address with <code>/video/</code> and a number.</td></tr>
 <tr><td>X / Twitter</td><td>Open the post containing the video and copy its <code>/status/</code> link.</td></tr>
 <tr><td>Vimeo</td><td>Open the video page and copy its address, including the video number.</td></tr>
 </tbody></table>
-<div class="note">{{info}}<p><b>Still stuck?</b> Try playing the link in a signed-out browser. If the video requires your account, see <a href="#signin">Windows sign-in</a> or <a href="#uploads">import your own uploads on Android</a>.</p></div>
+<div class="note">{{info}}<p><b>Still stuck?</b> Try playing the link in a signed-out browser. If the video requires your account, see <a href="#signin">desktop sign-in</a> or <a href="#uploads">import your own uploads on Android</a>.</p></div>
 
 <!--chapter Essentials|formats|gear|Choose a format|Choose a format|Start with how you plan to use the recording. A file for editing and a copy for an archive call for different settings.|quality codec files MP3 MP4 MKV M4A Opus AAC H.264 720p 1080p 4K original best audio bitrate resolution lossless-->
 <table class="three"><thead><tr><th>Your goal</th><th>Choose</th><th>What you get</th></tr></thead><tbody>
-<tr><td>Edit a single clip</td><td>Windows → MP4</td><td>H.264 video with AAC audio when present. Choose a resolution and optional trim points.</td></tr>
+<tr><td>Edit a single clip</td><td>Windows or Mac 0.4.0 → MP4</td><td>H.264 video with AAC audio when present. Choose a resolution and optional trim points.</td></tr>
 <tr><td>Edit several videos</td><td>Video → MP4 for editing</td><td>A separate H.264 MP4 for each title.</td></tr>
 <tr><td>Preserve online quality</td><td>Video → Best available</td><td>RipStream copies video and the first available audio track into MP4 or MKV without re-encoding. Chapters and source metadata are omitted.</td></tr>
-<tr><td>Listen anywhere</td><td>MP3</td><td>One audio file per recording. Windows lets you choose a bitrate for one file. Windows batches and Android use 320 kbps. Linux uses 192 kbps.</td></tr>
+<tr><td>Listen anywhere</td><td>MP3</td><td>Windows and Mac 0.4.0 let you choose a bitrate for one file. Their batches and Android use 320 kbps. Linux uses 192 kbps.</td></tr>
 <tr><td>Keep the supplied audio</td><td>Audio only → Best available</td><td>Copies the audio stream, usually M4A or Opus. On Android choose <b>Audio</b>. Some audio streams need a different container.</td></tr>
 <tr><td>Keep an exported file intact</td><td>Android → My uploads → Video → Original file</td><td>A byte-for-byte copy of the file you imported from storage or an archive.</td></tr>
 </tbody></table>
 <h2>Which quality should I choose?</h2>
-<p>For a single video on Windows, <b>Highest</b> keeps the best available resolution. RipStream still converts the video to MP4. To keep the original streams, choose <b>Best available</b> in a channel or playlist or on Android.</p>
-<h2>Quality settings on Windows</h2>
+<p>For a single video, <b>Highest</b> keeps the best available resolution. RipStream still converts the video to MP4. To keep the original streams, choose <b>Best available</b> in a channel or playlist or on Android.</p>
+<h2>Quality settings on Windows and Mac 0.4.0</h2>
 <ul><li><b>720p, 1080p and 4K</b> cap the output resolution. Start with 1080p for editing. A higher cap cannot restore detail that the source lacks.</li>
 <li><b>128, 192, 256 and 320 kbps</b> control MP3 bitrate. Try 128 for compact speech files or 192 for general listening. A higher setting uses more storage. The converter produces 48 kHz stereo MP3.</li></ul>
-<div class="note">{{info}}<p>Most editors can open the MP4 editing format. If a copied MKV or MP4 fails to import, drop it into the <a href="#convert">Windows converter</a> and make an MP4 editing copy.</p></div>
+<div class="note">{{info}}<p>Most editors can open the MP4 editing format. If a copied MKV or MP4 fails to import, drop it into the <a href="#convert">desktop converter</a> and make an MP4 editing copy. On the <a href="#linux">Mac development build</a>, set up the media tools first.</p></div>
 
-<!--chapter Windows|convert|cut|Convert & trim|Convert or trim a recording|Use the main Windows page for one link or one local file. You can choose the output, quality, time range and save folder before starting.|convert trim crop clip paste link drag drop Facebook Instagram Reels Twitter X TikTok Vimeo Shorts local audio seconds-->
+<!--chapter Windows & Mac 0.4.0|convert|cut|Convert & trim|Convert or trim a recording|Use one link or local file. On the Mac development build, set up media tools first and use ⌘ for Ctrl in the shortcuts below.|convert trim crop clip paste link drag drop Facebook Instagram Reels Twitter X TikTok Vimeo Shorts local audio seconds-->
 <div class="split"><div><h2>Choose a source</h2>
 <p><b>From link</b> · Copy the full address of the post. Select <b>Paste</b> or press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Paste hides while the box has text.</p>
 <p><b>From file</b> · Drop one recording into the window or press <kbd>Ctrl</kbd> + <kbd>O</kbd>. Common inputs include MP4, MOV, MKV, WebM, WAV, FLAC and MP3. Recognized audio files automatically select MP3.</p>
@@ -95,12 +95,12 @@
 <table class="three"><thead><tr><th>Keep</th><th>Start → End</th><th>Expected result</th></tr></thead><tbody>
 <tr><td>Opening</td><td>Blank → 30</td><td>The first 30 seconds.</td></tr><tr><td>Final section</td><td>1:02:30 → Blank</td><td>From 1 hour, 2 minutes, 30 seconds to the end.</td></tr><tr><td>Precise excerpt</td><td>12.5 → 20</td><td>Seven and a half seconds.</td></tr></tbody></table>
 <p>For links, choose <b>Download MP4</b> or <b>Download MP3</b>. For files, choose <b>Convert to MP4</b> or <b>Convert to MP3</b>. RipStream downloads the full video or audio before trimming. Times in the link are ignored.</p>
-<p>After a successful single download, RipStream clears the link and brings back <b>Paste</b>. You can still click <b>Show file</b> to find the saved copy. If the download fails or you cancel it, the link stays in place so you can retry.</p>
+<p>After a successful single download, RipStream clears the link and brings back <b>Paste</b>. Click <b>Show file</b> on Windows or <b>Show in Finder</b> on Mac. If the download fails or you cancel it, the link stays in place so you can retry.</p>
 <h2>Which links can I paste?</h2>
 <p><a href="#links">Copy a video link</a> from YouTube, Facebook, Instagram, TikTok, X or Vimeo. For a multi-video post, RipStream requests the first item. Photos and broadcasts still in progress are unsupported.</p>
 <p>After you paste a YouTube video link, <b>Watch now</b> opens YouTube in your default browser without starting a download.</p>
 
-<!--chapter Windows|batch|list|Channels & playlists|Save a channel or playlist|Back up a YouTube channel or playlist, TikTok profile or collection, or Vimeo channel or showcase. Each selected title becomes a separate file.|backup back up batch queue playlist entire channel save all download audio tracks multiple YouTube videos resume repeat duplicates stop-->
+<!--chapter Windows & Mac 0.4.0|batch|list|Channels & playlists|Save a channel or playlist|Back up a YouTube channel or playlist, TikTok profile or collection, or Vimeo channel or showcase. Each selected title becomes a separate file.|backup back up batch queue playlist entire channel save all download audio tracks multiple YouTube videos resume repeat duplicates stop-->
 <div class="split"><div><h2>Build the queue</h2><ol class="steps">
 <li>Open <b>Channels &amp; playlists</b>. It replaces the converter page in the same window. <b>Back</b> restores your earlier settings.</li>
 <li>Paste a channel or playlist link. Choose <b>Preview</b> to stay signed out or <a href="#signin"><b>Sign in &amp; preview</b></a> for private recordings.</li>
@@ -111,36 +111,36 @@
 <p>Preview the YouTube playlist or a watch link with <code>list=</code>. Clear the top checkbox, select the episodes you want and choose <b>Audio only → MP3</b>. Each episode becomes a separate MP3. Choose <b>Best available</b> to keep the source audio instead.</p>
 <p>A YouTube channel link such as <code>youtube.com/@YourHandle</code> requests the full channel, even from the Shorts or Streams tab. Sites may return partial lists. For Facebook, Instagram and X, save one video post at a time.</p>
 <h2>Stop and continue later</h2>
-<div class="split"><div><p>The list stays scrollable while selection is locked. <b>Working</b> is the active title. <b>Saved</b> means the file is complete. <b>Already saved</b> means RipStream found the earlier copy. Hover over <b>Failed</b> to see the reason.</p>
+<div class="split"><div><p>The list stays scrollable while selection is locked. <b>Stop download</b> keeps finished files. <b>Already saved</b> means RipStream found the earlier copy. Hover over <b>Skipped</b> or <b>Failed</b> for details.</p>
 <p>When all selected videos finish, the link clears and the results stay visible. Retry with the same link, folder and format to skip unchanged files. For a private batch, choose <b>Sign in &amp; preview</b> again and recheck the titles.</p>
 <p><b>Open folder</b> shows the collection subfolder. Repeated video IDs appear once. Different videos with the same title get numbered filenames.</p></div>@@shots/queue|Downloading a selection. A skipped title stays out of the queue.@@</div>
 
-<!--chapter Windows|signin|lock|Private links|Sign in for a video or playlist|Choose an existing Firefox, Brave or Chrome profile, or use an isolated session with Firefox installed.|private unlisted sign in login account firefox brave chrome password cookies access session owner authorization watch later liked videos-->
+<!--chapter Windows & Mac 0.4.0|signin|lock|Private links|Sign in for a video or playlist|Downloads start signed out. Choose Separate Firefox for an isolated session or choose a regular Firefox, Brave or Chrome profile.|private unlisted sign in login account firefox brave chrome password cookies access session owner authorization watch later liked videos-->
 <h2>Choose what to save</h2>
 <p><b>One video</b> · If a short link needs sign-in, open it in your browser first. Paste the full video address, set the format and folder, then choose <b>Sign in…</b>.</p>
 <p><b>A collection</b> · Open <a href="#batch">Channels &amp; playlists</a>, paste a supported YouTube, TikTok or Vimeo link and choose <b>Sign in &amp; preview</b>. YouTube links include Watch Later and Liked videos.</p>
 <h2>Sign in and confirm</h2>
 <ol class="steps">
-<li>Choose <b>Firefox</b>, <b>Brave</b> or <b>Chrome</b>. Open the browser, choosing a profile if prompted. Check the account or YouTube channel in the tab. Use Firefox outside containers. Return to RipStream with the tab open.</li>
-<li>If the browser blocks access or you prefer an isolated session, choose <b>Separate Firefox</b> instead. Sign in and close that window without signing out. If RipStream keeps waiting, close any pop-ups from that sign-in and choose <b>Check again</b>.</li>
+<li>For <b>Separate Firefox</b>, the default on Mac, sign in only to this service. Close that window and any pop-ups on Windows, or quit the separate Firefox copy with <kbd>⌘Q</kbd> on Mac. Stay signed in.</li>
+<li>For a regular <b>Firefox</b>, <b>Brave</b> or <b>Chrome</b> session, choose the profile and check the account in the tab. On Mac, list profiles first. Use Firefox outside containers. Chrome and Brave may prompt for Keychain access. Return to RipStream with the tab open.</li>
 <li>For one video, confirm <b>Download MP4</b> or <b>Download MP3</b>. For a collection, confirm <b>Preview with account</b>. Check the titles, format and destination, then choose <b>Download</b>.</li>
 </ol>
 <h2>When access ends</h2>
 <p>Each sign-in covers one video or one preview and download of the videos you select. For a signed-in batch, start within 15 minutes of preview. After a stop or failure, use <b>Sign in &amp; preview</b> again. To end access sooner, choose <b>End session</b> or <b>Preview signed out</b>, change the link or leave the list. Your usual browser stays signed in. If RipStream reports that it could not remove the temporary profile, close its Firefox windows and restart RipStream to retry cleanup.</p>
 <div class="note warn">{{lock}}<p>After confirmation, the downloader can read cookies for all sites in the chosen profile. Keep the same account active throughout a batch. Sites can restrict downloads. Only save recordings you have permission to use.</p></div>
-<!--chapter Browser & phone|browser|globe|Browser extension|Send a link from your browser|Open in RipStream passes a link to the Windows app for review. Downloads and sign-in stay in the desktop app.|extension addon brave chrome edge firefox developer mode load unpacked install browser links F1 pin setup-->
-<h2>Connect the Windows app</h2>
-<p>Download the <a href="https://reliant2099.github.io/RipStream-Site/#extension">extension ZIP</a> separately and extract it to a permanent folder. Open RipStream, press <kbd>F1</kbd> and select <b>Enable browser links</b>. If you see <b>Disable browser links</b>, the connection is already active. The Windows prompt can refer to <code>cutroom://</code>.</p>
+<!--chapter Browser & phone|browser|globe|Browser extension|Send a link from your browser|Open in RipStream passes a link to Windows or the Mac 0.4.0 development build for review. Downloads and sign-in stay in the desktop app.|extension addon brave chrome edge firefox developer mode load unpacked install browser links F1 pin setup-->
+<h2>Connect the desktop app</h2>
+<p>Extract the <a href="https://reliant2099.github.io/RipStream-Site/#extension">extension ZIP</a> to a permanent folder. On Windows, open RipStream and choose <kbd>F1</kbd> → <b>Enable browser links</b>. On Mac 0.4.0, open RipStream from Applications and check browser links in <b>Help</b>. Confirm the macOS prompt if you want that copy to open <code>cutroom://</code> links by default.</p>
 <table><thead><tr><th>Browser</th><th>How to load the extension</th></tr></thead><tbody>
 <tr><td>Brave, Chrome or Edge</td><td>Type <code>brave://extensions</code>, <code>chrome://extensions</code> or <code>edge://extensions</code> in the address bar. Enable <b>Developer mode</b>. Choose <b>Load unpacked</b> and select the extracted <b>Brave</b> folder for all three browsers. Keep the folder in place and leave Developer mode on. Pin <b>Open in RipStream</b> in the extensions menu.</td></tr>
 <tr><td>Firefox 140+</td><td>Open <code>about:debugging#/runtime/this-firefox</code>. Choose <b>Load Temporary Add-on</b> and select <code>Firefox\manifest.json</code> in the extracted folder. This unsigned test build is removed at restart. Repeat to load it again.</td></tr></tbody></table>
 <div class="split"><div><h2>Choose one video or the playlist</h2>
 <ol class="steps"><li>Open the video, channel or playlist. Click <b>Open in RipStream</b> in the browser toolbar.</li>
 <li>For a YouTube video in a playlist, choose <b>This video</b> or <b>Full playlist</b>. Check the displayed address.</li>
-<li>Click <b>Open in RipStream</b> inside the popup. Accept the prompt if it names the correct app. Choose your format and start the job in Windows.</li></ol>
+<li>Click <b>Open in RipStream</b> inside the popup. Accept the prompt if it names the correct app. Choose your format and start the job in RipStream.</li></ol>
 <p>If a page already has work in progress, finish it and choose <b>Open browser link</b> in the title bar. Only the newest waiting link is retained.</p>
 </div>@@popup|The extension with Full playlist selected.@@</div>
-<div class="note">{{info}}<p><b>Copy link</b> works without registration. If the address is highlighted, use <kbd>Ctrl</kbd> + <kbd>C</kbd>. Paste it into RipStream. The popup reads the selected tab title and URL. It sends only the chosen link and mode to Windows. It cannot pass along your browser sign-in.</p></div>
+<div class="note">{{info}}<p><b>Copy link</b> works without registration. If the address is highlighted, use <kbd>Ctrl</kbd> + <kbd>C</kbd> or <kbd>⌘C</kbd> on Mac. Paste it into RipStream. The popup reads the tab title and URL. It passes only the chosen link and mode. Your browser sign-in stays separate.</p></div>
 
 <!--chapter Browser & phone|android|phone|Android app|Save directly on Android|Use Android 10 or later on ARM64. Open About RipStream → User manual to read this guide offline. Tap Save PDF to choose where to keep a copy.|android phone apk install share downloads notifications playlist update upgrade mobile 16 KB offline guide save PDF-->
 <div class="split phone"><div><h2>Install or update the app</h2>
@@ -171,7 +171,7 @@
 <p>Use <b>Video → Original file</b> for a byte-for-byte backup of the imported file. For a converted copy, choose MP4 for editing, best available audio or MP3. Tap the <b>Save</b> button showing the number of titles. Look under <code>Downloads/RipStream</code>. Choose <b>Back to links</b> to leave the import screen.</p>
 <div class="note">{{info}}<p><b>Missing playlist entries?</b> A playlist CSV is a list of references. Include the actual media and metadata. RipStream matches IDs or unambiguous titles and understands standard English Takeout names. Check All uploads for unmatched files. Protect both the archive and the finished copies.</p></div>
 
-<!--chapter Desktop|linux|monitor|Linux & Mac|Convert a local recording|The Linux 0.1.0 and Mac 0.2.1 downloads work with files on your computer. Keep your original until you have played the exported copy.|Linux GTK Ubuntu DEB Debian installation APT macOS Apple Intel DMG convert media signed out public links yt-dlp-->
+<!--chapter Desktop|linux|monitor|Linux & Mac|Set up Linux or macOS|The Linux 0.1.0 and Mac 0.2.1 public previews convert local files. To download videos on Mac, use the separate 0.4.0 development build.|Linux GTK Ubuntu DEB Debian installation APT macOS Apple Intel DMG convert media signed out public links yt-dlp media tools Homebrew-->
 <h2>Ubuntu 24.04 LTS on x86-64</h2>
 <p>Download the <a href="https://reliant2099.github.io/RipStream-Site/#linux">Linux DEB</a>. Open a terminal in its folder. APT may need an internet connection to fetch dependencies.</p>
 <pre data-label="Install the Linux preview"><code>sudo apt install ./RipStream-Linux-0.1.0-amd64.deb</code></pre>
@@ -182,7 +182,10 @@
 <p>If a removable drive cannot save safely, try exporting to your home folder first. To remove the app later, run <code>sudo apt remove ripstream</code>. Keep your exported files.</p>
 <h2>macOS 13 or later</h2>
 <p>Open the <a href="https://reliant2099.github.io/RipStream-Site/#macos">Mac DMG</a>, drag RipStream into Applications and eject the disk image. This preview lacks Apple notarization. Stop if macOS reports a problem with the app.</p>
-<p>Click <b>Choose File…</b> and select a recording from your Mac. Choose <b>M4A</b> for audio or <b>MP4</b> for video. Click <b>Export…</b> and choose a new filename. Use <b>Show in Finder</b> to locate the result.</p>
+<p>In <b>0.2.1</b>, select <b>Choose File…</b> and open a recording. Pick <b>M4A</b> or <b>MP4</b>, click <b>Export…</b> and choose a new filename.</p>
+<h2>Mac 0.4.0 development build</h2>
+<p>In <a href="https://github.com/Reliant2099/RipStream/tree/master/Source/macOS">build 6</a>, choose <b>Set up media tools… → Download and install tools</b>. RipStream checks the downloads and installs them for your account. No Terminal commands are needed. Homebrew is under <b>Other options</b>.</p>
+<p>Use <a href="#convert">From link</a> for MP4 or MP3, <a href="#batch">Channels &amp; playlists</a> to select titles or <b>From file</b> for a recording. Start signed out or <a href="#signin">confirm one job</a>. The test DMG includes this guide and a sample under <b>Help</b>.</p>
 
 <!--chapter Reference|controls|keys|Controls & files|Shortcuts and saved files|Use these shortcuts inside RipStream for Windows. The browser extension and Android app have their own controls.|hotkeys shortcuts ctrl keyboard storage directory path history settings appdata cutroom cleanup uninstall-->
 <table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody>
@@ -197,13 +200,14 @@
 <table><thead><tr><th>Location</th><th>Contents</th></tr></thead><tbody>
 <tr><td>Windows</td><td>Check <b>Save to</b>. The usual first destination is <code>Videos\RipStream</code>. Batches use subfolders named for the collection. Keep the hidden <code>.cutroom-batch-v1.tsv</code> file there. It records IDs and filenames to detect completed downloads.</td></tr>
 <tr><td>Windows settings</td><td><code>%LOCALAPPDATA%\Cutroom\preferences.txt</code> remembers your folder, format and quality. The temporary Firefox profile uses <code>%LOCALAPPDATA%\Cutroom\OneTime</code>. Older internal names preserve compatibility.</td></tr>
+<tr><td>Mac 0.4.0</td><td>Start in <code>Downloads/RipStream</code> or check <b>Save to</b>. Keep the hidden batch index with your files. Use <kbd>⌘L</kbd> for links, <kbd>⌘O</kbd> for files and <kbd>⌘Return</kbd> to run the selected job.</td></tr>
 <tr><td>Android</td><td>Open <code>Downloads/RipStream</code>. Upgraded installations can still recognize their earlier copies in <code>Downloads/Cutroom</code>. Uninstalling removes the app’s completion history.</td></tr>
 </tbody></table>
 <h2>Moving to a new PC</h2>
 <p>Press <b>F1 → Disable browser links</b> before moving a registered copy. Run Setup on the new PC, or move the entire portable folder with its tools. On the other PC, enable the links again and <a href="#browser">load the extension</a> from its new location. Use the browser’s extensions page to remove an old installation. Keep private downloads, exports and history files out of shared test kits.</p>
 
 <!--chapter Reference|help|help|Troubleshooting|Troubleshooting|Select the symptom that matches what you see. For a quick check of the converter itself, use the five-second local sample.|problems errors faq fixes troubleshooting failed skipped missing help won't work Facebook Instagram Reels Brave chat share DM paste a direct video link-->
-<details open><summary>The app cannot start a conversion tool</summary><p>Check your connection, close RipStream and rerun <a href="#setup">Setup</a> to restore missing tools. For a portable copy, check the <code>tools</code> folder beside <code>RipStream.exe</code>. Stop if a checksum fails or a security tool blocks a file. After repair, try the <a href="#first">offline sample</a>.</p></details>
+<details open><summary>The app cannot start a conversion tool</summary><p>On Windows, rerun <a href="#setup">Setup</a> or check the portable <code>tools</code> folder. On <a href="#linux">Mac 0.4.0</a>, open <b>Help → Media tools…</b>. Stop if a checksum fails or the system blocks a file. Try the <a href="#first">offline sample</a> after repair.</p></details>
 <details><summary>Android asks for a direct link to a Facebook or Instagram Reel</summary>
 <p>Older versions may say “Paste a direct video link or choose channel and playlist mode.” Stay in <b>One video</b>. Follow the tip under the field or see <a href="#links">Copy a video link</a>.</p>
 <p><b>Facebook</b> · If <b>Share → Copy link</b> gives you <code>facebook.com/share/r/…</code>, try opening it in Brave. Once the Reel loads, copy its URL from <b>Brave’s address bar</b> or <b>Brave’s Share menu</b>. Look for <code>/reel/</code> followed by digits.</p>
@@ -211,7 +215,7 @@
 <p>Back in RipStream, tap <b>Paste</b>. Clear the old link first if the button is hidden.</p></details>
 <details><summary>Paste disappeared or the link fails</summary><p>Clear the field to restore Paste. On Windows, <kbd>Ctrl</kbd> + <kbd>L</kbd> then <kbd>Ctrl</kbd> + <kbd>V</kbd> replaces the link. For a short link, try opening the video in a browser and copying the full address. Check that the video plays signed out and that the event has finished. If the site limits requests, wait before retrying.</p></details>
 <details><summary>The browser popup opens but Windows does not</summary><p>Use <b>Copy link</b> as a fallback. In RipStream press <b>F1</b> and enable browser links. If the app moved, choose <b>Switch browser links</b> in the new copy and check both paths. Check Developer mode for unpacked extensions. Firefox’s temporary version needs reloading after restart. Check for <b>Open browser link</b> in RipStream’s title bar.</p></details>
-<details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over a failed Windows row for details. For a private playlist, choose <a href="#signin">Sign in &amp; preview</a> with an account that can open it. The site may still omit videos. Deleted and live titles are skipped. Repeated IDs appear once. On Android, <a href="#uploads">import your files</a>.</p></details>
+<details><summary>A playlist has missing, skipped or failed titles</summary><p>Check the selection and hover over <b>Failed</b> for details. For a private playlist, choose <a href="#signin">Sign in &amp; preview</a> with an account that can open it. Sites may omit videos. Deleted and live titles are skipped. Repeated IDs appear once. On Android, <a href="#uploads">import your files</a>.</p></details>
 <details><summary>A long job stopped or I ran out of space</summary><p>Keep the destination writable and allow space for temporary media. Shorten long Windows folder names. After freeing space, repeat the same batch with the same destination and format. The current title restarts and completed matches are skipped.</p></details>
 <details><summary>There is no sound or my editor rejects the video</summary><p>A silent video has no track to extract. Save it as MP4. For an incompatible downloaded file, use <b>From file → MP4</b> on Windows or select <b>MP4 for editing</b> for the batch. On Windows, choose MP3 for audio-only sources.</p></details>
 <details><summary>My phone will not install the APK or finish a download</summary><p>Check Android 10 or later and a 64-bit ARM processor. Verify that you have a compatible build and a matching signing certificate for updates. Leave Play Protect enabled. Allow space for both working and finished files. Try a short recording before a channel.</p></details>

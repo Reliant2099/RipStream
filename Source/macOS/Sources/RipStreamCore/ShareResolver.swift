@@ -14,24 +14,19 @@ extension SocialLink {
         let session = URLSession(configuration: configuration, delegate: StopRedirects(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
 
-        do {
-            return try await resolved { url in
-                let (bytes, response) = try await session.bytes(from: url)
-                guard let http = response as? HTTPURLResponse, http.url == url else { return nil }
-                if (300..<400).contains(http.statusCode), let location = http.value(forHTTPHeaderField: "Location") {
-                    return .redirect(location)
-                }
-                guard http.statusCode == 200, http.mimeType == "text/html" else { return nil }
-                var head = Data()
-                for try await byte in bytes {
-                    head.append(byte)
-                    if head.count >= 65_536 { break }
-                }
-                return .html(String(decoding: head, as: UTF8.self))
+        return try await resolved { url in
+            let (bytes, response) = try await session.bytes(from: url)
+            guard let http = response as? HTTPURLResponse, http.url == url else { return nil }
+            if (300..<400).contains(http.statusCode), let location = http.value(forHTTPHeaderField: "Location") {
+                return .redirect(location)
             }
-        } catch {
-            try Task.checkCancellation()
-            throw ShareError(site: site)
+            guard http.statusCode == 200, http.mimeType == "text/html" else { return nil }
+            var head = Data()
+            for try await byte in bytes {
+                head.append(byte)
+                if head.count >= 65_536 { break }
+            }
+            return .html(String(decoding: head, as: UTF8.self))
         }
     }
 
@@ -47,7 +42,21 @@ extension SocialLink {
         for _ in 0..<4 {
             try Task.checkCancellation()
             guard current.isShare else { return current }
-            guard visited.insert(current.url).inserted, let response = try await fetch(current.url) else { break }
+            guard visited.insert(current.url).inserted else { break }
+            let response: ShareResponse?
+            do {
+                response = try await fetch(current.url)
+            } catch {
+                try Task.checkCancellation()
+                if error is CancellationError { throw error }
+                if let failure = error as? URLError,
+                   [URLError.Code.timedOut, .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost,
+                    .dnsLookupFailed, .networkConnectionLost].contains(failure.code) {
+                    throw ShareError.offline(site)
+                }
+                throw ShareError.invalid(site)
+            }
+            guard let response else { break }
             let next: SocialLink?
             switch response {
             case .redirect(let location): next = current.destination(location)
@@ -57,7 +66,7 @@ extension SocialLink {
             current = next
         }
         try Task.checkCancellation()
-        guard !current.isShare else { throw ShareError(site: site) }
+        guard !current.isShare else { throw ShareError.invalid(site) }
         return current
     }
 
@@ -87,10 +96,16 @@ extension SocialLink {
     }
 }
 
-private struct ShareError: LocalizedError {
-    let site: SocialLink.Site
+private enum ShareError: LocalizedError {
+    case offline(SocialLink.Site), invalid(SocialLink.Site)
+
     var errorDescription: String? {
-        "Couldn’t open that \(site.rawValue) share link. Open the video in your browser and paste its full address."
+        switch self {
+        case .offline(let site):
+            return "Couldn’t reach \(site.rawValue). Check your connection and try again."
+        case .invalid(let site):
+            return "Couldn’t open that \(site.rawValue) share link. Open the video in your browser and paste its full address."
+        }
     }
 }
 

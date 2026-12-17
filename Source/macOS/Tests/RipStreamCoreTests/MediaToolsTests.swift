@@ -83,8 +83,12 @@ final class MediaToolsTests: XCTestCase {
         let link = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
         XCTAssertThrowsError(try tools.providerArguments(link, profile: destination))
         try Data([1]).write(to: destination.appendingPathComponent("cookies.sqlite"))
-        let signed = try tools.providerArguments(link, profile: destination)
-        XCTAssertEqual(Array(signed.suffix(2)), ["--cookies-from-browser", "firefox:" + destination.path])
+        XCTAssertThrowsError(try tools.providerArguments(link, profile: destination))
+        let lease = try TemporaryProfile()
+        defer { withExtendedLifetime(lease) {} }
+        try Data([1]).write(to: lease.folder.appendingPathComponent("cookies.sqlite"))
+        let signed = try tools.providerArguments(link, profile: lease.folder)
+        XCTAssertEqual(Array(signed.suffix(2)), ["--cookies-from-browser", "firefox:" + lease.folder.path])
     }
 
     func testPreviewNeverRequestsMedia() async throws {

@@ -6,7 +6,7 @@ import Foundation
 public final class TemporaryProfile: Sendable {
     public let folder: URL
     private let container: URL
-    private static var root: URL {
+    static var root: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("app.cutroom.ripstream.mac", isDirectory: true)
     }
 

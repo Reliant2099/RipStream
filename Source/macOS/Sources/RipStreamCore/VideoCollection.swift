@@ -3,16 +3,37 @@ import Foundation
 
 public struct CollectionVideo: Identifiable, Sendable {
     public let id: String
+    public let number: Int
     public let title: String
     public let duration: String
+    public let access: String?
+    public let skipReason: String?
+    public var available: Bool { skipReason == nil }
     let link: SocialLink
 }
 
 public struct VideoCollection: Sendable {
     public let title: String
+    /// Retain unavailable titles for review, but never pass them to the queue.
+    public let rows: [CollectionVideo]
     public let videos: [CollectionVideo]
+    public let duplicates: Int
     public let partial: Bool
     let approval: CollectionApproval?
+
+    public var previewMessage: String {
+        var notes = [String]()
+        let unavailable = rows.count - videos.count
+        if unavailable > 0 { notes.append("\(unavailable) unavailable.") }
+        if duplicates > 0 { notes.append("\(duplicates) duplicate\(duplicates == 1 ? "" : "s") skipped.") }
+        if partial { notes.append("Some videos may be missing. Refresh to try again.") }
+        if approval != nil {
+            notes.append("Start within 15 minutes. Access ends after this download.")
+        } else if rows.contains(where: { $0.access == "Private" || $0.access == "Account" }) {
+            notes.append("Choose Sign in & preview to check for private videos.")
+        }
+        return notes.isEmpty ? "Review the selected titles before downloading." : notes.joined(separator: " ")
+    }
 
     public func destination(in folder: URL) -> URL {
         folder.appendingPathComponent(MediaTools.safeTitle(title), isDirectory: true)
@@ -30,16 +51,7 @@ public struct VideoCollection: Sendable {
         try Task.checkCancellation()
         var index = CollectionIndex(source: link, signedIn: profile != nil)
         try index.read(await load(link))
-        var additional = index.tabs.compactMap { link.channelTab($0) }
-        // The uploads list can also include private uploads omitted from the public tabs.
-        if index.channel && (profile != nil || index.videos.isEmpty) {
-            if let page = index.uploads {
-                additional.append(page)
-            } else if profile != nil {
-                index.partial = true
-            }
-        }
-        for page in additional {
+        func supplement(_ page: SocialLink) async throws {
             try Task.checkCancellation()
             do {
                 let data = try await load(page)
@@ -50,9 +62,24 @@ public struct VideoCollection: Sendable {
                 index.partial = true
             }
         }
+        for page in index.tabs.compactMap({ link.channelTab($0) }) {
+            try await supplement(page)
+        }
+        // The uploads playlist can include the owner's private uploads. Its
+        // normal overlap with public channel tabs isn't a duplicate warning.
+        if index.channel && (profile != nil || index.rows.isEmpty) {
+            if let page = index.uploads {
+                let duplicates = index.duplicates
+                try await supplement(page)
+                index.duplicates = duplicates
+            } else if profile != nil {
+                index.partial = true
+            }
+        }
         try Task.checkCancellation()
-        guard !index.videos.isEmpty else { throw CollectionFailure.empty }
-        return VideoCollection(title: index.title, videos: index.videos, partial: index.partial,
+        guard !index.rows.isEmpty else { throw CollectionFailure.empty }
+        return VideoCollection(title: index.title, rows: index.rows, videos: index.rows.filter(\.available),
+                               duplicates: index.duplicates, partial: index.partial,
                                approval: profile.map { CollectionApproval(profile: $0) })
     }
 }
@@ -80,7 +107,8 @@ private struct CollectionIndex {
     let source: SocialLink
     let signedIn: Bool
     var title = ""
-    var videos = [CollectionVideo]()
+    var rows = [CollectionVideo]()
+    var duplicates = 0
     var partial = false
     var seen = Set<String>()
     var channelIDs = Set<String>()
@@ -96,14 +124,13 @@ private struct CollectionIndex {
     mutating func read(_ data: Data, supplemental: Bool = false) throws {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? Row,
               let entries = root["entries"] as? [Any] else { throw CollectionFailure.empty }
-        if !supplemental {
-            if channel {
-                noteChannel(source.url.lastPathComponent)
-                noteChannel(text(root, "id"))
-                noteChannel(text(root, "channel_id"))
-            }
-            title = collectionName(root)
+        if channel {
+            if source.url.path.hasPrefix("/channel/") { noteChannel(source.url.lastPathComponent) }
+            noteChannel(text(root, "id"))
+            noteChannel(text(root, "channel_id"))
+            if channelIDs.count > 1 { partial = true }
         }
+        if !supplemental { title = collectionName(root) }
         if entries.isEmpty || (root["playlist_count"] as? Int ?? 0) > entries.count { partial = true }
         try add(entries, allowTabs: channel && !supplemental)
     }
@@ -142,7 +169,8 @@ private struct CollectionIndex {
                 continue
             }
             guard let video = video(row) else { partial = true; continue }
-            if seen.insert(video.id).inserted { videos.append(video) }
+            if seen.insert(video.id).inserted { rows.append(video) }
+            else { duplicates += 1 }
         }
     }
 
@@ -150,12 +178,28 @@ private struct CollectionIndex {
         var title = text(row, "title")
         let access = text(row, "availability")
         let placeholder = title.lowercased() == "[private video]"
-        guard !["is_live", "is_upcoming", "post_live"].contains(text(row, "live_status")),
-              row["is_live"] as? Bool != true,
-              !["premium_only", "subscriber_only"].contains(access),
-              !["[deleted video]", "[unavailable video]"].contains(title.lowercased()),
-              signedIn || (!placeholder && !["private", "needs_auth"].contains(access))
-        else { return nil }
+        let live = text(row, "live_status")
+        let label: String?
+        if placeholder || access == "private" { label = "Private" }
+        else if access == "needs_auth" { label = "Account" }
+        else if access == "unlisted" { label = "Unlisted" }
+        else { label = nil }
+        let reason: String?
+        if live == "is_live" || row["is_live"] as? Bool == true {
+            reason = "Live now. Try again after the recording is available."
+        } else if live == "is_upcoming" {
+            reason = "This recording has not premiered yet."
+        } else if live == "post_live" {
+            reason = "The stream ended and the recording is still processing."
+        } else if ["premium_only", "subscriber_only"].contains(access) {
+            reason = "Premium and subscriber-only videos are skipped."
+        } else if ["[deleted video]", "[unavailable video]"].contains(title.lowercased()) {
+            reason = "This video was deleted or is unavailable."
+        } else if !signedIn && (label == "Private" || label == "Account") {
+            reason = "Choose Sign in & preview with an account that has access."
+        } else {
+            reason = nil
+        }
 
         var id = text(row, "id")
         let address = text(row, "url")
@@ -190,8 +234,9 @@ private struct CollectionIndex {
         }
         let pattern = source.site == .youtube ? #"^[A-Za-z0-9_-]{11}$"# : #"^[0-9]{1,30}$"#
         guard id.range(of: pattern, options: .regularExpression) != nil else { return nil }
-        if title.isEmpty || placeholder { title = "\(source.site.rawValue) \(id)" }
-        return CollectionVideo(id: id, title: title, duration: duration(row), link: link)
+        if title.isEmpty || (placeholder && signedIn) { title = "\(source.site.rawValue) \(id)" }
+        return CollectionVideo(id: id, number: rows.count + 1, title: title, duration: duration(row),
+                               access: label, skipReason: reason, link: link)
     }
 
     private func text(_ row: Row, _ key: String) -> String {

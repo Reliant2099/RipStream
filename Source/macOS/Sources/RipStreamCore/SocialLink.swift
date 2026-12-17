@@ -13,6 +13,17 @@ public struct SocialLink: Equatable, Sendable {
     public let isCollection: Bool
     public let isShare: Bool
 
+    /// Windows groups profiles with channels and showcases with playlists.
+    public var collectionKind: String? {
+        guard isCollection else { return nil }
+        switch site {
+        case .youtube: return url.path == "/playlist" ? "Playlist" : "Channel"
+        case .tiktok: return url.path.contains("/collection/") ? "Playlist" : "Channel"
+        case .vimeo: return url.path.hasPrefix("/channels/") ? "Channel" : "Playlist"
+        default: return nil
+        }
+    }
+
     // A flat channel preview may return tab references instead of entries.
     // Only revisit a known tab on the channel the user originally chose.
     func channelTab(_ name: String) -> SocialLink? {
@@ -83,10 +94,11 @@ public struct SocialLink: Equatable, Sendable {
             let clip = player && parts[0] == "video" ? Array(parts.dropFirst()) : parts
             guard (1...2).contains(clip.count), clip[0].matchesPath("[0-9]+") else { return nil }
             var url = "https://player.vimeo.com/video/" + clip[0]
-            if let hash = clip.count == 2 ? clip[1] : a.query["h"] {
-                guard hash.matchesPath("[0-9a-fA-F]{10}") else { return nil }
-                url += "?h=" + hash
-            }
+            let validHash = "[0-9a-fA-F]{10}"
+            if clip.count == 2 {
+                guard clip[1].matchesPath(validHash) else { return nil }
+                url += "?h=" + clip[1]
+            } else if let hash = a.query["h"], hash.matchesPath(validHash) { url += "?h=" + hash }
             return SocialLink(.vimeo, url)
         default:
             guard !collection else { return nil }
@@ -243,8 +255,10 @@ private struct Address {
                 let field = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
                 guard let name = String(field[0]).removingPercentEncoding,
                       ["v", "list", "video_id", "id", "story_fbid", "h"].contains(name) else { continue }
-                guard fields[name] == nil, let value = (field.count == 2 ? String(field[1]) : "").removingPercentEncoding else { return nil }
-                fields[name] = value
+                // Ambiguity invalidates this identifier only. A watch URL
+                // with two list IDs can still identify exactly one video.
+                if fields[name] != nil || field.count != 2 { fields[name] = "" }
+                else { fields[name] = String(field[1]).removingPercentEncoding ?? "" }
             }
         }
         query = fields

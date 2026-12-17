@@ -65,6 +65,47 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(model.collectionText, "")
         XCTAssertTrue(files.fileExists(atPath: folder.appendingPathComponent("Set/Two.mp4").path))
         XCTAssertFalse(files.fileExists(atPath: folder.appendingPathComponent("Set/One.mp4").path))
+        XCTAssertTrue(model.ready)
+        model.save()
+        await model.waitForJob()
+        XCTAssertEqual(model.statuses, ["clip0000002": .skipped])
+        model.resetBatchFormat()
+        XCTAssertTrue(model.statuses.isEmpty)
+
+        model.switchPage(.link)
+        model.setText("https://www.youtube.com/playlist?list=PL0123456789abcdef")
+        XCTAssertEqual(model.actionTitle, "Open playlist")
+        model.save()
+        XCTAssertEqual(model.page, .collection)
+        XCTAssertFalse(model.busy)
+        XCTAssertNil(model.collection)
+        model.preview()
+        await model.waitForJob()
+        model.selected = ["clip0000001"]
+        model.save()
+        await model.waitForJob()
+        XCTAssertTrue(model.videoText.isEmpty)
+        XCTAssertTrue(model.collectionText.isEmpty)
+
+        // Private approval is tied to the one requested collection. The
+        // downloader double never touches a browser or makes any web requests.
+        model.setText("https://www.youtube.com/playlist?list=PL0123456789abcdef")
+        model.signIn()
+        let lease = try TemporaryProfile()
+        try Data([1]).write(to: lease.folder.appendingPathComponent("cookies.sqlite"))
+        let other = try XCTUnwrap(SocialLink.parse("https://youtu.be/clip0000001"))
+        model.approve(AccountSession(link: other, lease: lease))
+        XCTAssertFalse(model.busy)
+        XCTAssertNotNil(model.dialog)
+        model.approve(AccountSession(link: try XCTUnwrap(model.link), lease: lease))
+        await model.waitForJob()
+        XCTAssertNotNil(model.session)
+        model.selected = ["clip0000001"]
+        model.save()
+        await model.waitForJob()
+        XCTAssertNil(model.session)
+        XCTAssertFalse(model.ready)
+        XCTAssertTrue(model.needsNewPreview)
     }
 
     @MainActor
@@ -76,6 +117,11 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(model.page, .link)
         let video = try XCTUnwrap(URL(string: "cutroom://open/?mode=video&url=https%3A%2F%2Fyoutu.be%2Fclip0000001"))
         let batch = try XCTUnwrap(URL(string: "cutroom://open/?mode=batch&url=https%3A%2F%2Fwww.youtube.com%2F%40sample"))
+        model.browserLinksEnabled = false
+        model.receive(video)
+        XCTAssertNil(model.pending)
+        XCTAssertNil(model.link)
+        model.browserLinksEnabled = true
         model.receive(video)
         XCTAssertTrue(model.ready)
         XCTAssertFalse(model.busy)
@@ -115,5 +161,27 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(model.format, .mp4)
         XCTAssertNotNil(model.file)
         XCTAssertNil(model.result)
+    }
+
+    @MainActor
+    func testFormatAndQualityPreferencesOnClose() async throws {
+        let domain = "RipStreamTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = Workspace(defaults: defaults)
+        XCTAssertEqual(model.bitrate, 192)
+        model.loadFile(URL(fileURLWithPath: "/tmp/synthetic.AIFF"))
+        XCTAssertEqual(model.format, .mp3)
+        model.bitrate = 256
+        model.resolution = 2160
+        model.close()
+        let restored = Workspace(defaults: defaults)
+        XCTAssertEqual(restored.bitrate, 256)
+        XCTAssertEqual(restored.resolution, 2160)
+        XCTAssertEqual(restored.format, .mp3)
+        XCTAssertNil(restored.file)
+        XCTAssertEqual(Workspace.percent(from: "Converting · 63%"), 63)
+        XCTAssertNil(Workspace.percent(from: "Waiting…"))
+        XCTAssertNil(Workspace.percent(from: "Over · 110%"))
     }
 }

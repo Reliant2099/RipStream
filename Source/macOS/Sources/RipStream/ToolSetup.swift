@@ -37,14 +37,14 @@ struct ToolSetup: View {
                     } else {
                         Link("Get Homebrew ↗", destination: URL(string: "https://brew.sh/")!)
                     }
-                HStack {
-                    Text(command).font(.body.monospaced()).textSelection(.enabled)
-                    Spacer()
-                    Button("Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(command, forType: .string)
+                    HStack {
+                        Text(command).font(.body.monospaced()).textSelection(.enabled)
+                        Spacer()
+                        Button("Copy") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(command, forType: .string)
+                        }
                     }
-                }
                 }
             }
             if !note.isEmpty { Text(note).foregroundStyle(Brand.muted) }
@@ -112,6 +112,10 @@ struct ToolSetup: View {
 @MainActor
 struct HelpView: View {
     @ObservedObject var model: Workspace
+    @State private var current = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "cutroom://open/")!)
+    @State private var switching = false
+    @State private var note = ""
+    @State private var confirm = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -123,12 +127,50 @@ struct HelpView: View {
             Text("Preview a YouTube, TikTok or Vimeo collection, check the titles you want and click Download. Use the same folder and format to skip completed files.")
             Text("From file  ·  ⌘O").font(.headline)
             Text("Choose or drop a recording. Use Trim clip to set the part to save. An empty End keeps the rest of the recording.")
+            Divider()
+            Toggle("Accept browser links in this copy", isOn: $model.browserLinksEnabled)
+                .disabled(model.busy || switching)
+            Text("Any site can ask to open a link. Review it before starting. Disabling this option ignores incoming links and leaves the macOS default in place.")
+                .foregroundStyle(Brand.muted)
+            if model.browserLinksEnabled {
+                if current?.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL {
+                    Text("Browser links open in this copy of RipStream.").foregroundStyle(Brand.mint)
+                } else {
+                    Button(current == nil ? "Enable browser links…" : "Switch browser links…") { confirm = true }
+                        .disabled(switching || model.busy)
+                        .alert("Open browser links with this copy?", isPresented: $confirm) {
+                            Button("Cancel", role: .cancel) {}
+                            Button("Use this copy", action: switchDefault)
+                        } message: {
+                            Text("Current app\n\(current?.path ?? "None")\n\nSelected app\n\(Bundle.main.bundlePath)")
+                        }
+                }
+            }
+            if !note.isEmpty { Text(note).foregroundStyle(Brand.warning) }
             HStack {
-                Button("Media tools…") { model.dialog = .tools }
+                Button("Media tools…") { model.dialog = .tools }.disabled(model.busy)
+                if let guide = Bundle.main.url(forResource: "RipStream User Manual", withExtension: "html") {
+                    Button("User manual") { NSWorkspace.shared.open(guide) }
+                }
                 Spacer()
                 Button("Done") { model.dialog = nil }.keyboardShortcut(.cancelAction)
             }
         }
-        .padding(26).frame(width: 460)
+        .padding(26).frame(width: 515)
+    }
+
+    private func switchDefault() {
+        switching = true
+        note = ""
+        Task { @MainActor in
+            defer { switching = false }
+            do {
+                try await NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL,
+                                                                   toOpenURLsWithScheme: "cutroom")
+                current = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "cutroom://open/")!)
+            } catch {
+                note = "Browser links weren’t changed. Use Copy link in the extension and paste into RipStream."
+            }
+        }
     }
 }

@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     # Exercise the same clean installation as the app, in the test's temp directory.
     export RIPSTREAM_REQUIRE_MEDIA_TOOLS=1
+    export RIPSTREAM_LAYOUT_DIR="$PWD/dist/layout"
+    mkdir -p "$RIPSTREAM_LAYOUT_DIR"
 fi
 
 swift test
@@ -24,6 +26,19 @@ icons="$stage/RipStream.iconset"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$icons"
 cp Info.plist "$app/Contents/"
 install -m 755 "$bin/RipStream" "$app/Contents/MacOS/RipStream"
+resources="$app/Contents/Resources"
+cp ../Manual/sample.mp4 "$resources/Sample clip.mp4"
+guide="$resources/RipStream User Manual"
+python3 -B ../Manual/build.py "$guide.html"
+# Use a disposable Chrome profile solely to print the local, self-contained manual.
+chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [[ -x "$chrome" ]]; then
+    manualURL="$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$guide.html")"
+    "$chrome" --headless --disable-gpu --disable-background-networking --no-first-run \
+        --user-data-dir="$stage/print-profile" --no-pdf-header-footer \
+        --print-to-pdf="$guide.pdf" "$manualURL"
+    test -s "$guide.pdf"
+fi
 for points in 16 32 128 256 512; do
     base="$icons/icon_${points}x${points}"
     sips -z "$points" "$points" ../Manual/logo.png --out "$base.png" >/dev/null
@@ -56,6 +71,12 @@ lipo "$installed/Contents/MacOS/RipStream" -verify_arch arm64 x86_64
 test "$(plutil -extract CFBundleIdentifier raw "$installed/Contents/Info.plist")" = app.cutroom.ripstream.mac
 test "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist")" = "$version"
 test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$installed/Contents/Info.plist")" = cutroom
+test -s "$installed/Contents/Resources/RipStream User Manual.html"
+cmp ../Manual/sample.mp4 "$installed/Contents/Resources/Sample clip.mp4"
+if [[ -x "$chrome" ]]; then
+    test -s "$installed/Contents/Resources/RipStream User Manual.pdf"
+    echo "Installed offline HTML and PDF manuals and sample verified"
+fi
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     # Launch only this disposable copy on the hosted Mac.
     "$installed/Contents/MacOS/RipStream" &

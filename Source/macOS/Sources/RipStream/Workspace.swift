@@ -22,7 +22,7 @@ final class Workspace: ObservableObject {
     @Published var dialog: Dialog?
     @Published var format = Format.mp4
     @Published var resolution = 1080
-    @Published var bitrate = 320
+    @Published var bitrate = 192
     @Published var trim = false
     @Published var start = "0:00"
     @Published var end = ""
@@ -38,7 +38,7 @@ final class Workspace: ObservableObject {
     @Published private(set) var collection: VideoCollection?
     @Published var selected: Set<String> = []
     @Published private(set) var statuses: [String: BatchStatus] = [:]
-    @Published private(set) var session: FirefoxSession?
+    @Published private(set) var session: AccountSession?
     @Published private(set) var needsNewPreview = false
 
     private var job: Task<Void, Never>?
@@ -67,24 +67,40 @@ final class Workspace: ObservableObject {
         return SocialLink.parse(linkText, collection: page == .collection)
     }
     var listLink: SocialLink? { SocialLink.parse(videoText, collection: true) }
+    var listOnly: Bool { page == .link && link == nil && listLink != nil }
+    var browserLinksEnabled: Bool {
+        get { !defaults.bool(forKey: "browserLinksDisabled") }
+        set {
+            defaults.set(!newValue, forKey: "browserLinksDisabled")
+            if !newValue { pending = nil }
+            objectWillChange.send()
+        }
+    }
     var native: Bool { page == .file && (format == .m4a || (format == .mp4 && !tools.canConvert)) }
     var needsSetup: Bool { page == .file ? !native && !tools.canConvert : !tools.canDownload }
     var destination: URL { page == .collection ? collection?.destination(in: folder) ?? folder : folder }
     var actionTitle: String {
         if page == .file { return "Convert to \(format.rawValue)" }
+        if listOnly { return "Open " + (listLink?.collectionKind?.lowercased() ?? "playlist") }
         if page == .link { return "Download \(format.rawValue)" }
         let unit = audio ? "track" : "video"
         return "Download \(selected.count) \(unit)\(selected.count == 1 ? "" : "s")"
     }
     var ready: Bool {
         switch page {
-        case .link: return link != nil
+        case .link: return link != nil || listOnly
         case .file: return file != nil
         case .collection: return collection != nil && !needsNewPreview && !selected.isEmpty
         }
     }
 
     func refreshTools() { tools = discover() }
+
+    static func percent(from message: String) -> Double? {
+        guard let token = message.split(separator: " ").last, token.last == "%",
+              let value = Double(token.dropLast()), (0...100).contains(value) else { return nil }
+        return value
+    }
 
     func focusLink() {
         guard !busy, dialog == nil else { return }
@@ -95,6 +111,9 @@ final class Workspace: ObservableObject {
     func switchPage(_ next: Page) {
         guard !busy, dialog == nil, page != next else { return }
         if page == .collection { clearPreview() }
+        if next == .collection, page == .link, let listLink {
+            collectionText = listLink.url.absoluteString
+        }
         page = next
         if next != .file && format == .m4a { format = .mp4 }
         reset()
@@ -113,9 +132,10 @@ final class Workspace: ObservableObject {
     }
 
     func paste() {
-        if let value = NSPasteboard.general.string(forType: .string) {
-            setText(value.trimmingCharacters(in: .whitespacesAndNewlines))
-        }
+        guard !busy, dialog == nil else { return }
+        let value = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !value.isEmpty else { report("Copy a link first.", error: true); return }
+        setText(value)
     }
 
     func showList() {
@@ -126,7 +146,7 @@ final class Workspace: ObservableObject {
 
     // A browser request only fills a draft. Never replace another draft mid-job.
     func receive(_ url: URL) {
-        guard let incoming = SocialLink.handoff(url) else { return }
+        guard browserLinksEnabled, let incoming = SocialLink.handoff(url) else { return }
         pending = incoming
         if !busy, dialog == nil, file == nil, videoText.isEmpty, collectionText.isEmpty, collection == nil {
             openPending()
@@ -143,7 +163,9 @@ final class Workspace: ObservableObject {
     func chooseFile() {
         guard !busy, dialog == nil else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .audio]
+        // FFmpeg also accepts formats like MKV and WebM that may have no registered UTI.
+        panel.title = "Choose a video or audio file"
+        panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url { loadFile(url) }
     }
@@ -152,6 +174,9 @@ final class Workspace: ObservableObject {
         guard !busy, dialog == nil, url.isFileURL else { return }
         switchPage(.file)
         file = url
+        if ["wav", "flac", "aac", "m4a", "mp3", "ogg", "opus", "aif", "aiff", "wma"].contains(url.pathExtension.lowercased()) {
+            format = .mp3
+        }
         reset()
     }
 
@@ -198,15 +223,35 @@ final class Workspace: ObservableObject {
         isError = error
     }
 
+    func persistPreferences() {
+        if format != .m4a { defaults.set(format.rawValue, forKey: "format") }
+        defaults.set(resolution, forKey: "resolution")
+        defaults.set(bitrate, forKey: "bitrate")
+    }
+
+    func resetBatchFormat() {
+        guard !busy else { return }
+        statuses.removeAll()
+        if let collection, !needsNewPreview { report(collection.previewMessage, error: collection.partial) }
+    }
+
     func signIn() {
-        guard !busy, link != nil else { return }
+        guard !busy, dialog == nil else { return }
+        if listOnly { showList() }
+        guard link != nil else { return }
+        do {
+            if page == .link && trim { _ = try ClipRange(start: start, end: end) }
+        } catch {
+            report(error.localizedDescription, error: true)
+            return
+        }
         refreshTools()
         guard !needsSetup else { dialog = .tools; return }
         if page == .collection { clearPreview() }
         dialog = .signIn
     }
 
-    func approve(_ session: FirefoxSession) {
+    func approve(_ session: AccountSession) {
         guard dialog == .signIn, let link, session.link == link, session.ready else { return }
         dialog = nil
         if page == .collection { preview(using: session) }
@@ -231,8 +276,8 @@ final class Workspace: ObservableObject {
         statuses.removeAll()
     }
 
-    func preview(using account: FirefoxSession? = nil) {
-        guard !busy, page == .collection, let link else { return }
+    func preview(using account: AccountSession? = nil) {
+        guard !busy, dialog == nil, page == .collection, let link, account == nil || account?.link == link else { return }
         refreshTools()
         guard !needsSetup else { dialog = .tools; return }
         clearPreview()
@@ -248,21 +293,20 @@ final class Workspace: ObservableObject {
                     self?.endSession()
                 }
             }
-            report(list.partial ? "Some titles were unavailable or skipped." : "Review the selected titles before downloading.")
+            report(list.previewMessage, error: list.partial)
         }
     }
 
-    func save(using account: FirefoxSession? = nil) {
-        guard !busy, ready else { return }
+    func save(using account: AccountSession? = nil) {
+        guard !busy, dialog == nil, ready, account == nil || account?.link == link else { return }
+        if listOnly { showList(); return }
         refreshTools()
         guard !needsSetup else { dialog = .tools; return }
         if page == .collection { downloadList(); return }
 
         do {
             let range = trim ? try ClipRange(start: start, end: end) : nil
-            if format != .m4a { defaults.set(format.rawValue, forKey: "format") }
-            defaults.set(resolution, forKey: "resolution")
-            defaults.set(bitrate, forKey: "bitrate")
+            persistPreferences()
             if native, let file {
                 saveNative(file, trim: range)
                 return
@@ -276,18 +320,22 @@ final class Workspace: ObservableObject {
                                         start: range?.start ?? 0, end: range?.end)
             run(page == .link ? "Starting download…" : "Converting…") { [self] token in
                 defer { withExtendedLifetime(account) {} }
-                let output = try await tools.save(source, in: folder, options: options, profile: account?.folder) {
-                    [weak self] progress in
-                    Task { @MainActor in
-                        guard let self, self.generation == token, self.busy, !self.stopping else { return }
-                        self.report(progress)
-                    }
-                }
+                let output = try await tools.save(source, in: folder, options: options, profile: account?.folder,
+                                                  progress: progressHandler(token))
                 result = output
                 if page == .link { videoText = "" }
                 report("Saved \(output.lastPathComponent)")
             }
         } catch { report(error.localizedDescription, error: true) }
+    }
+
+    private func progressHandler(_ token: Int) -> @Sendable (String) -> Void {
+        { [weak self] progress in
+            Task { @MainActor in
+                guard let self, self.generation == token, self.busy, !self.stopping else { return }
+                self.report(progress)
+            }
+        }
     }
 
     private func saveNative(_ source: URL, trim: ClipRange?) {
@@ -299,8 +347,9 @@ final class Workspace: ObservableObject {
         panel.message = "Choose a new filename. RipStream keeps existing files."
         guard panel.runModal() == .OK, let target = panel.url else { return }
         setFolder(target.deletingLastPathComponent())
-        run("Converting to \(format.rawValue)…") { [self] _ in
-            try await MediaExporter.export(source: source, destination: target, format: kind, trim: trim)
+        run("Converting to \(format.rawValue)…") { [self] token in
+            try await MediaExporter.export(source: source, destination: target, format: kind, trim: trim,
+                                           progress: progressHandler(token))
             result = target
             report("Saved \(target.lastPathComponent)")
         }
@@ -323,8 +372,8 @@ final class Workspace: ObservableObject {
             let skipped = statuses.values.filter { $0 == .skipped }.count
             let failed = selected.count - saved - skipped
             if failed == 0 {
+                if let listLink, listLink == link { videoText = "" }
                 collectionText = ""
-                needsNewPreview = true
                 report("\(saved) saved · \(skipped) already on disk")
             } else {
                 report("\(saved) saved · \(skipped) already on disk · \(failed) failed", error: true)
@@ -370,6 +419,7 @@ final class Workspace: ObservableObject {
     }
 
     func close() {
+        persistPreferences()
         cancel()
         expiry?.cancel()
         if !busy { endSession() }

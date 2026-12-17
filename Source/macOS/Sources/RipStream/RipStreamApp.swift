@@ -20,6 +20,23 @@ struct RipStreamApp: App {
         .defaultSize(width: 726, height: 730)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandGroup(replacing: .help) {
+                Button("RipStream Help") { workspace.dialog = .help }
+                    .keyboardShortcut(KeyEquivalent(Character(UnicodeScalar(NSF1FunctionKey)!)), modifiers: [])
+                    .disabled(workspace.dialog != nil)
+                Button("Media tools…") { workspace.dialog = .tools }
+                    .disabled(workspace.busy || workspace.dialog != nil)
+                if let manual = Bundle.main.url(forResource: "RipStream User Manual", withExtension: "html") {
+                    Button("User manual") { NSWorkspace.shared.open(manual) }
+                }
+                if let pdf = Bundle.main.url(forResource: "RipStream User Manual", withExtension: "pdf") {
+                    Button("User manual (PDF)") { NSWorkspace.shared.open(pdf) }
+                }
+                if let sample = Bundle.main.url(forResource: "Sample clip", withExtension: "mp4") {
+                    Button("Open sample clip") { workspace.loadFile(sample) }
+                        .disabled(workspace.busy || workspace.dialog != nil)
+                }
+            }
             CommandGroup(after: .appInfo) {
                 Link("View Mac downloads…", destination: MacUpdates.releases)
             }
@@ -42,6 +59,7 @@ final class QuitHandler: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let workspace else { return .terminateNow }
+        guard workspace.confirmStop() else { return .terminateCancel }
         workspace.close()
         guard workspace.busy else { return .terminateNow }
         Task {

@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 struct WorkspaceView: View {
     @ObservedObject var model: Workspace
+    var checkingUpdates = true
     @FocusState private var editingLink: Bool
     @State private var draggingFile = false
 
@@ -36,6 +37,7 @@ struct WorkspaceView: View {
         .frame(minWidth: 656, minHeight: 470)
         .font(.system(size: 15)).foregroundStyle(Brand.text)
         .background(Brand.background.ignoresSafeArea())
+        .background(WindowClose(workspace: model, active: model.busy))
         .preferredColorScheme(.dark)
         .tint(Brand.mint)
         .overlay {
@@ -51,7 +53,21 @@ struct WorkspaceView: View {
             return true
         } isTargeted: { draggingFile = $0 }
         .onOpenURL { model.receive($0) }
-        .onChange(of: model.focusRequest) { _ in editingLink = true }
+        .onChange(of: model.focusRequest) { _ in
+            editingLink = true
+            DispatchQueue.main.async {
+                guard editingLink, let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+                editor.selectAll(nil)
+            }
+        }
+        .onChange(of: model.resolution) { _ in model.reset() }
+        .onChange(of: model.bitrate) { _ in model.reset() }
+        .onChange(of: model.trim) { _ in model.reset() }
+        .onChange(of: model.start) { _ in model.reset() }
+        .onChange(of: model.end) { _ in model.reset() }
+        .onSubmit { if !model.busy && model.dialog == nil {
+            if model.page == .collection { model.preview() } else { model.save() }
+        } }
         .onDisappear { model.close() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if !model.busy { model.refreshTools() }
@@ -73,7 +89,11 @@ struct WorkspaceView: View {
                     .disabled(model.busy).foregroundStyle(Brand.mint)
             }
             Spacer()
-            UpdateBar()
+            if checkingUpdates {
+                UpdateBar()
+            } else {
+                Text("Check for updates")
+            }
             Button { model.dialog = .help } label: {
                 Image(systemName: "questionmark.circle").font(.system(size: 16))
             }
@@ -115,16 +135,17 @@ struct WorkspaceView: View {
 
     private var signIn: some View {
         Button(action: model.signIn) {
-            Label(model.page == .collection ? "Sign in & preview" : "Sign in…", systemImage: "person")
+            Label(model.page == .collection || model.listOnly ? "Sign in & preview" : "Sign in…", systemImage: "person")
         }
         .buttonStyle(.plain).font(.system(size: 14, weight: .medium))
-        .foregroundStyle(Brand.mint).disabled(model.link == nil)
-        .help("Paste a link first. Sign in using a separate Firefox window for this job.")
+        .foregroundStyle(Brand.mint).disabled(model.link == nil && !model.listOnly)
+        .help("Paste a link first. Sign in for this job with Firefox, Brave or Chrome.")
     }
 
     private var collectionHeading: some View {
         HStack(spacing: 15) {
             Button { model.switchPage(.link) } label: { Label("Back", systemImage: "arrow.left") }
+                .keyboardShortcut(.cancelAction)
                 .foregroundStyle(Brand.mint).buttonStyle(.plain)
             Divider().frame(height: 26)
             Image(systemName: "list.triangle").foregroundStyle(Brand.mint).font(.title2)
@@ -153,14 +174,16 @@ struct WorkspaceView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "link").font(.system(size: 18)).foregroundStyle(Brand.muted)
                         TextField(model.page == .link ? "Paste a video or playlist link" : "Paste a channel or playlist link",
-                                  text: Binding(get: { model.linkText }, set: model.setText))
+                                  text: Binding(get: { model.linkText }, set: { model.setText($0) }))
                             .textFieldStyle(.plain).focused($editingLink)
                             .accessibilityLabel(model.page == .link ? "Video link" : "Channel or playlist link")
                         if model.linkText.isEmpty {
                             Button(action: model.paste) { Label("Paste", systemImage: "doc.on.clipboard") }
                                 .buttonStyle(ActionStyle())
                         } else {
-                            if let link = model.link {
+                            if model.listOnly, let kind = model.listLink?.collectionKind {
+                                Text(kind).font(.callout.weight(.semibold)).foregroundStyle(Brand.mint)
+                            } else if let link = model.link {
                                 Text(link.site.rawValue).font(.callout.weight(.semibold)).foregroundStyle(Brand.mint)
                             }
                             Button { model.setText(""); editingLink = true } label: {
@@ -171,7 +194,7 @@ struct WorkspaceView: View {
                     }
                     .padding(.leading, 16).padding(.trailing, 11).frame(height: 54).panel(focused: editingLink)
                     if model.page == .collection {
-                        Button(model.collection == nil ? "Preview" : "Refresh") { model.preview() }
+                        Button(model.session != nil ? "Preview signed out" : (model.collection == nil ? "Preview" : "Refresh")) { model.preview() }
                             .buttonStyle(ActionStyle(primary: true)).disabled(model.link == nil)
                     }
                 }
@@ -201,7 +224,11 @@ struct WorkspaceView: View {
 
     private var saveTo: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Save to").fontWeight(.medium)
+            HStack {
+                Text("Save to").fontWeight(.medium)
+                Spacer()
+                if model.page == .collection { CollectionCapacity(folder: model.folder, busy: model.busy) }
+            }
             HStack(spacing: 12) {
                 Image(systemName: "folder").foregroundStyle(Brand.muted).font(.system(size: 18))
                 Text((model.destination.path as NSString).abbreviatingWithTildeInPath)
@@ -213,27 +240,42 @@ struct WorkspaceView: View {
         }
     }
 
+    private var stopLabel: String {
+        if model.stopping { return "Stopping…" }
+        if model.page == .collection { return model.collection == nil ? "Cancel preview" : "Stop download" }
+        return "Cancel"
+    }
+
+    private var setup: Bool { model.needsSetup && !model.listOnly }
+
     private var actions: some View {
         VStack(spacing: 13) {
             if model.busy {
                 HStack(spacing: 12) {
-                    ProgressView().controlSize(.small)
-                    Text(model.message).frame(maxWidth: .infinity, alignment: .leading)
-                    Button(model.stopping ? "Stopping…" : "Cancel", action: model.cancel)
+                    if model.page != .collection, let percent = Workspace.percent(from: model.message) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(model.message)
+                            ProgressView(value: percent, total: 100).progressViewStyle(.linear)
+                        }
+                    } else {
+                        ProgressView().controlSize(.small)
+                        Text(model.message).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Button(stopLabel, action: model.cancel)
                         .buttonStyle(ActionStyle()).keyboardShortcut(.cancelAction).disabled(model.stopping)
                 }
                 .frame(minHeight: 50)
             } else {
                 Button {
-                    if model.needsSetup { model.dialog = .tools } else { model.save() }
+                    if setup { model.dialog = .tools } else { model.save() }
                 } label: {
-                    Label(model.needsSetup ? "Set up media tools…" : model.actionTitle,
-                          systemImage: model.needsSetup ? "wrench.and.screwdriver" : "arrow.down.to.line")
+                    Label(setup ? "Set up media tools…" : model.actionTitle,
+                          systemImage: setup ? "wrench.and.screwdriver" : (model.listOnly ? "list.triangle" : "arrow.down.to.line"))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ActionStyle(primary: true))
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(!model.ready && !model.needsSetup)
+                .disabled(!model.ready && !setup)
             }
             HStack(spacing: 12) {
                 if !model.busy, !model.message.isEmpty {

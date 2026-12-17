@@ -36,7 +36,8 @@ final class BatchJournal {
             try append(Self.header)
         } else {
             guard let data = try file.readToEnd() else { throw CollectionFailure.index }
-            let lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
+            let lines = String(decoding: data, as: UTF8.self).split(omittingEmptySubsequences: false,
+                                                                  whereSeparator: \.isNewline)
             guard let first = lines.first, first == Self.header else { throw CollectionFailure.index }
             for line in lines.dropFirst() { read(line) }
             // Do not attach a new completion to a truncated final record.
@@ -54,7 +55,8 @@ final class BatchJournal {
     }
 
     func record(_ key: String, output: URL) throws {
-        guard output.isFileURL, output.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path,
+        guard Self.validKey(key), MediaTools.isLocal(output),
+              output.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path,
               let entry = metadata(output.lastPathComponent) else { throw CollectionFailure.write }
         do {
             try append("\(key)\t\(entry.size)\t\(entry.ticks)\t\(entry.name)")
@@ -71,10 +73,15 @@ final class BatchJournal {
 
     private func read(_ line: Substring) {
         let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
-        guard parts.count == 4, parts[0].utf8.count <= 191,
+        guard parts.count == 4, Self.validKey(String(parts[0])),
               let size = Int64(parts[1]), size > 0, let ticks = Int64(parts[2]), ticks > 0,
               validName(String(parts[3])) else { return }
         track(String(parts[0]), Entry(name: String(parts[3]), size: size, ticks: ticks))
+    }
+
+    private static func validKey(_ key: String) -> Bool {
+        key.utf8.count <= 191 &&
+        key.range(of: #"\A[A-Za-z][A-Za-z0-9_-]{0,39}:[A-Za-z0-9_.-]{1,150}\z"#, options: .regularExpression) != nil
     }
 
     private func track(_ key: String, _ entry: Entry) {
@@ -87,7 +94,8 @@ final class BatchJournal {
     }
 
     private func validName(_ name: String) -> Bool {
-        guard name.utf8.count <= 255, name.contains("."), !name.contains("/"), !name.contains("\\"),
+        guard name.utf8.count <= 255, name.contains("."),
+              name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\:*?\"<>|")) == nil,
               name.rangeOfCharacter(from: .controlCharacters) == nil,
               let ext = name.split(separator: ".", omittingEmptySubsequences: false).last else { return false }
         return ["mp4", "mkv", "webm", "mp3", "m4a", "opus", "mka"].contains(String(ext))

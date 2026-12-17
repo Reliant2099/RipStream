@@ -32,10 +32,27 @@ final class SocialLinkTests: XCTestCase {
             XCTAssertEqual(link.site, site)
             XCTAssertEqual(link.url.absoluteString, canonical)
             XCTAssertFalse(link.isCollection)
+            XCTAssertNil(link.collectionKind)
             XCTAssertFalse(link.isShare)
             XCTAssertEqual(try handoff(canonical, mode: "video"), link)
             XCTAssertNil(try handoff(canonical, mode: "batch"))
         }
+    }
+
+    func testCollectionLabelsAndIndependentVideoAndPlaylistIdentifiers() throws {
+        for input in ["youtube.com/@sample", "vimeo.com/channels/sample", "tiktok.com/@sample"] {
+            XCTAssertEqual(SocialLink.parse(input, collection: true)?.collectionKind, "Channel")
+        }
+        for input in [playlist, "vimeo.com/showcase/123", "tiktok.com/@sample/collection/Title-123"] {
+            XCTAssertEqual(SocialLink.parse(input, collection: true)?.collectionKind, "Playlist")
+        }
+        let ambiguousList = video + "&list=WL&list=LL"
+        XCTAssertEqual(try handoff(ambiguousList, mode: "video")?.url.absoluteString, video)
+        XCTAssertNil(try handoff(ambiguousList, mode: "batch"))
+        let ambiguousVideo = video + "&v=clip0000002&list=PLAbcd0123456789"
+        XCTAssertNil(try handoff(ambiguousVideo, mode: "video"))
+        XCTAssertEqual(try handoff(ambiguousVideo, mode: "batch")?.url.absoluteString, playlist)
+        XCTAssertEqual(SocialLink.parse("vimeo.com/123?h=tracking")?.url.absoluteString, "https://player.vimeo.com/video/123")
     }
 
     func testCollectionsAndHandoffs() throws {
@@ -136,6 +153,20 @@ final class SocialLinkTests: XCTestCase {
             } catch {
                 XCTAssertEqual(requests, 1)
             }
+        }
+    }
+
+    func testShareNetworkFailurePreservesPrivacyAndSuggestsRetry() async throws {
+        let link = try XCTUnwrap(SocialLink.parse("fb.watch/sample/"))
+        do {
+            _ = try await link.resolved { url in
+                throw URLError(.timedOut, userInfo: [NSURLErrorFailingURLErrorKey: url])
+            }
+            XCTFail("Accepted a failed share request")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("Facebook"))
+            XCTAssertTrue(error.localizedDescription.contains("connection"))
+            XCTAssertFalse(error.localizedDescription.contains("sample"))
         }
     }
 

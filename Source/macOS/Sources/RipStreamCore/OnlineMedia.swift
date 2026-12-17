@@ -23,15 +23,7 @@ extension MediaTools {
         if let ffmpeg { args += ["--ffmpeg-location", ffmpeg.path] }
         if let deno { args += ["--js-runtimes", "deno:" + deno.path] }
         if let profile {
-            // Never allow an omitted path, a profile name or container syntax
-            // to fall back to a user's regular browser.
-            guard Self.isLocal(profile), profile.path.hasPrefix("/"), !profile.path.contains(":"),
-                  !profile.path.contains("\n"),
-                  let attributes = try? profile.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
-                  attributes.isDirectory == true, attributes.isSymbolicLink == false,
-                  Self.isRegularOutput(profile.appendingPathComponent("cookies.sqlite"))
-            else { throw MediaToolFailure.denied }
-            args += ["--cookies-from-browser", "firefox:" + profile.path]
+            args += ["--cookies-from-browser", try SignInBrowser.argument(for: profile)]
         }
         return args
     }

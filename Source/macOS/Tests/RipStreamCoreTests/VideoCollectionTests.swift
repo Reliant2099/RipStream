@@ -50,9 +50,41 @@ final class VideoCollectionTests: XCTestCase {
         XCTAssertTrue(result.partial)
         XCTAssertEqual(result.videos.map(\.title), ["New clip", "Short", "YouTube clip0000009"])
         XCTAssertEqual(result.videos.map(\.duration), ["2:05", "—", "25:01:01"])
+        XCTAssertEqual(result.rows.map(\.number), Array(1...12))
+        XCTAssertEqual(result.duplicates, 1)
+        XCTAssertTrue(result.previewMessage.contains("9 unavailable. 1 duplicate skipped."))
+        XCTAssertTrue(result.previewMessage.contains("Sign in & preview"))
+        XCTAssertEqual(result.rows[2].access, "Private")
+        XCTAssertEqual(result.rows[4].access, "Account")
+        XCTAssertTrue(result.rows[9].skipReason?.contains("Live now") == true)
+        XCTAssertTrue(result.rows[10].skipReason?.contains("premiered") == true)
+        XCTAssertTrue(result.rows[11].skipReason?.contains("processing") == true)
         for video in result.videos {
             XCTAssertEqual(video.link.url.absoluteString, "https://www.youtube.com/watch?v=" + video.id)
         }
+    }
+
+    func testAllUnavailableTitlesRemainVisibleAndCannotBeQueued() async throws {
+        let source = try collection("https://www.youtube.com/playlist?list=PL0123456789abcde")
+        let list = try await VideoCollection.preview(source) { _ in
+            Data(#"""
+            {"title":"Private list","entries":[
+              {"id":"clip0000001","title":"[Private video]"},
+              {"id":"clip0000002","title":"[Unavailable video]"},
+              {"id":"clip0000003","availability":"subscriber_only"}
+            ]}
+            """#.utf8)
+        }
+        XCTAssertEqual(list.rows.map(\.id), ["clip0000001", "clip0000002", "clip0000003"])
+        XCTAssertTrue(list.rows.allSatisfy { $0.skipReason != nil })
+        XCTAssertFalse(list.partial)
+        XCTAssertTrue(list.videos.isEmpty)
+        do {
+            _ = try await list.run(selected: Set(list.rows.map(\.id)), in: folder, kind: .mp4,
+                                   update: { _, _ in XCTFail("Unavailable title started") }, save: Self.save)
+            XCTFail("Unavailable titles must never reach the queue")
+        } catch CollectionFailure.noSelection {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: list.destination(in: folder).path))
     }
 
     func testChannelTabReferencesAreBoundedAndStayOnSelectedChannel() async throws {
@@ -114,6 +146,9 @@ final class VideoCollectionTests: XCTestCase {
         }
         XCTAssertEqual(result.videos.map(\.id), ["clip0000001", "clip0000002"])
         XCTAssertFalse(result.partial)
+        XCTAssertEqual(result.duplicates, 0, "Uploads overlap is expected")
+        XCTAssertEqual(result.videos.last?.access, "Private")
+        XCTAssertTrue(result.previewMessage.contains("15 minutes"))
         let approval = try XCTUnwrap(result.approval)
         do {
             try await approval.consume(folder)
@@ -166,6 +201,7 @@ final class VideoCollectionTests: XCTestCase {
             XCTFail("Expected cancellation")
         } catch is CancellationError {}
         XCTAssertEqual(rows.rows["clip0000001"], .saved)
+        XCTAssertEqual(rows.rows["clip0000002"], .stopped)
         XCTAssertNil(rows.rows["clip0000003"])
 
         let target = try await result.run(selected: selected, in: folder, kind: .mp4, update: report) { video, dir, progress in
@@ -184,6 +220,51 @@ final class VideoCollectionTests: XCTestCase {
         XCTAssertTrue(index.hasPrefix("# Cutroom batch index v1\nYouTubeMP4:clip0000001\t11\t"))
         XCTAssertEqual(index.split(separator: "\n").count, 4)
         XCTAssertFalse(index.contains("https://"))
+    }
+
+    @MainActor
+    func testPerVideoRestrictionsDoNotPreventRemainingDownloads() async throws {
+        let source = try collection("https://vimeo.com/channels/fixtures")
+        let list = try await VideoCollection.preview(source) { _ in
+            Data(#"""
+            {"title":"Clips","entries":[
+                {"id":"1","availability":"premium_only"},{"id":"2"},{"id":"3"},{"id":"4"},
+                {"id":"5","availability":"unlisted"}
+            ]}
+            """#.utf8)
+        }
+        let result = Results()
+        _ = try await list.run(selected: Set(list.rows.map(\.id)), in: folder, kind: .bestVideo,
+                               update: { id, status in result.rows[id] = status }) { video, folder, progress in
+            switch video.id {
+            case "2": throw MediaToolFailure.protected
+            case "3": throw MediaToolFailure.upcoming
+            case "4": throw MediaToolFailure.signIn
+            default: return try Self.save(video, folder, progress)
+            }
+        }
+        XCTAssertNil(result.rows["1"])
+        XCTAssertEqual(result.rows["2"], .failed(MediaToolFailure.protected.localizedDescription))
+        XCTAssertEqual(result.rows["3"], .failed(MediaToolFailure.upcoming.localizedDescription))
+        XCTAssertEqual(result.rows["4"], .failed(MediaToolFailure.signIn.localizedDescription))
+        XCTAssertEqual(result.rows["5"], .saved)
+        XCTAssertEqual(list.rows.last?.access, "Unlisted")
+    }
+
+    func testMalformedRecordCannotClaimAnExistingFile() throws {
+        let file = folder.appendingPathComponent("sample.mp4")
+        try Data([1]).write(to: file)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000_000_000)],
+                                              ofItemAtPath: file.path)
+        let journal = folder.appendingPathComponent(BatchJournal.name)
+        let record = "\t1\t631355968000000000\tsample.mp4\n"
+        let contents = "# Cutroom batch index v1\nVimeoMP4:1" + record + "invalid key" + record + "truncated"
+        try Data(contents.utf8).write(to: journal)
+        let index = try BatchJournal(folder: folder)
+        defer { index.close() }
+        XCTAssertTrue(index.contains("VimeoMP4:1"))
+        XCTAssertThrowsError(try index.record("VimeoMP4:2\n", output: file))
+        XCTAssertTrue(try String(contentsOf: journal, encoding: .utf8).hasSuffix("truncated\n"))
     }
 
     func testJournalRejectsConcurrentWriterAndDetectsChangedFiles() throws {
