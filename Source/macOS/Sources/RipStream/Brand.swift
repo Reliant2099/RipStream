@@ -32,23 +32,35 @@ struct BrandHeader: View {
         9.2, 6.7, 10.5, 8.6, 8.3, 8.5, 7.2
     ]
 
+    private static func barColor(_ i: Int) -> Color {
+        let t = Double(i) / Double(bars.count - 1)
+        let fade = min(1, t * 5 + 0.1) * min(1, (1 - t) * 6 + 0.22)
+        let n = t < 0.61 ? pow(t / 0.61, 2.3) : (t - 0.61) / 0.39
+        let color = t < 0.61
+            ? Color(red: (110 - 7 * n) / 255, green: (240 - 48 * n) / 255, blue: (194 + 36 * n) / 255)
+            : Color(red: (103 + 76 * n) / 255, green: (192 - 43 * n) / 255, blue: (230 + 16 * n) / 255)
+        return color.opacity(fade)
+    }
+
     var body: some View {
         HStack(spacing: 15) {
-            Canvas { g, _ in
-                var bars = Path()
-                for (x, y) in [(14.0, 26.0), (23.0, 17.0)] {
-                    bars.move(to: CGPoint(x: x, y: y))
-                    bars.addLine(to: CGPoint(x: x, y: 64 - y))
+            ZStack {
+                Path { bars in
+                    for (x, y) in [(14.0, 26.0), (23.0, 17.0)] {
+                        bars.move(to: CGPoint(x: x, y: y))
+                        bars.addLine(to: CGPoint(x: x, y: 64 - y))
+                    }
                 }
-                g.stroke(bars, with: .color(Brand.ink), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
-                var play = Path()
-                play.move(to: CGPoint(x: 32, y: 16))
-                play.addQuadCurve(to: CGPoint(x: 36, y: 14), control: CGPoint(x: 32, y: 12))
-                play.addLine(to: CGPoint(x: 55, y: 29))
-                play.addQuadCurve(to: CGPoint(x: 55, y: 35), control: CGPoint(x: 59, y: 32))
-                play.addLine(to: CGPoint(x: 36, y: 50))
-                play.addQuadCurve(to: CGPoint(x: 32, y: 48), control: CGPoint(x: 32, y: 52))
-                g.fill(play, with: .color(Brand.ink))
+                .stroke(Brand.ink, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                Path { play in
+                    play.move(to: CGPoint(x: 32, y: 16))
+                    play.addQuadCurve(to: CGPoint(x: 36, y: 14), control: CGPoint(x: 32, y: 12))
+                    play.addLine(to: CGPoint(x: 55, y: 29))
+                    play.addQuadCurve(to: CGPoint(x: 55, y: 35), control: CGPoint(x: 59, y: 32))
+                    play.addLine(to: CGPoint(x: 36, y: 50))
+                    play.addQuadCurve(to: CGPoint(x: 32, y: 48), control: CGPoint(x: 32, y: 52))
+                }
+                .fill(Brand.ink)
             }
             .frame(width: 64, height: 64)
             .background(Brand.mint, in: RoundedRectangle(cornerRadius: 17))
@@ -59,19 +71,18 @@ struct BrandHeader: View {
                 Text("Download & convert").font(.system(size: 15)).foregroundStyle(Brand.muted)
             }
             .fixedSize()
-            Canvas { g, size in
-                let step = size.width / 99
-                for (i, height) in Self.bars.enumerated() {
-                    let t = Double(i) / 98
-                    let fade = min(1, t * 5 + 0.1) * min(1, (1 - t) * 6 + 0.22)
-                    let n = t < 0.61 ? pow(t / 0.61, 2.3) : (t - 0.61) / 0.39
-                    let color = t < 0.61
-                        ? Color(red: (110 - 7 * n) / 255, green: (240 - 48 * n) / 255, blue: (194 + 36 * n) / 255)
-                        : Color(red: (103 + 76 * n) / 255, green: (192 - 43 * n) / 255, blue: (230 + 16 * n) / 255)
-                    let rect = CGRect(x: CGFloat(i) * step, y: (size.height - height) / 2,
-                                      width: step * 0.65, height: height)
-                    g.fill(Path(roundedRect: rect, cornerRadius: step / 3), with: .color(color.opacity(fade)))
+            // Ordinary shapes also render in virtualized Mac sessions without Metal.
+            GeometryReader { proxy in
+                let step = proxy.size.width / CGFloat(Self.bars.count)
+                HStack(spacing: 0) {
+                    ForEach(Self.bars.indices, id: \.self) { i in
+                        Capsule()
+                            .fill(Self.barColor(i))
+                            .frame(width: step * 0.65, height: Self.bars[i])
+                            .frame(width: step)
+                    }
                 }
+                .frame(height: proxy.size.height)
             }
             .padding(.leading, 24).accessibilityHidden(true)
         }
